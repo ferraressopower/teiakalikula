@@ -1,0 +1,686 @@
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Award, Flame, ExternalLink, BarChart3, Send, Copy, Globe, Edit3, Trash2, Flag, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { useState } from "react";
+
+interface PostCardProps {
+  author: {
+    name: string;
+    avatar: string;
+    level: number;
+    badge?: string;
+  };
+  content: {
+    text: string;
+    image?: string;
+    video?: string;
+    videoUrl?: string;
+    embedUrl?: string;
+    poll?: {
+      options: { text: string; votes: number }[];
+      multipleChoice: boolean;
+      totalVotes: number;
+    };
+    link?: {
+      url: string;
+      title?: string;
+      description?: string;
+    };
+    type: "text" | "poll" | "media" | "video" | "link";
+  };
+  engagement: {
+    likes: number;
+    comments: number;
+    shares: number;
+    isLiked: boolean;
+    isBookmarked: boolean;
+  };
+  timestamp: string;
+  group?: string;
+  featured?: boolean;
+}
+
+interface Comment {
+  id: string;
+  author: { name: string; avatar: string; level: number };
+  content: string;
+  timestamp: string;
+  likes: number;
+  isLiked: boolean;
+  replies?: Comment[];
+}
+
+export function PostCard({ author, content, engagement, timestamp, group, featured }: PostCardProps) {
+  const { toast } = useToast();
+  
+  // Author check (simulating current user)
+  const isAuthor = author.name === "Você" || author.name === "User";
+  
+  // Poll states
+  const [selectedPollOptions, setSelectedPollOptions] = useState<number[]>([]);
+  const [hasVoted, setHasVoted] = useState(false);
+  const [pollData, setPollData] = useState(content.poll);
+
+  // Interaction states
+  const [isLiked, setIsLiked] = useState(engagement.isLiked);
+  const [likesCount, setLikesCount] = useState(engagement.likes);
+  const [isBookmarked, setIsBookmarked] = useState(engagement.isBookmarked);
+  const [sharesCount, setSharesCount] = useState(engagement.shares);
+  
+  // Comments states
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [newComment, setNewComment] = useState("");
+  const [commentsCount, setCommentsCount] = useState(engagement.comments);
+
+  // Post menu states
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedText, setEditedText] = useState(content.text);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [isPostSaved, setIsPostSaved] = useState(false);
+
+  const handleVote = (optionIndex: number) => {
+    if (hasVoted || !pollData) return;
+
+    const updatedOptions = pollData.options.map((option, index) => ({
+      ...option,
+      votes: index === optionIndex ? option.votes + 1 : option.votes
+    }));
+
+    const updatedPollData = {
+      ...pollData,
+      options: updatedOptions,
+      totalVotes: pollData.totalVotes + 1
+    };
+
+    setPollData(updatedPollData);
+    setSelectedPollOptions([optionIndex]);
+    setHasVoted(true);
+  };
+
+  const handleLike = () => {
+    setIsLiked(!isLiked);
+    setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
+  };
+
+  const handleBookmark = () => {
+    setIsBookmarked(!isBookmarked);
+    toast({
+      description: isBookmarked ? "Post removido dos salvos" : "Post salvo com sucesso",
+    });
+  };
+
+  const handleShare = (type: 'copy' | 'external') => {
+    setSharesCount(prev => prev + 1);
+    
+    switch (type) {
+      case 'copy':
+        navigator.clipboard.writeText(window.location.href);
+        toast({ description: "Link copiado para a área de transferência" });
+        break;
+      case 'external':
+        toast({ description: "Link público gerado" });
+        break;
+    }
+  };
+
+  const handleComment = () => {
+    if (newComment.trim()) {
+      const comment: Comment = {
+        id: Date.now().toString(),
+        author: { name: "Você", avatar: "Y", level: 1 },
+        content: newComment,
+        timestamp: "agora",
+        likes: 0,
+        isLiked: false,
+      };
+      
+      setComments(prev => [...prev, comment]);
+      setCommentsCount(prev => prev + 1);
+      setNewComment("");
+      toast({ description: "Comentário publicado" });
+    }
+  };
+
+  const handleCommentLike = (commentId: string) => {
+    setComments(prev => prev.map(comment => 
+      comment.id === commentId 
+        ? { ...comment, isLiked: !comment.isLiked, likes: comment.isLiked ? comment.likes - 1 : comment.likes + 1 }
+        : comment
+    ));
+  };
+
+  // Post menu actions
+  const handleEditPost = () => {
+    setIsEditing(true);
+  };
+
+  const handleSaveEdit = () => {
+    if (editedText.trim()) {
+      setIsEditing(false);
+      toast({ description: "Post editado com sucesso" });
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setEditedText(content.text);
+    setIsEditing(false);
+  };
+
+  const handleDeletePost = () => {
+    toast({ description: "Post excluído com sucesso" });
+    setShowDeleteDialog(false);
+  };
+
+  const handleSavePost = () => {
+    setIsPostSaved(!isPostSaved);
+    toast({ 
+      description: isPostSaved ? "Post removido dos salvos" : "Post salvo nos seus favoritos" 
+    });
+  };
+
+  const handleReportPost = () => {
+    if (reportReason) {
+      toast({ description: "Denúncia enviada com sucesso" });
+      setShowReportModal(false);
+      setReportReason("");
+    }
+  };
+  return (
+    <Card className={`bg-gaming-surface border-border/50 hover:border-primary/30 transition-all duration-300 ${featured ? 'ring-1 ring-gaming-neon-purple/50 shadow-neon' : ''}`}>
+      <CardContent className="p-6">
+        
+        {/* Header */}
+        <div className="flex items-start justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="relative">
+              <div className="h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center">
+                <span className="text-primary-foreground font-medium">
+                  {author.avatar}
+                </span>
+              </div>
+              <Badge className="absolute -bottom-1 -right-1 text-xs px-1.5 py-0.5 bg-gaming-neon-blue text-gaming-dark">
+                {author.level}
+              </Badge>
+            </div>
+            <div className="flex-1">
+              <div className="flex items-center space-x-2">
+                <h4 className="font-semibold text-foreground">{author.name}</h4>
+                {author.badge && (
+                  <Badge variant="outline" className="text-xs">
+                    {author.badge}
+                  </Badge>
+                )}
+                {featured && (
+                  <Award className="h-4 w-4 text-gaming-neon-purple" />
+                )}
+              </div>
+              <div className="flex items-center space-x-2 text-sm text-muted-foreground">
+                <span>{timestamp}</span>
+                {group && (
+                  <>
+                    <span>•</span>
+                    <span className="text-gaming-neon-blue hover:underline cursor-pointer">
+                      {group}
+                    </span>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-8 w-8">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-48 bg-gaming-surface border-border/50 z-50" align="end">
+              <div className="space-y-1">
+                {isAuthor ? (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleEditPost}
+                      className="w-full justify-start text-sm"
+                    >
+                      <Edit3 className="h-4 w-4 mr-2" />
+                      Editar post
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowDeleteDialog(true)}
+                      className="w-full justify-start text-sm text-destructive hover:text-destructive hover:bg-destructive/10"
+                    >
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Excluir post
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleSavePost}
+                      className="w-full justify-start text-sm"
+                    >
+                      {isPostSaved ? (
+                        <>
+                          <Check className="h-4 w-4 mr-2 text-gaming-neon-green" />
+                          <span className="text-gaming-neon-green">Salvo ✓</span>
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="h-4 w-4 mr-2" />
+                          Salvar post
+                        </>
+                      )}
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={handleSavePost}
+                      className="w-full justify-start text-sm"
+                    >
+                      {isPostSaved ? (
+                        <>
+                          <Check className="h-4 w-4 mr-2 text-gaming-neon-green" />
+                          <span className="text-gaming-neon-green">Salvo ✓</span>
+                        </>
+                      ) : (
+                        <>
+                          <Bookmark className="h-4 w-4 mr-2" />
+                          Salvar post
+                        </>
+                      )}
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setShowReportModal(true)}
+                      className="w-full justify-start text-sm text-orange-500 hover:text-orange-600 hover:bg-orange-500/10"
+                    >
+                      <Flag className="h-4 w-4 mr-2" />
+                      Denunciar post
+                    </Button>
+                  </>
+                )}
+              </div>
+            </PopoverContent>
+          </Popover>
+        </div>
+
+        {/* Content */}
+        <div className="mb-4">
+          {isEditing ? (
+            <div className="space-y-3 mb-3">
+              <Textarea
+                value={editedText}
+                onChange={(e) => setEditedText(e.target.value)}
+                className="bg-gaming-dark border-border/50 focus:border-primary min-h-[100px]"
+                placeholder="Edite o conteúdo do post..."
+              />
+              <div className="flex justify-end space-x-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleCancelEdit}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  size="sm"
+                  onClick={handleSaveEdit}
+                  className="bg-gaming-neon-green hover:bg-gaming-neon-green/80"
+                >
+                  Salvar alterações
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-foreground leading-relaxed mb-3">
+              {editedText}
+            </p>
+          )}
+          
+          {/* Image Content */}
+          {content.image && (
+            <div className="rounded-lg overflow-hidden border border-border/50 mb-3">
+              <img 
+                src={content.image} 
+                alt="Post content" 
+                className="w-full max-h-96 object-cover hover:scale-105 transition-transform duration-300"
+              />
+            </div>
+          )}
+
+          {/* Video Content */}
+          {(content.video || content.embedUrl) && (
+            <div className="rounded-lg overflow-hidden border border-border/50 mb-3">
+              {content.embedUrl ? (
+                <div className="relative aspect-video">
+                  <iframe
+                    src={content.embedUrl}
+                    className="w-full h-full"
+                    allowFullScreen
+                    title="Embedded Video"
+                  />
+                </div>
+              ) : content.video ? (
+                <video
+                  src={content.video}
+                  controls
+                  className="w-full max-h-96 bg-gaming-dark"
+                  preload="metadata"
+                >
+                  Seu navegador não suporta o elemento de vídeo.
+                </video>
+              ) : null}
+            </div>
+          )}
+
+          {/* Poll Content */}
+          {pollData && (
+            <div className="bg-gaming-dark rounded-lg p-4 border border-border/50 mb-3">
+              <div className="flex items-center space-x-2 mb-3">
+                <BarChart3 className="h-4 w-4 text-gaming-neon-green" />
+                <span className="text-sm font-medium">Enquete</span>
+                <Badge variant="outline" className="text-xs">
+                  {pollData.totalVotes} votos
+                </Badge>
+                {hasVoted && (
+                  <Badge className="text-xs bg-gaming-neon-green/20 text-gaming-neon-green border-gaming-neon-green/30">
+                    Votado
+                  </Badge>
+                )}
+              </div>
+              
+              <div className="space-y-2">
+                {pollData.options.map((option, index) => {
+                  const percentage = pollData.totalVotes > 0 
+                    ? (option.votes / pollData.totalVotes) * 100 
+                    : 0;
+                  
+                  const isSelected = selectedPollOptions.includes(index);
+                  const isClickable = !hasVoted;
+                  
+                  return (
+                    <div
+                      key={index}
+                      className={`relative p-3 rounded-lg border transition-all duration-300 ${
+                        isSelected 
+                          ? 'border-gaming-neon-green bg-gaming-neon-green/10 ring-1 ring-gaming-neon-green/30' 
+                          : hasVoted 
+                            ? 'border-border/30' 
+                            : 'border-border/50 hover:border-gaming-neon-blue/50 cursor-pointer'
+                      } ${isClickable ? 'hover:bg-gaming-surface/50' : ''}`}
+                      onClick={() => isClickable && handleVote(index)}
+                    >
+                      <div className="flex justify-between items-center mb-2">
+                        <span className={`text-sm ${isSelected ? 'font-medium text-gaming-neon-green' : ''}`}>
+                          {option.text}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {option.votes} ({percentage.toFixed(1)}%)
+                        </span>
+                      </div>
+                      <Progress 
+                        value={percentage} 
+                        className={`h-2 transition-all duration-500 ${
+                          isSelected ? 'bg-gaming-neon-green/20' : ''
+                        }`} 
+                      />
+                      {isSelected && (
+                        <div className="absolute inset-0 rounded-lg bg-gaming-neon-green/5 animate-pulse" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Link Content */}
+          {content.link && (
+            <div className="bg-gaming-dark rounded-lg p-4 border border-border/50 hover:border-gaming-neon-blue/50 transition-colors cursor-pointer mb-3">
+              <div className="flex items-start space-x-3">
+                <div className="flex-1">
+                  {content.link.title && (
+                    <h4 className="font-semibold text-sm mb-1">
+                      {content.link.title}
+                    </h4>
+                  )}
+                  {content.link.description && (
+                    <p className="text-xs text-muted-foreground mb-2">
+                      {content.link.description}
+                    </p>
+                  )}
+                  <div className="flex items-center text-xs text-gaming-neon-blue">
+                    <ExternalLink className="h-3 w-3 mr-1" />
+                    {new URL(content.link.url).hostname}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Engagement */}
+        <div className="flex items-center justify-between pt-3 border-t border-border/50">
+          <div className="flex items-center space-x-1">
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={handleLike}
+              className={`space-x-2 transition-colors duration-200 ${isLiked ? 'text-red-500 hover:text-red-600' : 'text-muted-foreground hover:text-red-500'}`}
+            >
+              <Heart className={`h-4 w-4 transition-all duration-200 ${isLiked ? 'fill-current' : ''}`} />
+              <span>{likesCount}</span>
+            </Button>
+            
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => setShowComments(!showComments)}
+              className="space-x-2 hover:text-gaming-neon-blue"
+            >
+              <MessageCircle className="h-4 w-4" />
+              <span>{commentsCount}</span>
+            </Button>
+            
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="ghost" size="sm" className="space-x-2 hover:text-gaming-neon-green">
+                  <Share2 className="h-4 w-4" />
+                  <span>{sharesCount}</span>
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-56 bg-gaming-surface border-border/50">
+                <div className="space-y-2">
+                  <h4 className="font-medium text-sm">Compartilhar</h4>
+                  <div className="space-y-1">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleShare('copy')}
+                      className="w-full justify-start text-sm"
+                    >
+                      <Copy className="h-4 w-4 mr-2" />
+                      Copiar link
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => handleShare('external')}
+                      className="w-full justify-start text-sm"
+                    >
+                      <Globe className="h-4 w-4 mr-2" />
+                      Link público
+                    </Button>
+                  </div>
+                </div>
+              </PopoverContent>
+            </Popover>
+          </div>
+          
+          <Button 
+            variant="ghost" 
+            size="icon"
+            onClick={handleBookmark}
+            className={`h-8 w-8 transition-colors ${isBookmarked ? 'text-gaming-neon-purple' : 'hover:text-gaming-neon-purple'}`}
+          >
+            <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-current' : ''}`} />
+          </Button>
+        </div>
+
+        {/* Comments Section */}
+        {showComments && (
+          <div className="pt-4 border-t border-border/50 mt-4 space-y-4">
+            {/* Comment Input */}
+            <div className="flex space-x-3">
+              <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
+                Y
+              </div>
+              <div className="flex-1 space-y-2">
+                <Textarea
+                  placeholder="Escreva um comentário..."
+                  value={newComment}
+                  onChange={(e) => setNewComment(e.target.value)}
+                  className="bg-gaming-dark border-border/50 resize-none"
+                  rows={2}
+                />
+                <div className="flex justify-end">
+                  <Button
+                    size="sm"
+                    onClick={handleComment}
+                    disabled={!newComment.trim()}
+                    className="bg-gaming-neon-blue hover:bg-gaming-neon-blue/80"
+                  >
+                    <Send className="h-4 w-4 mr-2" />
+                    Comentar
+                  </Button>
+                </div>
+              </div>
+            </div>
+
+            {/* Comments List */}
+            <div className="space-y-3">
+              {comments.map((comment) => (
+                <div key={comment.id} className="flex space-x-3">
+                  <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
+                    {comment.author.avatar}
+                  </div>
+                  <div className="flex-1">
+                    <div className="bg-gaming-dark rounded-lg p-3">
+                      <div className="flex items-center space-x-2 mb-1">
+                        <span className="font-medium text-sm">{comment.author.name}</span>
+                        <Badge className="text-xs bg-gaming-neon-blue/20 text-gaming-neon-blue">
+                          {comment.author.level}
+                        </Badge>
+                        <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
+                      </div>
+                      <p className="text-sm text-foreground">{comment.content}</p>
+                    </div>
+                    
+                    <div className="flex items-center space-x-2 mt-2">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => handleCommentLike(comment.id)}
+                        className={`text-xs px-2 ${comment.isLiked ? 'text-red-500' : 'hover:text-red-500'}`}
+                      >
+                        <Heart className={`h-3 w-3 mr-1 ${comment.isLiked ? 'fill-current' : ''}`} />
+                        {comment.likes}
+                      </Button>
+                      <Button variant="ghost" size="sm" className="text-xs px-2 hover:text-gaming-neon-blue">
+                        Responder
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <AlertDialogContent className="bg-gaming-surface border-border/50">
+            <AlertDialogHeader>
+              <AlertDialogTitle>Excluir Postagem</AlertDialogTitle>
+              <AlertDialogDescription>
+                Tem certeza que deseja excluir esta postagem? Esta ação não pode ser desfeita.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancelar</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeletePost}
+                className="bg-destructive hover:bg-destructive/80"
+              >
+                Sim, excluir
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+
+        {/* Report Modal */}
+        <Dialog open={showReportModal} onOpenChange={setShowReportModal}>
+          <DialogContent className="bg-gaming-surface border-border/50 max-w-md">
+            <DialogHeader>
+              <DialogTitle className="flex items-center space-x-2">
+                <Flag className="h-5 w-5 text-orange-500" />
+                <span>Denunciar Postagem</span>
+              </DialogTitle>
+            </DialogHeader>
+            
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="report-reason">Motivo da denúncia</Label>
+                <Select value={reportReason} onValueChange={setReportReason}>
+                  <SelectTrigger className="bg-gaming-dark border-border/50">
+                    <SelectValue placeholder="Selecione o motivo" />
+                  </SelectTrigger>
+                  <SelectContent className="bg-gaming-surface border-border/50">
+                    <SelectItem value="spam">Spam</SelectItem>
+                    <SelectItem value="inappropriate">Conteúdo impróprio</SelectItem>
+                    <SelectItem value="harassment">Assédio ou bullying</SelectItem>
+                    <SelectItem value="fake">Informação falsa</SelectItem>
+                    <SelectItem value="violence">Violência ou conteúdo perigoso</SelectItem>
+                    <SelectItem value="copyright">Violação de direitos autorais</SelectItem>
+                    <SelectItem value="other">Outro</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            <DialogFooter>
+              <Button variant="outline" onClick={() => setShowReportModal(false)}>
+                Cancelar
+              </Button>
+              <Button
+                onClick={handleReportPost}
+                disabled={!reportReason}
+                className="bg-orange-500 hover:bg-orange-600"
+              >
+                Enviar Denúncia
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </CardContent>
+    </Card>
+  );
+}

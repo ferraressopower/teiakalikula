@@ -1,0 +1,96 @@
+import { Search, Settings, Menu, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { UserAvatarDropdown } from "./UserAvatarDropdown";
+import { OnlineUsersModal } from "./modals/OnlineUsersModal";
+
+import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { useNavigate } from "react-router-dom";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { useState } from "react";
+
+interface HeaderProps {
+  onMenuToggle?: () => void;
+}
+
+export function Header({ onMenuToggle }: HeaderProps) {
+  const { permissions } = useUserPermissions();
+  const navigate = useNavigate();
+  const isMobile = useIsMobile();
+  const [showOnlineUsersModal, setShowOnlineUsersModal] = useState(false);
+
+  const handleAdminSettings = () => {
+    navigate('/admin');
+  };
+
+  return (
+    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <div className="container flex h-16 items-center justify-between px-4">
+        
+        {/* Logo with mobile menu */}
+        <div className="flex items-center space-x-2">
+          {isMobile && (
+            <Button 
+              variant="ghost" 
+              size="icon"
+              onClick={onMenuToggle}
+              className="mr-2"
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+          )}
+          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
+            <span className="text-primary-foreground font-bold text-lg">N</span>
+          </div>
+          {!isMobile && (
+            <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent">
+              Nexus Hub
+            </h1>
+          )}
+        </div>
+
+        {/* Search Bar */}
+        {!isMobile && (
+          <div className="flex-1 max-w-md mx-4">
+            <div className="relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Buscar posts, grupos, membros..." 
+                className="pl-10 bg-gaming-surface border-border/50 focus:border-primary"
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Actions */}
+        <div className="flex items-center space-x-2">
+          {/* Mobile Online Users Icon */}
+          {isMobile && (
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={() => setShowOnlineUsersModal(true)}
+            >
+              <Users className="h-5 w-5" />
+            </Button>
+          )}
+          
+          {permissions.isAdmin && (
+            <Button variant="ghost" size="icon" onClick={handleAdminSettings}>
+              <Settings className="h-5 w-5" />
+            </Button>
+          )}
+
+          {/* User Avatar */}
+          <UserAvatarDropdown />
+        </div>
+      </div>
+
+      {/* Online Users Modal for Mobile */}
+      <OnlineUsersModal 
+        open={showOnlineUsersModal} 
+        onOpenChange={setShowOnlineUsersModal} 
+      />
+    </header>
+  );
+}
