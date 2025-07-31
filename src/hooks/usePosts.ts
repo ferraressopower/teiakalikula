@@ -1,0 +1,196 @@
+import { useState, useEffect } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { toast } from 'sonner';
+import { Post } from '@/contexts/PostContext';
+
+export interface DbPost {
+  id: string;
+  user_id: string;
+  content_text: string;
+  content_type: string;
+  content_image: string | null;
+  content_video: string | null;
+  content_video_url: string | null;
+  content_embed_url: string | null;
+  content_poll: any;
+  content_link: any;
+  group_id: number | null;
+  group_name: string | null;
+  is_featured: boolean;
+  is_pinned: boolean;
+  likes_count: number;
+  comments_count: number;
+  shares_count: number;
+  created_at: string;
+  updated_at: string;
+  profiles: {
+    display_name: string | null;
+    avatar_url: string | null;
+    gamification_level: number;
+  };
+}
+
+export function usePosts() {
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [loading, setLoading] = useState(true);
+  const { user } = useAuth();
+
+  // Converter post do banco para formato do app
+  const convertDbPostToPost = (dbPost: DbPost): Post => {
+    return {
+      id: dbPost.id,
+      author: {
+        name: dbPost.profiles.display_name || 'Usuário',
+        avatar: dbPost.profiles.display_name?.substring(0, 2).toUpperCase() || 'U',
+        level: dbPost.profiles.gamification_level || 1,
+      },
+      content: {
+        text: dbPost.content_text,
+        type: dbPost.content_type as any,
+        image: dbPost.content_image || undefined,
+        video: dbPost.content_video || undefined,
+        videoUrl: dbPost.content_video_url || undefined,
+        embedUrl: dbPost.content_embed_url || undefined,
+        poll: dbPost.content_poll || undefined,
+        link: dbPost.content_link || undefined,
+      },
+      engagement: {
+        likes: dbPost.likes_count,
+        comments: dbPost.comments_count,
+        shares: dbPost.shares_count,
+        isLiked: false, // TODO: implementar sistema de curtidas do usuário
+        isBookmarked: false, // TODO: implementar sistema de favoritos
+      },
+      timestamp: formatTimestamp(dbPost.created_at),
+      group: dbPost.group_name || 'Feed Geral',
+      groupId: dbPost.group_id,
+      featured: dbPost.is_featured,
+      isPinned: dbPost.is_pinned,
+    };
+  };
+
+  // Formatar timestamp relativo
+  const formatTimestamp = (timestamp: string) => {
+    const now = new Date();
+    const postDate = new Date(timestamp);
+    const diffMs = now.getTime() - postDate.getTime();
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+    const diffHours = Math.floor(diffMinutes / 60);
+    const diffDays = Math.floor(diffHours / 24);
+
+    if (diffMinutes < 1) return 'agora';
+    if (diffMinutes < 60) return `${diffMinutes}min`;
+    if (diffHours < 24) return `${diffHours}h`;
+    if (diffDays < 7) return `${diffDays}d`;
+    return postDate.toLocaleDateString();
+  };
+
+  // Buscar posts
+  const fetchPosts = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('posts')
+        .select(`
+          *,
+          profiles:user_id (
+            display_name,
+            avatar_url,
+            gamification_level
+          )
+        `)
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+
+      const convertedPosts = data?.map(convertDbPostToPost) || [];
+      setPosts(convertedPosts);
+    } catch (error) {
+      console.error('Erro ao carregar posts:', error);
+      toast.error('Erro ao carregar posts');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Criar novo post
+  const createPost = async (postData: Omit<Post, 'id' | 'author' | 'engagement' | 'timestamp'>) => {
+    if (!user) {
+      toast.error('Você precisa estar logado para criar um post');
+      return;
+    }
+
+    try {
+      const insertData = {
+        user_id: user.id,
+        content_text: postData.content.text,
+        content_type: postData.content.type,
+        content_image: postData.content.image,
+        content_video: postData.content.video,
+        content_video_url: postData.content.videoUrl,
+        content_embed_url: postData.content.embedUrl,
+        content_poll: postData.content.poll,
+        content_link: postData.content.link,
+        group_id: postData.groupId,
+        group_name: postData.group !== 'Feed Geral' ? postData.group : null,
+        is_featured: postData.featured || false,
+        is_pinned: postData.isPinned || false,
+      };
+
+      const { error } = await supabase
+        .from('posts')
+        .insert([insertData]);
+
+      if (error) throw error;
+
+      toast.success('Post criado com sucesso!');
+      // Recarregar posts após criação
+      await fetchPosts();
+    } catch (error) {
+      console.error('Erro ao criar post:', error);
+      toast.error('Erro ao criar post');
+    }
+  };
+
+  // Buscar posts por grupo
+  const getPostsByGroup = (groupId: number | null): Post[] => {
+    return posts.filter(post => post.groupId === groupId);
+  };
+
+  // Configurar listener em tempo real
+  useEffect(() => {
+    if (!user) return;
+
+    fetchPosts();
+
+    // Configurar listener para atualizações em tempo real
+    const channel = supabase
+      .channel('posts_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'posts'
+        },
+        () => {
+          // Recarregar posts quando houver mudanças
+          fetchPosts();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
+
+  return {
+    posts,
+    loading,
+    createPost,
+    getPostsByGroup,
+    getAllPosts: () => posts,
+    refetch: fetchPosts,
+  };
+}

@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Flame, TrendingUp, Calendar, Brain } from "lucide-react";
 import { useState } from "react";
-import { usePosts, Post } from "@/contexts/PostContext";
+import { Post } from "@/contexts/PostContext";
+import { usePosts } from "@/hooks/usePosts";
 import { useNavigate } from "react-router-dom";
 
 
@@ -17,12 +18,18 @@ const highlights = [
 ];
 
 export function MainFeed() {
-  const { posts: allPosts, addPost } = usePosts();
+  const { posts: allPosts, createPost, loading } = usePosts();
   const [activeFilter, setActiveFilter] = useState("trending");
   const navigate = useNavigate();
 
-  const handlePostCreated = (newPost: Post) => {
-    addPost(newPost);
+  const handlePostCreated = async (newPost: Post) => {
+    await createPost({
+      content: newPost.content,
+      group: newPost.group,
+      groupId: newPost.groupId,
+      featured: newPost.featured,
+      isPinned: newPost.isPinned,
+    });
   };
 
   // Função para calcular score de engajamento
@@ -134,9 +141,19 @@ export function MainFeed() {
 
       {/* Posts Feed */}
       <div className="space-y-6">
-        {posts.map((post) => (
-          <PostCard key={post.id || Math.random()} {...post} />
-        ))}
+        {loading ? (
+          <div className="flex justify-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          </div>
+        ) : posts.length === 0 ? (
+          <div className="text-center py-8 text-muted-foreground">
+            <p>Nenhum post encontrado. Seja o primeiro a postar!</p>
+          </div>
+        ) : (
+          posts.map((post) => (
+            <PostCard key={post.id || Math.random()} {...post} />
+          ))
+        )}
       </div>
 
       {/* Load More */}

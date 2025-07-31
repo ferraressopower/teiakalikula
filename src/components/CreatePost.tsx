@@ -191,27 +191,14 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               onClick={() => {
                 if (content.trim()) {
                   const newPost = {
-                    author: {
-                      name: "Você",
-                      avatar: "VC",
-                      level: 1
-                    },
                     content: {
                       text: content,
                       type: "text" as const
                     },
-                    engagement: {
-                      likes: 0,
-                      comments: 0,
-                      shares: 0,
-                      isLiked: false,
-                      isBookmarked: false
-                    },
-                    timestamp: "agora",
-                    group: isInGroup ? groupName : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+                    group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
                     groupId: selectedGroup
                   };
-                  onPostCreated?.(newPost);
+                  onPostCreated?.(newPost as any);
                   setContent("");
                   // Não resetar o grupo selecionado para melhor UX
                 }
@@ -231,28 +218,15 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
         onClose={() => setImageModalOpen(false)}
         onSubmit={(data) => {
           const newPost = {
-            author: {
-              name: "Você",
-              avatar: "VC",
-              level: 1
-            },
             content: {
               text: data.text,
               type: "text" as const,
               image: data.image ? URL.createObjectURL(data.image) : undefined
             },
-            engagement: {
-              likes: 0,
-              comments: 0,
-              shares: 0,
-              isLiked: false,
-              isBookmarked: false
-            },
-            timestamp: "agora",
-            group: isInGroup ? groupName : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
           };
-          onPostCreated?.(newPost);
+          onPostCreated?.(newPost as any);
           setImageModalOpen(false);
         }}
       />
@@ -262,11 +236,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
         onClose={() => setVideoModalOpen(false)}
         onSubmit={(data) => {
           const newPost = {
-            author: {
-              name: "Você",
-              avatar: "VC",
-              level: 1
-            },
             content: {
               text: data.text,
               type: "video" as const,
@@ -274,18 +243,10 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               videoUrl: data.videoUrl,
               embedUrl: data.embedUrl
             },
-            engagement: {
-              likes: 0,
-              comments: 0,
-              shares: 0,
-              isLiked: false,
-              isBookmarked: false
-            },
-            timestamp: "agora",
-            group: isInGroup ? groupName : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
           };
-          onPostCreated?.(newPost);
+          onPostCreated?.(newPost as any);
           setVideoModalOpen(false);
         }}
       />
@@ -295,11 +256,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
         onClose={() => setPollModalOpen(false)}
         onSubmit={(data) => {
           const newPost = {
-            author: {
-              name: "Você",
-              avatar: "VC",
-              level: 1
-            },
             content: {
               text: data.title,
               type: "poll" as const,
@@ -309,18 +265,10 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                 totalVotes: 0
               }
             },
-            engagement: {
-              likes: 0,
-              comments: 0,
-              shares: 0,
-              isLiked: false,
-              isBookmarked: false
-            },
-            timestamp: "agora",
-            group: isInGroup ? groupName : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
           };
-          onPostCreated?.(newPost);
+          onPostCreated?.(newPost as any);
           setPollModalOpen(false);
         }}
       />
@@ -330,11 +278,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
         onClose={() => setLinkModalOpen(false)}
         onSubmit={(data) => {
           const newPost = {
-            author: {
-              name: "Você",
-              avatar: "VC",
-              level: 1
-            },
             content: {
               text: data.text || data.title || "",
               type: "link" as const,
@@ -344,18 +287,10 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                 description: data.description
               }
             },
-            engagement: {
-              likes: 0,
-              comments: 0,
-              shares: 0,
-              isLiked: false,
-              isBookmarked: false
-            },
-            timestamp: "agora",
-            group: isInGroup ? groupName : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
           };
-          onPostCreated?.(newPost);
+          onPostCreated?.(newPost as any);
           setLinkModalOpen(false);
         }}
       />

@@ -14,6 +14,80 @@ export type Database = {
   }
   public: {
     Tables: {
+      posts: {
+        Row: {
+          comments_count: number | null
+          content_embed_url: string | null
+          content_image: string | null
+          content_link: Json | null
+          content_poll: Json | null
+          content_text: string
+          content_type: string
+          content_video: string | null
+          content_video_url: string | null
+          created_at: string
+          group_id: number | null
+          group_name: string | null
+          id: string
+          is_featured: boolean | null
+          is_pinned: boolean | null
+          likes_count: number | null
+          shares_count: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          comments_count?: number | null
+          content_embed_url?: string | null
+          content_image?: string | null
+          content_link?: Json | null
+          content_poll?: Json | null
+          content_text: string
+          content_type?: string
+          content_video?: string | null
+          content_video_url?: string | null
+          created_at?: string
+          group_id?: number | null
+          group_name?: string | null
+          id?: string
+          is_featured?: boolean | null
+          is_pinned?: boolean | null
+          likes_count?: number | null
+          shares_count?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          comments_count?: number | null
+          content_embed_url?: string | null
+          content_image?: string | null
+          content_link?: Json | null
+          content_poll?: Json | null
+          content_text?: string
+          content_type?: string
+          content_video?: string | null
+          content_video_url?: string | null
+          created_at?: string
+          group_id?: number | null
+          group_name?: string | null
+          id?: string
+          is_featured?: boolean | null
+          is_pinned?: boolean | null
+          likes_count?: number | null
+          shares_count?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "posts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["user_id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_url: string | null
