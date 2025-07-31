@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { usePostInteractions } from "@/hooks/usePostInteractions";
+import { usePosts } from "@/hooks/usePosts";
 
 interface PostCardProps {
   id?: string | number;
@@ -66,6 +67,7 @@ interface Comment {
 export function PostCard({ id, authorUserId, author, content, engagement, timestamp, group, featured }: PostCardProps) {
   const { toast } = useToast();
   const { user } = useAuth();
+  const { updatePost, deletePost } = usePosts();
   
   // Convert id to string if needed
   const postId = typeof id === 'string' ? id : id?.toString() || '';
@@ -178,10 +180,12 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
     setIsEditing(true);
   };
 
-  const handleSaveEdit = () => {
-    if (editedText.trim()) {
-      setIsEditing(false);
-      toast({ description: "Post editado com sucesso" });
+  const handleSaveEdit = async () => {
+    if (editedText.trim() && postId) {
+      const success = await updatePost(postId, editedText.trim());
+      if (success) {
+        setIsEditing(false);
+      }
     }
   };
 
@@ -190,9 +194,13 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
     setIsEditing(false);
   };
 
-  const handleDeletePost = () => {
-    toast({ description: "Post excluído com sucesso" });
-    setShowDeleteDialog(false);
+  const handleDeletePost = async () => {
+    if (postId) {
+      const success = await deletePost(postId);
+      if (success) {
+        setShowDeleteDialog(false);
+      }
+    }
   };
 
   const handleSavePost = () => {

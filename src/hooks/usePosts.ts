@@ -235,10 +235,69 @@ export function usePosts() {
     };
   }, [user]);
 
+  // Editar post
+  const updatePost = async (postId: string, updatedContent: string) => {
+    if (!user) {
+      toast.error('Você precisa estar logado para editar um post');
+      return false;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('posts')
+        .update({ 
+          content_text: updatedContent,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', postId)
+        .eq('user_id', user.id); // Garantir que apenas o autor pode editar
+
+      if (error) throw error;
+
+      toast.success('Post editado com sucesso!');
+      // Recarregar posts após edição
+      await fetchPosts();
+      return true;
+    } catch (error) {
+      console.error('Erro ao editar post:', error);
+      toast.error('Erro ao editar post');
+      return false;
+    }
+  };
+
+  // Excluir post
+  const deletePost = async (postId: string) => {
+    if (!user) {
+      toast.error('Você precisa estar logado para excluir um post');
+      return false;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('posts')
+        .delete()
+        .eq('id', postId)
+        .eq('user_id', user.id); // Garantir que apenas o autor pode excluir
+
+      if (error) throw error;
+
+      toast.success('Post excluído com sucesso!');
+      // Recarregar posts após exclusão
+      await fetchPosts();
+      return true;
+    } catch (error) {
+      console.error('Erro ao excluir post:', error);
+      toast.error('Erro ao excluir post');
+      return false;
+    }
+  };
+
   return {
     posts,
     loading,
     createPost,
+    updatePost,
+    deletePost,
     getPostsByGroup,
     getAllPosts: () => posts,
     refetch: fetchPosts,
