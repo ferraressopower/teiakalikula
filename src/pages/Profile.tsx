@@ -83,7 +83,7 @@ export default function Profile() {
     return `${Math.floor(diffInDays / 30)} meses atrás`;
   };
 
-  const unlockedAchievements = achievements.filter(achievement => achievement.unlocked);
+  const unlockedAchievements = achievements ? achievements.filter(achievement => achievement.unlocked) : [];
 
   return (
     <div className="min-h-screen bg-background">
@@ -195,7 +195,7 @@ export default function Profile() {
               
               <TabsContent value="groups" className="mt-6">
                 <div className="grid gap-4 md:grid-cols-2">
-                  {userGroups.length > 0 ? (
+                  {userGroups && userGroups.length > 0 ? (
                     userGroups.map((groupMember) => (
                       <Card key={groupMember.groups.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
                         <CardContent className="p-4">
