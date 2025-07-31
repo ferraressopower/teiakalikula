@@ -47,7 +47,7 @@ export function usePosts() {
         name: userProfile?.display_name || 'Usuário',
         avatar: userProfile?.display_name ? userProfile.display_name.charAt(0).toUpperCase() : 'U',
         level: userProfile?.gamification_level || 1,
-        badge: userProfile?.gamification_level >= 10 ? 'Expert' : userProfile?.gamification_level >= 5 ? 'Avançado' : undefined,
+        badge: userProfile?.gamification_level && userProfile.gamification_level >= 10 ? 'Expert' : userProfile?.gamification_level && userProfile.gamification_level >= 5 ? 'Avançado' : undefined,
       },
       content: {
         text: dbPost.content_text,
@@ -93,22 +93,44 @@ export function usePosts() {
   // Buscar posts
   const fetchPosts = async () => {
     try {
-      const { data, error } = await supabase
+      // First, fetch posts without joining profiles
+      const { data: postsData, error: postsError } = await supabase
         .from('posts')
-        .select(`
-          *,
-          profiles (
-            display_name,
-            avatar_url,
-            gamification_level,
-            gamification_points
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (postsError) throw postsError;
 
-      const convertedPosts = data?.map((post: any) => convertDbPostToPost(post)) || [];
+      if (!postsData || postsData.length === 0) {
+        setPosts([]);
+        return;
+      }
+
+      // Get unique user IDs from posts
+      const userIds = [...new Set(postsData.map(post => post.user_id))];
+      
+      // Fetch profiles for these users
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url, gamification_level, gamification_points')
+        .in('user_id', userIds);
+
+      if (profilesError) {
+        console.error('Error fetching profiles:', profilesError);
+        // Continue without profiles if needed
+      }
+
+      // Create a map of profiles by user_id
+      const profilesMap = new Map(
+        profilesData?.map(profile => [profile.user_id, profile]) || []
+      );
+
+      // Convert posts with profile data
+      const convertedPosts = postsData.map(post => {
+        const profile = profilesMap.get(post.user_id);
+        return convertDbPostToPost({ ...post, profiles: profile });
+      });
+
       setPosts(convertedPosts);
     } catch (error) {
       console.error('Erro ao carregar posts:', error);
