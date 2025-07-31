@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { usePosts } from '@/contexts/PostContext';
+import { usePosts } from '@/hooks/usePosts';
 
 interface GroupNotification {
   groupId: number | null;

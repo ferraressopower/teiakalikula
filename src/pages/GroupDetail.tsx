@@ -4,7 +4,7 @@ import { toast } from "@/components/ui/sonner";
 import { useGroups } from "@/contexts/GroupContext";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useFavorites } from "@/hooks/useFavorites";
-import { usePosts } from "@/contexts/PostContext";
+import { usePosts } from "@/hooks/usePosts";
 import { PostCard } from "@/components/PostCard";
 import { CreatePost } from "@/components/CreatePost";
 import { Header } from "@/components/Header";
@@ -111,7 +111,7 @@ export default function GroupDetail() {
   const { getGroupById, leaveGroup } = useGroups();
   const { permissions } = useUserPermissions();
   const { toggleFavorite, isFavorite } = useFavorites();
-  const { getPostsByGroup, addPost } = usePosts();
+  const { getPostsByGroup, createPost } = usePosts();
 
   // Buscar o grupo baseado no ID da URL
   const currentGroup = getGroupById(parseInt(id || "1"));
@@ -266,7 +266,7 @@ export default function GroupDetail() {
   const pinnedPosts = groupPosts.filter(post => post.isPinned);
 
   const handlePostCreated = (newPost: any) => {
-    addPost(newPost);
+    createPost(newPost);
   };
 
   const toggleSidebar = () => {
