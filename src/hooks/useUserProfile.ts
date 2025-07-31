@@ -9,6 +9,7 @@ export interface UserProfile {
   gamification_level: number;
   gamification_points: number;
   bio?: string;
+  created_at?: string;
 }
 
 export function useUserProfile() {

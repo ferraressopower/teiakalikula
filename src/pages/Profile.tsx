@@ -26,7 +26,7 @@ export default function Profile() {
   // Filter user's posts
   useEffect(() => {
     if (posts && user) {
-      const filteredPosts = posts.filter(post => post.user_id === user.id);
+      const filteredPosts = posts.filter(post => post.authorUserId === user.id);
       setUserPosts(filteredPosts);
     }
   }, [posts, user]);
