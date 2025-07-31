@@ -11,68 +11,8 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { InviteFriendsModal } from "@/components/modals/InviteFriendsModal";
 import { useActivities } from "@/hooks/useActivities";
+import { useOnlineUsers } from "@/hooks/useOnlineUsers";
 
-const onlineMembers = [
-  { 
-    name: "Sarah Chen", 
-    avatar: "SC", 
-    username: "sarah.chen", 
-    status: "online", 
-    level: 15, 
-    badge: "Moderadora",
-    
-    profileImage: null
-  },
-  { 
-    name: "Mike Torres", 
-    avatar: "MT", 
-    username: "mike.torres", 
-    status: "away", 
-    level: 8, 
-    badge: null,
-    profileImage: null
-  },
-  { 
-    name: "Ana Silva", 
-    avatar: "AS", 
-    username: "ana.silva", 
-    status: "online", 
-    level: 22, 
-    badge: "VIP",
-    
-    profileImage: null
-  },
-  { 
-    name: "João Costa", 
-    avatar: "JC", 
-    username: "joao.costa", 
-    status: "dnd", 
-    level: 12, 
-    badge: null,
-    
-    profileImage: null
-  },
-  { 
-    name: "Lisa Wang", 
-    avatar: "LW", 
-    username: "lisa.wang", 
-    status: "online", 
-    level: 18, 
-    badge: "Premium",
-    
-    profileImage: null
-  },
-  { 
-    name: "Carlos Rui", 
-    avatar: "CR", 
-    username: "carlos.rui", 
-    status: "online", 
-    level: 6, 
-    badge: null,
-    
-    profileImage: null
-  },
-];
 
 // Top 3 players from the Ranking page - synced data
 const topRankingPlayers = [
@@ -174,10 +114,9 @@ const recentActivities: Activity[] = [
 export function RightSidebar() {
   const isMobile = useIsMobile();
   const navigate = useNavigate();
-  const [selectedMember, setSelectedMember] = useState<typeof onlineMembers[0] | null>(null);
-  const [showMobileModal, setShowMobileModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
   const { activities, formatTimeAgo } = useActivities();
+  const { onlineUsers, totalOnline, getUserAvatar } = useOnlineUsers();
   const [visibleActivities, setVisibleActivities] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -257,29 +196,23 @@ export function RightSidebar() {
     }
   }, [activities]);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "online": return "bg-gaming-neon-green";
-      case "away": return "bg-yellow-500";
-      case "dnd": return "bg-red-500";
-      default: return "bg-gray-500";
+  const getBadgeForLevel = (level: number) => {
+    if (level >= 20) return "Legend";
+    if (level >= 15) return "Expert";
+    if (level >= 10) return "Advanced";
+    if (level >= 5) return "Member";
+    return "Novato";
+  };
+
+  const getBadgeColor = (badge: string) => {
+    switch (badge) {
+      case "Legend": return "bg-gaming-neon-gold/20 text-gaming-neon-gold";
+      case "Expert": return "bg-gaming-neon-purple/20 text-gaming-neon-purple";
+      case "Advanced": return "bg-gaming-neon-blue/20 text-gaming-neon-blue";
+      case "Member": return "bg-gaming-neon-green/20 text-gaming-neon-green";
+      default: return "bg-muted/20 text-muted-foreground";
     }
   };
-
-
-  const handleViewProfile = (member: typeof onlineMembers[0]) => {
-    navigate(`/profile/${member.username}`);
-    setShowMobileModal(false);
-  };
-
-
-  const handleMemberClick = (member: typeof onlineMembers[0]) => {
-    // Removed chat functionality - no action on click
-  };
-
-  // Removed touch interactions for chat
-
-  // UserPreviewCard removed - no chat functionality
 
   return (
     <aside className="w-80 h-screen bg-card border-l border-border overflow-hidden">
@@ -374,47 +307,47 @@ export function RightSidebar() {
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center">
                 <Users className="h-5 w-5 mr-2 text-gaming-neon-purple" />
-                Online ({onlineMembers.filter(m => m.status === "online").length})
+                Online ({totalOnline})
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {onlineMembers.map((member) => {
-                  const MemberItem = () => (
-                    <div 
-                      className="flex items-center space-x-3 p-2 rounded-lg"
-                    >
-                      <div className="relative">
-                        <Avatar className="h-10 w-10">
-                          <AvatarImage src={member.profileImage || undefined} />
-                          <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-medium">
-                            {member.avatar}
-                          </AvatarFallback>
-                        </Avatar>
-                        <div className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-background ${getStatusColor(member.status)}`}></div>
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center space-x-2">
-                          <p className="text-sm font-medium truncate">{member.name}</p>
-                          <Badge className="text-xs px-1 py-0 bg-gaming-neon-blue/20 text-gaming-neon-blue">
-                            {member.level}
+                {onlineUsers.length === 0 ? (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-muted-foreground">Nenhum usuário online</p>
+                  </div>
+                ) : (
+                  onlineUsers.map((user) => {
+                    const badge = getBadgeForLevel(user.gamification_level || 1);
+                    return (
+                      <div 
+                        key={user.user_id}
+                        className="flex items-center space-x-3 p-2 rounded-lg hover:bg-muted/10 transition-colors"
+                      >
+                        <div className="relative">
+                          <Avatar className="h-10 w-10">
+                            <AvatarImage src={user.avatar_url || undefined} />
+                            <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-medium">
+                              {getUserAvatar(user)}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-gaming-neon-green rounded-full border-2 border-background"></div>
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center space-x-2">
+                            <p className="text-sm font-medium truncate">{user.display_name}</p>
+                            <Badge className="text-xs px-1 py-0 bg-gaming-neon-blue/20 text-gaming-neon-blue">
+                              {user.gamification_level || 1}
+                            </Badge>
+                          </div>
+                          <Badge variant="outline" className={`text-xs mt-1 ${getBadgeColor(badge)}`}>
+                            {badge}
                           </Badge>
                         </div>
-                        {member.badge && (
-                          <Badge variant="outline" className="text-xs mt-1">
-                            {member.badge}
-                          </Badge>
-                        )}
                       </div>
-                    </div>
-                  );
-
-                  return (
-                    <div key={member.name}>
-                      <MemberItem />
-                    </div>
-                  );
-                })}
+                    );
+                  })
+                )}
               </div>
             </CardContent>
           </Card>
@@ -490,55 +423,6 @@ export function RightSidebar() {
 
         </div>
       </ScrollArea>
-
-      {/* Modal para Mobile */}
-      <Dialog open={showMobileModal} onOpenChange={setShowMobileModal}>
-        <DialogContent className="w-[90vw] max-w-sm mx-auto">
-          <DialogHeader>
-            <DialogTitle className="sr-only">Opções do usuário</DialogTitle>
-          </DialogHeader>
-          
-          {selectedMember && (
-            <div className="space-y-6">
-              <div className="flex items-center space-x-4">
-                <Avatar className="h-16 w-16">
-                  <AvatarImage src={selectedMember.profileImage || undefined} />
-                  <AvatarFallback className="bg-gradient-primary text-primary-foreground text-lg">
-                    {selectedMember.avatar}
-                  </AvatarFallback>
-                </Avatar>
-                <div className="flex-1">
-                  <h3 className="font-semibold text-lg">{selectedMember.name}</h3>
-                  <p className="text-muted-foreground">@{selectedMember.username}</p>
-                  <div className="flex items-center space-x-2 mt-2">
-                    <Badge className="text-xs px-2 py-1 bg-gaming-neon-blue/20 text-gaming-neon-blue">
-                      Level {selectedMember.level}
-                    </Badge>
-                    {selectedMember.badge && (
-                      <Badge variant="outline" className="text-xs">
-                        {selectedMember.badge}
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <Button 
-                  onClick={() => handleViewProfile(selectedMember)}
-                  variant="outline"
-                  className="w-full"
-                  size="lg"
-                >
-                  <User className="h-4 w-4 mr-2" />
-                  Ver Perfil
-                </Button>
-                
-              </div>
-            </div>
-          )}
-        </DialogContent>
-      </Dialog>
 
       {/* Invite Friends Modal */}
       <InviteFriendsModal 
