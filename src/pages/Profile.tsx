@@ -137,15 +137,15 @@ export default function Profile() {
                     <div className="flex gap-6 text-sm">
                       <div className="flex items-center gap-1">
                         <FileText className="h-4 w-4" />
-                        <span className="font-medium">{userPosts.length}</span> Posts
+                        <span className="font-medium">{userPosts?.length || 0}</span> Posts
                       </div>
                       <div className="flex items-center gap-1">
                         <Users className="h-4 w-4" />
-                        <span className="font-medium">{userGroups.length}</span> Grupos
+                        <span className="font-medium">{userGroups?.length || 0}</span> Grupos
                       </div>
                       <div className="flex items-center gap-1">
                         <Trophy className="h-4 w-4" />
-                        <span className="font-medium">{unlockedAchievements.length}</span> Conquistas
+                        <span className="font-medium">{unlockedAchievements?.length || 0}</span> Conquistas
                       </div>
                     </div>
                   </div>
@@ -163,7 +163,7 @@ export default function Profile() {
               
               <TabsContent value="posts" className="mt-6">
                 <div className="space-y-4">
-                  {userPosts.length > 0 ? (
+                  {userPosts && userPosts.length > 0 ? (
                     userPosts.map((post) => (
                       <Card key={post.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
                         <CardContent className="p-4">
@@ -226,7 +226,7 @@ export default function Profile() {
               
               <TabsContent value="achievements" className="mt-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {unlockedAchievements.length > 0 ? (
+                  {unlockedAchievements && unlockedAchievements.length > 0 ? (
                     unlockedAchievements.map((achievement) => (
                       <Card key={achievement.id} className="text-center">
                         <CardContent className="p-4">
