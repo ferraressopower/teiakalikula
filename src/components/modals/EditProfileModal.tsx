@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
@@ -13,11 +12,10 @@ import { z } from "zod";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { useUserProfile } from "@/hooks/useUserProfile";
+import { useUserProfileContext } from "@/contexts/UserProfileContext";
 
 const profileSchema = z.object({
   display_name: z.string().min(1, "Nome é obrigatório"),
-  bio: z.string().optional(),
   avatar_url: z.string().optional(),
 });
 
@@ -35,13 +33,12 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
   
   const { user } = useAuth();
   const { toast } = useToast();
-  const { userProfile, refreshProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfile();
+  const { userProfile, refreshProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfileContext();
 
   const form = useForm<ProfileFormData>({
     resolver: zodResolver(profileSchema),
     defaultValues: {
       display_name: "",
-      bio: "",
       avatar_url: "",
     },
   });
@@ -50,7 +47,6 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
     if (userProfile) {
       form.reset({
         display_name: userProfile.display_name || "",
-        bio: userProfile.bio || "",
         avatar_url: userProfile.avatar_url || "",
       });
     }
@@ -97,7 +93,20 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
 
       // Upload new avatar if selected
       if (avatarFile) {
-        avatarUrl = await uploadAvatar();
+        try {
+          avatarUrl = await uploadAvatar();
+          if (!avatarUrl) {
+            throw new Error('Falha no upload da imagem');
+          }
+        } catch (uploadError) {
+          console.error('Error uploading avatar:', uploadError);
+          toast({
+            title: "Erro no upload",
+            description: "Falha ao salvar a imagem. Verifique e tente novamente.",
+            variant: "destructive",
+          });
+          return;
+        }
       }
 
       const { error } = await supabase
@@ -105,7 +114,6 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
         .upsert({
           user_id: user.id,
           display_name: data.display_name,
-          bio: data.bio,
           avatar_url: avatarUrl,
         });
 
@@ -114,11 +122,13 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
       }
 
       toast({
-        title: "Perfil atualizado",
-        description: "Suas informações foram salvas com sucesso.",
+        title: "Perfil atualizado com sucesso!",
+        description: "Suas informações foram salvas e sincronizadas.",
       });
 
-      refreshProfile();
+      // Force refresh profile data to ensure real-time sync
+      await refreshProfile();
+      
       setOpen(false);
       setAvatarFile(null);
       setPreviewUrl(null);
@@ -126,7 +136,7 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
       console.error('Error updating profile:', error);
       toast({
         title: "Erro",
-        description: "Erro ao atualizar perfil. Tente novamente.",
+        description: "Falha ao salvar a imagem ou nome. Verifique e tente novamente.",
         variant: "destructive",
       });
     } finally {
@@ -188,25 +198,6 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
                   <FormLabel>Nome de Exibição</FormLabel>
                   <FormControl>
                     <Input placeholder="Seu nome" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <FormField
-              control={form.control}
-              name="bio"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Bio</FormLabel>
-                  <FormControl>
-                    <Textarea 
-                      placeholder="Conte um pouco sobre você..."
-                      className="resize-none"
-                      rows={3}
-                      {...field}
-                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

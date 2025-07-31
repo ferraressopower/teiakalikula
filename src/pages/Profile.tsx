@@ -8,7 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserProfile } from "@/hooks/useUserProfile";
+import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { usePosts } from "@/hooks/usePosts";
 import { useAchievements } from "@/hooks/useAchievements";
 import { EditProfileModal } from "@/components/modals/EditProfileModal";
@@ -16,7 +16,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export default function Profile() {
   const { user } = useAuth();
-  const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfile();
+  const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfileContext();
   const { posts } = usePosts();
   const { achievements } = useAchievements();
   const [activeTab, setActiveTab] = useState("posts");

@@ -13,13 +13,13 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
-import { useUserProfile } from "@/hooks/useUserProfile";
+import { useUserProfileContext } from "@/contexts/UserProfileContext";
 
 export function UserAvatarDropdown() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfile();
+  const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfileContext();
 
   const handleSignOut = async () => {
     try {

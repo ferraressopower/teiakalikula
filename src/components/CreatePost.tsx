@@ -12,7 +12,7 @@ import { useState } from "react";
 import { useGroups } from "@/contexts/GroupContext";
 import { Post } from "@/contexts/PostContext";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserProfile } from "@/hooks/useUserProfile";
+import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
 import { VideoUploadModal } from "./modals/VideoUploadModal";
@@ -35,7 +35,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   
   const { groups } = useGroups();
   const { user } = useAuth();
-  const { getUserAvatar, isAvatarImage } = useUserProfile();
+  const { getUserAvatar, isAvatarImage } = useUserProfileContext();
   
   // Se um groupId foi fornecido, este componente está dentro de um grupo específico
   const isInGroup = !!groupId;
