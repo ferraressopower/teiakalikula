@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Edit, MapPin, Calendar, Users, FileText, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -7,30 +7,83 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
-import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { useAuth } from "@/contexts/AuthContext";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { usePosts } from "@/hooks/usePosts";
+import { useAchievements } from "@/hooks/useAchievements";
+import { EditProfileModal } from "@/components/modals/EditProfileModal";
+import { supabase } from "@/integrations/supabase/client";
 
 export default function Profile() {
-  const { user } = useUserPermissions();
+  const { user } = useAuth();
+  const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfile();
+  const { posts } = usePosts();
+  const { achievements } = useAchievements();
   const [activeTab, setActiveTab] = useState("posts");
+  const [userPosts, setUserPosts] = useState<any[]>([]);
+  const [userGroups, setUserGroups] = useState<any[]>([]);
 
-  const mockUserData = {
-    bio: "Desenvolvedor apaixonado por tecnologia e gaming. Sempre em busca de novos desafios!",
-    location: "São Paulo, Brasil",
-    joinDate: "Março 2023",
-    postsCount: 127,
-    groupsCount: 15,
-    conquestsCount: 8,
-    recentPosts: [
-      { id: 1, title: "Como configurar um ambiente de desenvolvimento React", date: "2 dias atrás", likes: 24 },
-      { id: 2, title: "Dicas de performance para aplicações web", date: "5 dias atrás", likes: 18 },
-      { id: 3, title: "Novidades do React 18", date: "1 semana atrás", likes: 32 }
-    ],
-    groups: [
-      { id: 1, name: "React Developers", members: 1200, role: "Membro" },
-      { id: 2, name: "Gaming Tech", members: 850, role: "Moderador" },
-      { id: 3, name: "Open Source Brasil", members: 2100, role: "Membro" }
-    ]
+  // Filter user's posts
+  useEffect(() => {
+    if (posts && user) {
+      const filteredPosts = posts.filter(post => post.user_id === user.id);
+      setUserPosts(filteredPosts);
+    }
+  }, [posts, user]);
+
+  // Fetch user's groups
+  useEffect(() => {
+    const fetchUserGroups = async () => {
+      if (!user) return;
+      
+      try {
+        const { data: groupMembers, error } = await supabase
+          .from('group_members')
+          .select(`
+            groups (
+              id,
+              name,
+              description,
+              icon
+            ),
+            role
+          `)
+          .eq('user_id', user.id);
+
+        if (!error && groupMembers) {
+          setUserGroups(groupMembers);
+        }
+      } catch (error) {
+        console.error('Error fetching user groups:', error);
+      }
+    };
+
+    fetchUserGroups();
+  }, [user]);
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleDateString('pt-BR', { 
+      day: 'numeric', 
+      month: 'long', 
+      year: 'numeric' 
+    });
   };
+
+  const getTimeAgo = (dateString: string) => {
+    const date = new Date(dateString);
+    const now = new Date();
+    const diffInMs = now.getTime() - date.getTime();
+    const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+    
+    if (diffInDays === 0) return 'Hoje';
+    if (diffInDays === 1) return 'Ontem';
+    if (diffInDays < 7) return `${diffInDays} dias atrás`;
+    if (diffInDays < 30) return `${Math.floor(diffInDays / 7)} semanas atrás`;
+    return `${Math.floor(diffInDays / 30)} meses atrás`;
+  };
+
+  const unlockedAchievements = achievements.filter(achievement => achievement.unlocked);
 
   return (
     <div className="min-h-screen bg-background">
@@ -46,49 +99,53 @@ export default function Profile() {
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                   <Avatar className="h-24 w-24">
-                    <AvatarImage src="" alt={user.name} />
+                    {isAvatarImage() ? (
+                      <AvatarImage src={getUserAvatar()} alt="Profile" />
+                    ) : null}
                     <AvatarFallback className="bg-gradient-primary text-primary-foreground text-2xl font-medium">
-                      {user.name.split(' ').map(n => n[0]).join('').toUpperCase()}
+                      {getUserAvatar()}
                     </AvatarFallback>
                   </Avatar>
                   
                   <div className="flex-1 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div>
-                        <h1 className="text-2xl font-bold text-foreground">{user.name}</h1>
-                        <p className="text-muted-foreground">{user.email}</p>
+                        <h1 className="text-2xl font-bold text-foreground">{getDisplayName()}</h1>
+                        <p className="text-muted-foreground">{user?.email}</p>
                       </div>
-                      <Button className="self-start sm:self-auto">
-                        <Edit className="mr-2 h-4 w-4" />
-                        Editar Perfil
-                      </Button>
+                      <EditProfileModal>
+                        <Button className="self-start sm:self-auto">
+                          <Edit className="mr-2 h-4 w-4" />
+                          Editar Perfil
+                        </Button>
+                      </EditProfileModal>
                     </div>
                     
-                    <p className="text-foreground">{mockUserData.bio}</p>
+                    {userProfile?.bio && (
+                      <p className="text-foreground">{userProfile.bio}</p>
+                    )}
                     
                     <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                      <div className="flex items-center gap-1">
-                        <MapPin className="h-4 w-4" />
-                        {mockUserData.location}
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Calendar className="h-4 w-4" />
-                        Entrou em {mockUserData.joinDate}
-                      </div>
+                      {userProfile?.created_at && (
+                        <div className="flex items-center gap-1">
+                          <Calendar className="h-4 w-4" />
+                          Entrou em {formatDate(userProfile.created_at)}
+                        </div>
+                      )}
                     </div>
                     
                     <div className="flex gap-6 text-sm">
                       <div className="flex items-center gap-1">
                         <FileText className="h-4 w-4" />
-                        <span className="font-medium">{mockUserData.postsCount}</span> Posts
+                        <span className="font-medium">{userPosts.length}</span> Posts
                       </div>
                       <div className="flex items-center gap-1">
                         <Users className="h-4 w-4" />
-                        <span className="font-medium">{mockUserData.groupsCount}</span> Grupos
+                        <span className="font-medium">{userGroups.length}</span> Grupos
                       </div>
                       <div className="flex items-center gap-1">
                         <Trophy className="h-4 w-4" />
-                        <span className="font-medium">{mockUserData.conquestsCount}</span> Conquistas
+                        <span className="font-medium">{unlockedAchievements.length}</span> Conquistas
                       </div>
                     </div>
                   </div>
@@ -106,55 +163,90 @@ export default function Profile() {
               
               <TabsContent value="posts" className="mt-6">
                 <div className="space-y-4">
-                  {mockUserData.recentPosts.map((post) => (
-                    <Card key={post.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
-                      <CardContent className="p-4">
-                        <div className="flex justify-between items-start">
-                          <div>
-                            <h3 className="font-medium text-foreground mb-1">{post.title}</h3>
-                            <p className="text-sm text-muted-foreground">{post.date}</p>
+                  {userPosts.length > 0 ? (
+                    userPosts.map((post) => (
+                      <Card key={post.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
+                        <CardContent className="p-4">
+                          <div className="flex justify-between items-start">
+                            <div>
+                              <h3 className="font-medium text-foreground mb-1">
+                                {post.content_text.length > 100 
+                                  ? post.content_text.substring(0, 100) + '...'
+                                  : post.content_text
+                                }
+                              </h3>
+                              <p className="text-sm text-muted-foreground">{getTimeAgo(post.created_at)}</p>
+                            </div>
+                            <Badge variant="secondary">{post.likes_count || 0} likes</Badge>
                           </div>
-                          <Badge variant="secondary">{post.likes} likes</Badge>
-                        </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <Card>
+                      <CardContent className="p-8 text-center">
+                        <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-muted-foreground">Você ainda não publicou nenhum post.</p>
                       </CardContent>
                     </Card>
-                  ))}
+                  )}
                 </div>
               </TabsContent>
               
               <TabsContent value="groups" className="mt-6">
                 <div className="grid gap-4 md:grid-cols-2">
-                  {mockUserData.groups.map((group) => (
-                    <Card key={group.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
-                      <CardContent className="p-4">
-                        <div className="flex justify-between items-start mb-2">
-                          <h3 className="font-medium text-foreground">{group.name}</h3>
-                          <Badge variant={group.role === "Moderador" ? "default" : "secondary"}>
-                            {group.role}
-                          </Badge>
-                        </div>
-                        <p className="text-sm text-muted-foreground">
-                          {group.members.toLocaleString()} membros
-                        </p>
+                  {userGroups.length > 0 ? (
+                    userGroups.map((groupMember) => (
+                      <Card key={groupMember.groups.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
+                        <CardContent className="p-4">
+                          <div className="flex justify-between items-start mb-2">
+                            <h3 className="font-medium text-foreground">{groupMember.groups.name}</h3>
+                            <Badge variant={groupMember.role === "moderator" ? "default" : "secondary"}>
+                              {groupMember.role === "moderator" ? "Moderador" : "Membro"}
+                            </Badge>
+                          </div>
+                          {groupMember.groups.description && (
+                            <p className="text-sm text-muted-foreground">
+                              {groupMember.groups.description}
+                            </p>
+                          )}
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <Card className="md:col-span-2">
+                      <CardContent className="p-8 text-center">
+                        <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-muted-foreground">Você ainda não participa de nenhum grupo.</p>
                       </CardContent>
                     </Card>
-                  ))}
+                  )}
                 </div>
               </TabsContent>
               
               <TabsContent value="achievements" className="mt-6">
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {Array.from({ length: mockUserData.conquestsCount }).map((_, i) => (
-                    <Card key={i} className="text-center">
-                      <CardContent className="p-4">
-                        <div className="h-12 w-12 rounded-full bg-gradient-primary mx-auto mb-3 flex items-center justify-center">
-                          <Trophy className="h-6 w-6 text-primary-foreground" />
-                        </div>
-                        <h3 className="font-medium text-foreground mb-1">Conquista {i + 1}</h3>
-                        <p className="text-sm text-muted-foreground">Descrição da conquista alcançada</p>
+                  {unlockedAchievements.length > 0 ? (
+                    unlockedAchievements.map((achievement) => (
+                      <Card key={achievement.id} className="text-center">
+                        <CardContent className="p-4">
+                          <div className="h-12 w-12 rounded-full bg-gradient-primary mx-auto mb-3 flex items-center justify-center">
+                            <Trophy className="h-6 w-6 text-primary-foreground" />
+                          </div>
+                          <h3 className="font-medium text-foreground mb-1">{achievement.name}</h3>
+                          <p className="text-sm text-muted-foreground">{achievement.description}</p>
+                          <Badge variant="secondary" className="mt-2">{achievement.points} pontos</Badge>
+                        </CardContent>
+                      </Card>
+                    ))
+                  ) : (
+                    <Card className="sm:col-span-2 lg:col-span-3">
+                      <CardContent className="p-8 text-center">
+                        <Trophy className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                        <p className="text-muted-foreground">Você ainda não desbloqueou nenhuma conquista.</p>
                       </CardContent>
                     </Card>
-                  ))}
+                  )}
                 </div>
               </TabsContent>
             </Tabs>
