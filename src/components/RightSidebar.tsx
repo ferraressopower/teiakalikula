@@ -1,4 +1,4 @@
-import { Users, UserPlus, Flame, TrendingUp, User, Activity as ActivityIcon, Heart, Share2, Bookmark, Trophy, Zap } from "lucide-react";
+import { Users, UserPlus, Flame, TrendingUp, User, Activity as ActivityIcon, Heart, Share2, Bookmark, Trophy, Zap, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +10,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useRef, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { InviteFriendsModal } from "@/components/modals/InviteFriendsModal";
+import { useActivities } from "@/hooks/useActivities";
 
 const onlineMembers = [
   { 
@@ -176,32 +177,85 @@ export function RightSidebar() {
   const [selectedMember, setSelectedMember] = useState<typeof onlineMembers[0] | null>(null);
   const [showMobileModal, setShowMobileModal] = useState(false);
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const pressTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [visibleActivities, setVisibleActivities] = useState(recentActivities.slice(0, 3));
+  const { activities, formatTimeAgo } = useActivities();
+  const [visibleActivities, setVisibleActivities] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Auto-rotation effect for activities
+  // Get icon for activity type
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case 'post': return MessageCircle;
+      case 'comment': return MessageCircle;
+      case 'like': return Heart;
+      case 'join': return UserPlus;
+      case 'share': return Share2;
+      case 'bookmark': return Bookmark;
+      case 'achievement': return Trophy;
+      default: return ActivityIcon;
+    }
+  };
+
+  // Get color for activity type
+  const getActivityColor = (type: string) => {
+    switch (type) {
+      case 'post': return 'text-gaming-neon-blue';
+      case 'comment': return 'text-gaming-neon-blue';
+      case 'like': return 'text-red-400';
+      case 'join': return 'text-gaming-neon-green';
+      case 'share': return 'text-gaming-neon-purple';
+      case 'bookmark': return 'text-gaming-neon-gold';
+      case 'achievement': return 'text-gaming-neon-gold';
+      default: return 'text-muted-foreground';
+    }
+  };
+
+  // Auto-rotation effect for activities using real data
   useEffect(() => {
+    if (activities.length === 0) return;
+
+    const updateVisibleActivities = () => {
+      const latestActivities = activities.slice(0, 6); // Get latest 6 activities
+      if (latestActivities.length === 0) return;
+
+      const nextIndex = currentIndex % latestActivities.length;
+      const newVisibleActivities = [];
+      
+      for (let i = 0; i < Math.min(3, latestActivities.length); i++) {
+        const activityIndex = (nextIndex + i) % latestActivities.length;
+        const activity = latestActivities[activityIndex];
+        newVisibleActivities.push({
+          id: activity.id,
+          user: { 
+            name: activity.user_name || 'Usuário', 
+            avatar: activity.user_avatar || 'U' 
+          },
+          action: activity.action_text,
+          target: activity.target_text || '',
+          time: formatTimeAgo(activity.created_at),
+          icon: getActivityIcon(activity.activity_type),
+          color: getActivityColor(activity.activity_type),
+          animationKey: `${activity.id}-${Date.now()}-${i}`
+        });
+      }
+      
+      setVisibleActivities(newVisibleActivities);
+    };
+
+    updateVisibleActivities();
+
     const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => {
-        const nextIndex = (prevIndex + 1) % recentActivities.length;
-        const newVisibleActivities = [];
-        
-        for (let i = 0; i < 3; i++) {
-          const activityIndex = (nextIndex + i) % recentActivities.length;
-          newVisibleActivities.push({
-            ...recentActivities[activityIndex],
-            animationKey: `${recentActivities[activityIndex].id}-${Date.now()}-${i}`
-          });
-        }
-        
-        setVisibleActivities(newVisibleActivities);
-        return nextIndex;
-      });
+      setCurrentIndex(prev => prev + 1);
     }, 4000); // Rotate every 4 seconds
 
     return () => clearInterval(interval);
-  }, []);
+  }, [activities, currentIndex, formatTimeAgo]);
+
+  // Update visible activities when activities change
+  useEffect(() => {
+    if (activities.length > 0) {
+      setCurrentIndex(0); // Reset rotation when new activities arrive
+    }
+  }, [activities]);
 
   const getStatusColor = (status: string) => {
     switch (status) {

@@ -125,11 +125,34 @@ export function usePosts() {
         is_pinned: postData.isPinned || false,
       };
 
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('posts')
-        .insert([insertData]);
+        .insert([insertData])
+        .select()
+        .single();
 
       if (error) throw error;
+
+      // Create activity for the post
+      try {
+        const activityText = postData.group && postData.group !== 'Feed Geral'
+          ? `publicou no grupo ${postData.group}`
+          : 'publicou no feed';
+        
+        await supabase.rpc('create_activity', {
+          p_user_id: user.id,
+          p_activity_type: 'post',
+          p_action_text: activityText,
+          p_target_text: postData.content.text.length > 50 
+            ? `${postData.content.text.substring(0, 50)}...`
+            : postData.content.text,
+          p_target_id: data.id,
+          p_target_type: 'post'
+        });
+      } catch (activityError) {
+        console.error('Error creating activity:', activityError);
+        // Don't throw here - post was created successfully
+      }
 
       toast.success('Post criado com sucesso!');
       // Recarregar posts após criação
