@@ -14,6 +14,107 @@ export type Database = {
   }
   public: {
     Tables: {
+      activities: {
+        Row: {
+          action_text: string
+          activity_type: string
+          created_at: string
+          id: string
+          target_id: string | null
+          target_text: string | null
+          target_type: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          action_text: string
+          activity_type: string
+          created_at?: string
+          id?: string
+          target_id?: string | null
+          target_text?: string | null
+          target_type?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          action_text?: string
+          activity_type?: string
+          created_at?: string
+          id?: string
+          target_id?: string | null
+          target_text?: string | null
+          target_type?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      group_members: {
+        Row: {
+          group_id: string
+          id: string
+          joined_at: string
+          role: string | null
+          user_id: string
+        }
+        Insert: {
+          group_id: string
+          id?: string
+          joined_at?: string
+          role?: string | null
+          user_id: string
+        }
+        Update: {
+          group_id?: string
+          id?: string
+          joined_at?: string
+          role?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      groups: {
+        Row: {
+          cover_image: string | null
+          created_at: string
+          created_by: string
+          description: string | null
+          icon: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          cover_image?: string | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          cover_image?: string | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       posts: {
         Row: {
           comments_count: number | null
@@ -121,7 +222,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      create_activity: {
+        Args: {
+          p_user_id: string
+          p_activity_type: string
+          p_action_text: string
+          p_target_text?: string
+          p_target_id?: string
+          p_target_type?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never
