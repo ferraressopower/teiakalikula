@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
+import { usePostInteractions } from "@/hooks/usePostInteractions";
 
 interface PostCardProps {
   id?: string | number;
@@ -66,6 +67,22 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
   const { toast } = useToast();
   const { user } = useAuth();
   
+  // Convert id to string if needed
+  const postId = typeof id === 'string' ? id : id?.toString() || '';
+  
+  // Use real post interactions
+  const {
+    likes,
+    comments: realComments,
+    isLiked: realIsLiked,
+    likesCount: realLikesCount,
+    commentsCount: realCommentsCount,
+    toggleLike,
+    addComment,
+    deleteComment,
+    loading: interactionsLoading
+  } = usePostInteractions(postId);
+  
   // Check if current user is the author
   const isAuthor = user && authorUserId ? user.id === authorUserId : false;
   
@@ -74,17 +91,13 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
   const [hasVoted, setHasVoted] = useState(false);
   const [pollData, setPollData] = useState(content.poll);
 
-  // Interaction states
-  const [isLiked, setIsLiked] = useState(engagement.isLiked);
-  const [likesCount, setLikesCount] = useState(engagement.likes);
+  // Other interaction states
   const [isBookmarked, setIsBookmarked] = useState(engagement.isBookmarked);
   const [sharesCount, setSharesCount] = useState(engagement.shares);
   
   // Comments states
   const [showComments, setShowComments] = useState(false);
-  const [comments, setComments] = useState<Comment[]>([]);
   const [newComment, setNewComment] = useState("");
-  const [commentsCount, setCommentsCount] = useState(engagement.comments);
 
   // Post menu states
   const [isEditing, setIsEditing] = useState(false);
@@ -113,9 +126,8 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
     setHasVoted(true);
   };
 
-  const handleLike = () => {
-    setIsLiked(!isLiked);
-    setLikesCount(prev => isLiked ? prev - 1 : prev + 1);
+  const handleLike = async () => {
+    await toggleLike();
   };
 
   const handleBookmark = () => {
@@ -139,34 +151,26 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
     }
   };
 
-  const handleComment = () => {
+  const handleComment = async () => {
     if (newComment.trim()) {
-      const comment: Comment = {
-        id: Date.now().toString(),
-        author: { 
-          name: author.name === "Usuário" ? "Você" : author.name, 
-          avatar: author.avatar, 
-          level: author.level 
-        },
-        content: newComment,
-        timestamp: "agora",
-        likes: 0,
-        isLiked: false,
-      };
-      
-      setComments(prev => [...prev, comment]);
-      setCommentsCount(prev => prev + 1);
+      await addComment(newComment);
       setNewComment("");
-      toast({ description: "Comentário publicado" });
     }
   };
 
-  const handleCommentLike = (commentId: string) => {
-    setComments(prev => prev.map(comment => 
-      comment.id === commentId 
-        ? { ...comment, isLiked: !comment.isLiked, likes: comment.isLiked ? comment.likes - 1 : comment.likes + 1 }
-        : comment
-    ));
+  // Helper function to format timestamp
+  const formatCommentTime = (timestamp: string) => {
+    const now = new Date();
+    const commentDate = new Date(timestamp);
+    const diffMs = now.getTime() - commentDate.getTime();
+    const diffMinutes = Math.floor(diffMs / (1000 * 60));
+    
+    if (diffMinutes < 1) return 'agora';
+    if (diffMinutes < 60) return `${diffMinutes}min`;
+    const diffHours = Math.floor(diffMinutes / 60);
+    if (diffHours < 24) return `${diffHours}h`;
+    const diffDays = Math.floor(diffHours / 24);
+    return `${diffDays}d`;
   };
 
   // Post menu actions
@@ -502,10 +506,10 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
               variant="ghost" 
               size="sm" 
               onClick={handleLike}
-              className={`space-x-2 transition-colors duration-200 ${isLiked ? 'text-red-500 hover:text-red-600' : 'text-muted-foreground hover:text-red-500'}`}
+              className={`space-x-2 transition-colors duration-200 ${realIsLiked ? 'text-red-500 hover:text-red-600' : 'text-muted-foreground hover:text-red-500'}`}
             >
-              <Heart className={`h-4 w-4 transition-all duration-200 ${isLiked ? 'fill-current' : ''}`} />
-              <span>{likesCount}</span>
+              <Heart className={`h-4 w-4 transition-all duration-200 ${realIsLiked ? 'fill-current' : ''}`} />
+              <span>{realLikesCount}</span>
             </Button>
             
             <Button 
@@ -515,7 +519,7 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
               className="space-x-2 hover:text-gaming-neon-blue"
             >
               <MessageCircle className="h-4 w-4" />
-              <span>{commentsCount}</span>
+              <span>{realCommentsCount}</span>
             </Button>
             
             <Popover>
@@ -595,36 +599,49 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
 
             {/* Comments List */}
             <div className="space-y-3">
-              {comments.map((comment) => (
+              {realComments.map((comment) => (
                 <div key={comment.id} className="flex space-x-3">
-                  <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
-                    {comment.author.avatar}
+                  <div className="relative">
+                    {comment.profiles?.avatar_url ? (
+                      <img 
+                        src={comment.profiles.avatar_url} 
+                        alt={comment.profiles.display_name || 'User'}
+                        className="h-8 w-8 rounded-full object-cover"
+                      />
+                    ) : (
+                      <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
+                        {comment.profiles?.display_name?.charAt(0).toUpperCase() || 'U'}
+                      </div>
+                    )}
                   </div>
                   <div className="flex-1">
                     <div className="bg-gaming-dark rounded-lg p-3">
                       <div className="flex items-center space-x-2 mb-1">
-                        <span className="font-medium text-sm">{comment.author.name}</span>
+                        <span className="font-medium text-sm">
+                          {comment.profiles?.display_name || 'Usuário'}
+                        </span>
                         <Badge className="text-xs bg-gaming-neon-blue/20 text-gaming-neon-blue">
-                          {comment.author.level}
+                          {comment.profiles?.gamification_level || 1}
                         </Badge>
-                        <span className="text-xs text-muted-foreground">{comment.timestamp}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {formatCommentTime(comment.created_at)}
+                        </span>
                       </div>
                       <p className="text-sm text-foreground">{comment.content}</p>
                     </div>
                     
                     <div className="flex items-center space-x-2 mt-2">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => handleCommentLike(comment.id)}
-                        className={`text-xs px-2 ${comment.isLiked ? 'text-red-500' : 'hover:text-red-500'}`}
-                      >
-                        <Heart className={`h-3 w-3 mr-1 ${comment.isLiked ? 'fill-current' : ''}`} />
-                        {comment.likes}
-                      </Button>
-                      <Button variant="ghost" size="sm" className="text-xs px-2 hover:text-gaming-neon-blue">
-                        Responder
-                      </Button>
+                      {user && comment.user_id === user.id && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => deleteComment(comment.id)}
+                          className="text-xs px-2 hover:text-red-500"
+                        >
+                          <Trash2 className="h-3 w-3 mr-1" />
+                          Excluir
+                        </Button>
+                      )}
                     </div>
                   </div>
                 </div>

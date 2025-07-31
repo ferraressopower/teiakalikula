@@ -63,7 +63,7 @@ export function usePosts() {
         likes: dbPost.likes_count,
         comments: dbPost.comments_count,
         shares: dbPost.shares_count,
-        isLiked: false, // TODO: implementar sistema de curtidas do usuário
+        isLiked: false, // Será carregado pelo usePostInteractions
         isBookmarked: false, // TODO: implementar sistema de favoritos
       },
       timestamp: formatTimestamp(dbPost.created_at),
