@@ -599,53 +599,59 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
 
             {/* Comments List */}
             <div className="space-y-3">
-              {realComments.map((comment) => (
-                <div key={comment.id} className="flex space-x-3">
-                  <div className="relative">
-                    {comment.profiles?.avatar_url ? (
-                      <img 
-                        src={comment.profiles.avatar_url} 
-                        alt={comment.profiles.display_name || 'User'}
-                        className="h-8 w-8 rounded-full object-cover"
-                      />
-                    ) : (
-                      <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
-                        {comment.profiles?.display_name?.charAt(0).toUpperCase() || 'U'}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex-1">
-                    <div className="bg-gaming-dark rounded-lg p-3">
-                      <div className="flex items-center space-x-2 mb-1">
-                        <span className="font-medium text-sm">
-                          {comment.profiles?.display_name || 'Usuário'}
-                        </span>
-                        <Badge className="text-xs bg-gaming-neon-blue/20 text-gaming-neon-blue">
-                          {comment.profiles?.gamification_level || 1}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground">
-                          {formatCommentTime(comment.created_at)}
-                        </span>
-                      </div>
-                      <p className="text-sm text-foreground">{comment.content}</p>
-                    </div>
-                    
-                    <div className="flex items-center space-x-2 mt-2">
-                      {user && comment.user_id === user.id && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteComment(comment.id)}
-                          className="text-xs px-2 hover:text-red-500"
-                        >
-                          <Trash2 className="h-3 w-3 mr-1" />
-                          Excluir
-                        </Button>
+              {realComments && realComments.length > 0 ? (
+                realComments.map((comment) => (
+                  <div key={comment.id} className="flex space-x-3">
+                    <div className="relative">
+                      {comment.profiles?.avatar_url ? (
+                        <img 
+                          src={comment.profiles.avatar_url} 
+                          alt={comment.profiles.display_name || 'User'}
+                          className="h-8 w-8 rounded-full object-cover"
+                        />
+                      ) : (
+                        <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
+                          {comment.profiles?.display_name?.charAt(0).toUpperCase() || 'U'}
+                        </div>
                       )}
                     </div>
+                    <div className="flex-1">
+                      <div className="bg-gaming-dark rounded-lg p-3">
+                        <div className="flex items-center space-x-2 mb-1">
+                          <span className="font-medium text-sm">
+                            {comment.profiles?.display_name || 'Usuário'}
+                          </span>
+                          <Badge className="text-xs bg-gaming-neon-blue/20 text-gaming-neon-blue">
+                            {comment.profiles?.gamification_level || 1}
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {formatCommentTime(comment.created_at)}
+                          </span>
+                        </div>
+                        <p className="text-sm text-foreground">{comment.content}</p>
+                      </div>
+                      
+                      <div className="flex items-center space-x-2 mt-2">
+                        {user && comment.user_id === user.id && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteComment(comment.id)}
+                            className="text-xs px-2 hover:text-red-500"
+                          >
+                            <Trash2 className="h-3 w-3 mr-1" />
+                            Excluir
+                          </Button>
+                        )}
+                      </div>
+                    </div>
                   </div>
+                ))
+              ) : (
+                <div className="text-center py-4 text-muted-foreground">
+                  <p className="text-sm">Nenhum comentário ainda. Seja o primeiro a comentar!</p>
                 </div>
-              ))}
+              )}
             </div>
           </div>
         )}
