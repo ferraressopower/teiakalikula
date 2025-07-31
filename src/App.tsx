@@ -32,8 +32,8 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
-        <UserProfileProvider>
-          <GroupProvider>
+        <GroupProvider>
+          <UserProfileProvider>
             <Toaster />
             <Sonner />
             <BrowserRouter>
@@ -118,8 +118,8 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
            </BrowserRouter>
-          </GroupProvider>
-        </UserProfileProvider>
+          </UserProfileProvider>
+        </GroupProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>
