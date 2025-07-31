@@ -112,6 +112,7 @@ const recentActivities: Activity[] = [
 
 
 export function RightSidebar() {
+  console.log('RightSidebar rendering');
   const isMobile = useIsMobile();
   const navigate = useNavigate();
   const [showInviteModal, setShowInviteModal] = useState(false);
@@ -119,6 +120,7 @@ export function RightSidebar() {
   const { onlineUsers, totalOnline, getUserAvatar } = useOnlineUsers();
   const [visibleActivities, setVisibleActivities] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
+  console.log('RightSidebar state initialized successfully');
 
   // Get icon for activity type
   const getActivityIcon = (type: string) => {
