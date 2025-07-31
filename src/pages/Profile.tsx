@@ -169,12 +169,12 @@ export default function Profile() {
                         <CardContent className="p-4">
                           <div className="flex justify-between items-start">
                             <div>
-                              <h3 className="font-medium text-foreground mb-1">
-                                {post.content_text.length > 100 
-                                  ? post.content_text.substring(0, 100) + '...'
-                                  : post.content_text
-                                }
-                              </h3>
+                               <h3 className="font-medium text-foreground mb-1">
+                                 {post.content_text && post.content_text.length > 100 
+                                   ? post.content_text.substring(0, 100) + '...'
+                                   : post.content_text || 'Sem conteúdo'
+                                 }
+                               </h3>
                               <p className="text-sm text-muted-foreground">{getTimeAgo(post.created_at)}</p>
                             </div>
                             <Badge variant="secondary">{post.likes_count || 0} likes</Badge>
