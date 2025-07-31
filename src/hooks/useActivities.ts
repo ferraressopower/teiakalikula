@@ -113,9 +113,9 @@ export function useActivities() {
   useEffect(() => {
     fetchActivities();
 
-    // Set up real-time subscription
+    // Set up real-time subscription for activities
     const channel = supabase
-      .channel('activities-changes')
+      .channel('activities-real-time')
       .on(
         'postgres_changes',
         {
@@ -123,7 +123,33 @@ export function useActivities() {
           schema: 'public',
           table: 'activities'
         },
-        () => {
+        (payload) => {
+          console.log('Nova atividade recebida:', payload.new);
+          // Refetch activities to get the updated list with profile data
+          fetchActivities();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'activities'
+        },
+        (payload) => {
+          console.log('Atividade atualizada:', payload.new);
+          fetchActivities();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: 'DELETE',
+          schema: 'public',
+          table: 'activities'
+        },
+        (payload) => {
+          console.log('Atividade removida:', payload.old);
           fetchActivities();
         }
       )
