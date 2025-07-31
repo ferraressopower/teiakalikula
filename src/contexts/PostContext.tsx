@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 export interface Post {
   id?: string;
+  authorUserId?: string;
   author: {
     name: string;
     avatar: string;

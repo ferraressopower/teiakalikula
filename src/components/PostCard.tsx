@@ -10,9 +10,12 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 
 interface PostCardProps {
+  id?: string | number;
+  authorUserId?: string;
   author: {
     name: string;
     avatar: string;
@@ -59,11 +62,12 @@ interface Comment {
   replies?: Comment[];
 }
 
-export function PostCard({ author, content, engagement, timestamp, group, featured }: PostCardProps) {
+export function PostCard({ id, authorUserId, author, content, engagement, timestamp, group, featured }: PostCardProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
   
-  // Author check (simulating current user)
-  const isAuthor = author.name === "Você" || author.name === "User";
+  // Check if current user is the author
+  const isAuthor = user && authorUserId ? user.id === authorUserId : false;
   
   // Poll states
   const [selectedPollOptions, setSelectedPollOptions] = useState<number[]>([]);
@@ -139,7 +143,11 @@ export function PostCard({ author, content, engagement, timestamp, group, featur
     if (newComment.trim()) {
       const comment: Comment = {
         id: Date.now().toString(),
-        author: { name: "Você", avatar: "Y", level: 1 },
+        author: { 
+          name: author.name === "Usuário" ? "Você" : author.name, 
+          avatar: author.avatar, 
+          level: author.level 
+        },
         content: newComment,
         timestamp: "agora",
         likes: 0,
@@ -216,7 +224,9 @@ export function PostCard({ author, content, engagement, timestamp, group, featur
             </div>
             <div className="flex-1">
               <div className="flex items-center space-x-2">
-                <h4 className="font-semibold text-foreground">{author.name}</h4>
+                <h4 className="font-semibold text-foreground cursor-pointer hover:text-gaming-neon-blue transition-colors">
+                  {author.name}
+                </h4>
                 {author.badge && (
                   <Badge variant="outline" className="text-xs">
                     {author.badge}

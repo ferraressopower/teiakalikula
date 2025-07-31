@@ -11,6 +11,7 @@ import {
 import { useState } from "react";
 import { useGroups } from "@/contexts/GroupContext";
 import { Post } from "@/contexts/PostContext";
+import { useAuth } from "@/contexts/AuthContext";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
 import { VideoUploadModal } from "./modals/VideoUploadModal";
 import { PollModal } from "./modals/PollModal";
@@ -31,6 +32,18 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   
   const { groups } = useGroups();
+  const { user } = useAuth();
+  
+  // Get user avatar - first letter of display name or email
+  const getUserAvatar = () => {
+    if (user?.user_metadata?.display_name) {
+      return user.user_metadata.display_name.charAt(0).toUpperCase();
+    }
+    if (user?.email) {
+      return user.email.charAt(0).toUpperCase();
+    }
+    return 'U';
+  };
   
   // Se um groupId foi fornecido, este componente está dentro de um grupo específico
   const isInGroup = !!groupId;
@@ -53,7 +66,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
         <div className="flex space-x-3 md:space-x-4">
           {/* User Avatar */}
           <div className="h-10 w-10 md:h-12 md:w-12 rounded-full bg-gradient-primary flex items-center justify-center flex-shrink-0">
-            <span className="text-primary-foreground font-medium text-sm md:text-base">JD</span>
+            <span className="text-primary-foreground font-medium text-sm md:text-base">{getUserAvatar()}</span>
           </div>
           
           {/* Content */}

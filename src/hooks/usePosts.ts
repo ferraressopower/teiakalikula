@@ -7,6 +7,12 @@ import { Post } from '@/contexts/PostContext';
 export interface DbPost {
   id: string;
   user_id: string;
+  profiles?: {
+    display_name: string | null;
+    avatar_url: string | null;
+    gamification_level: number;
+    gamification_points: number;
+  } | null;
   content_text: string;
   content_type: string;
   content_image: string | null;
@@ -33,12 +39,15 @@ export function usePosts() {
 
   // Converter post do banco para formato do app
   const convertDbPostToPost = (dbPost: DbPost): Post => {
+    const userProfile = dbPost.profiles;
     return {
       id: dbPost.id,
+      authorUserId: dbPost.user_id,
       author: {
-        name: 'Usuário',
-        avatar: 'U',
-        level: 1,
+        name: userProfile?.display_name || 'Usuário',
+        avatar: userProfile?.display_name ? userProfile.display_name.charAt(0).toUpperCase() : 'U',
+        level: userProfile?.gamification_level || 1,
+        badge: userProfile?.gamification_level >= 10 ? 'Expert' : userProfile?.gamification_level >= 5 ? 'Avançado' : undefined,
       },
       content: {
         text: dbPost.content_text,
@@ -86,12 +95,20 @@ export function usePosts() {
     try {
       const { data, error } = await supabase
         .from('posts')
-        .select('*')
+        .select(`
+          *,
+          profiles (
+            display_name,
+            avatar_url,
+            gamification_level,
+            gamification_points
+          )
+        `)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
 
-      const convertedPosts = data?.map(convertDbPostToPost) || [];
+      const convertedPosts = data?.map((post: any) => convertDbPostToPost(post)) || [];
       setPosts(convertedPosts);
     } catch (error) {
       console.error('Erro ao carregar posts:', error);
