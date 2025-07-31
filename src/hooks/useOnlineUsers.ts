@@ -106,7 +106,11 @@ export function useOnlineUsers() {
 
   const getUserAvatar = (user: OnlineUser): string => {
     if (user.avatar_url) return user.avatar_url;
-    return user.display_name?.substring(0, 2).toUpperCase() || 'U';
+    return user.display_name?.charAt(0).toUpperCase() || 'U';
+  };
+
+  const isAvatarImage = (user: OnlineUser): boolean => {
+    return !!user.avatar_url;
   };
 
   const refreshPresence = async () => {
@@ -138,6 +142,7 @@ export function useOnlineUsers() {
     onlineUsers,
     loading,
     getUserAvatar,
+    isAvatarImage,
     refreshPresence,
     totalOnline: onlineUsers.length,
   };

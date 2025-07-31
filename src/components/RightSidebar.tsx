@@ -116,7 +116,7 @@ export function RightSidebar() {
   const navigate = useNavigate();
   const [showInviteModal, setShowInviteModal] = useState(false);
   const { activities, formatTimeAgo } = useActivities();
-  const { onlineUsers, totalOnline, getUserAvatar } = useOnlineUsers();
+  const { onlineUsers, totalOnline, getUserAvatar, isAvatarImage } = useOnlineUsers();
   const [visibleActivities, setVisibleActivities] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -326,7 +326,9 @@ export function RightSidebar() {
                       >
                         <div className="relative">
                           <Avatar className="h-10 w-10">
-                            <AvatarImage src={user.avatar_url || undefined} />
+                            {isAvatarImage(user) ? (
+                              <AvatarImage src={getUserAvatar(user)} alt="User avatar" />
+                            ) : null}
                             <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-medium">
                               {getUserAvatar(user)}
                             </AvatarFallback>

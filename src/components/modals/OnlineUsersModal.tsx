@@ -11,7 +11,7 @@ interface OnlineUsersModalProps {
 }
 
 export function OnlineUsersModal({ open, onOpenChange }: OnlineUsersModalProps) {
-  const { onlineUsers, totalOnline, getUserAvatar } = useOnlineUsers();
+  const { onlineUsers, totalOnline, getUserAvatar, isAvatarImage } = useOnlineUsers();
 
   const getBadgeForLevel = (level: number) => {
     if (level >= 20) return "Legend";
@@ -57,7 +57,9 @@ export function OnlineUsersModal({ open, onOpenChange }: OnlineUsersModalProps) 
                   >
                     <div className="relative">
                       <Avatar className="h-10 w-10">
-                        <AvatarImage src={user.avatar_url || undefined} />
+                        {isAvatarImage(user) ? (
+                          <AvatarImage src={getUserAvatar(user)} alt="User avatar" />
+                        ) : null}
                         <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-medium">
                           {getUserAvatar(user)}
                         </AvatarFallback>

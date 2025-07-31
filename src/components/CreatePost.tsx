@@ -12,6 +12,8 @@ import { useState } from "react";
 import { useGroups } from "@/contexts/GroupContext";
 import { Post } from "@/contexts/PostContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUserProfile } from "@/hooks/useUserProfile";
+import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
 import { VideoUploadModal } from "./modals/VideoUploadModal";
 import { PollModal } from "./modals/PollModal";
@@ -33,17 +35,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   
   const { groups } = useGroups();
   const { user } = useAuth();
-  
-  // Get user avatar - first letter of display name or email
-  const getUserAvatar = () => {
-    if (user?.user_metadata?.display_name) {
-      return user.user_metadata.display_name.charAt(0).toUpperCase();
-    }
-    if (user?.email) {
-      return user.email.charAt(0).toUpperCase();
-    }
-    return 'U';
-  };
+  const { getUserAvatar, isAvatarImage } = useUserProfile();
   
   // Se um groupId foi fornecido, este componente está dentro de um grupo específico
   const isInGroup = !!groupId;
@@ -65,9 +57,14 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
       <CardContent className="p-4 md:p-6">
         <div className="flex space-x-3 md:space-x-4">
           {/* User Avatar */}
-          <div className="h-10 w-10 md:h-12 md:w-12 rounded-full bg-gradient-primary flex items-center justify-center flex-shrink-0">
-            <span className="text-primary-foreground font-medium text-sm md:text-base">{getUserAvatar()}</span>
-          </div>
+          <Avatar className="h-10 w-10 md:h-12 md:w-12 flex-shrink-0">
+            {isAvatarImage() ? (
+              <AvatarImage src={getUserAvatar()} alt="User avatar" />
+            ) : null}
+            <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm md:text-base font-medium">
+              {getUserAvatar()}
+            </AvatarFallback>
+          </Avatar>
           
           {/* Content */}
           <div className="flex-1 min-w-0 space-y-4">
