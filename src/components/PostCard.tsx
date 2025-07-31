@@ -213,11 +213,19 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
         <div className="flex items-start justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="relative">
-              <div className="h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center">
-                <span className="text-primary-foreground font-medium">
-                  {author.avatar}
-                </span>
-              </div>
+              {author.avatar && (author.avatar.startsWith('http') || author.avatar.startsWith('/')) ? (
+                <img 
+                  src={author.avatar} 
+                  alt={author.name}
+                  className="h-12 w-12 rounded-full object-cover"
+                />
+              ) : (
+                <div className="h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center">
+                  <span className="text-primary-foreground font-medium">
+                    {author.avatar}
+                  </span>
+                </div>
+              )}
               <Badge className="absolute -bottom-1 -right-1 text-xs px-1.5 py-0.5 bg-gaming-neon-blue text-gaming-dark">
                 {author.level}
               </Badge>

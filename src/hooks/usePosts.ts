@@ -45,7 +45,7 @@ export function usePosts() {
       authorUserId: dbPost.user_id,
       author: {
         name: userProfile?.display_name || 'Usuário',
-        avatar: userProfile?.display_name ? userProfile.display_name.charAt(0).toUpperCase() : 'U',
+        avatar: userProfile?.avatar_url || (userProfile?.display_name ? userProfile.display_name.charAt(0).toUpperCase() : 'U'),
         level: userProfile?.gamification_level || 1,
         badge: userProfile?.gamification_level && userProfile.gamification_level >= 10 ? 'Expert' : userProfile?.gamification_level && userProfile.gamification_level >= 5 ? 'Avançado' : undefined,
       },

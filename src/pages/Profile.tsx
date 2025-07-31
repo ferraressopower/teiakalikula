@@ -23,13 +23,28 @@ export default function Profile() {
   const [userPosts, setUserPosts] = useState<any[]>([]);
   const [userGroups, setUserGroups] = useState<any[]>([]);
 
-  // Filter user's posts
+  // Fetch user's posts from Supabase
   useEffect(() => {
-    if (posts && user) {
-      const filteredPosts = posts.filter(post => post.authorUserId === user.id);
-      setUserPosts(filteredPosts);
-    }
-  }, [posts, user]);
+    const fetchUserPosts = async () => {
+      if (!user) return;
+      
+      try {
+        const { data: userPostsData, error } = await supabase
+          .from('posts')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false });
+
+        if (!error && userPostsData) {
+          setUserPosts(userPostsData);
+        }
+      } catch (error) {
+        console.error('Error fetching user posts:', error);
+      }
+    };
+
+    fetchUserPosts();
+  }, [user]);
 
   // Fetch user's groups
   useEffect(() => {
@@ -176,6 +191,9 @@ export default function Profile() {
                                  }
                                </h3>
                               <p className="text-sm text-muted-foreground">{getTimeAgo(post.created_at)}</p>
+                              {post.group_name && (
+                                <p className="text-xs text-muted-foreground">Postado em: {post.group_name}</p>
+                              )}
                             </div>
                             <Badge variant="secondary">{post.likes_count || 0} likes</Badge>
                           </div>
