@@ -93,7 +93,7 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
 
     const fileExt = avatarFile.name.split('.').pop();
     const fileName = `${user.id}_${Date.now()}.${fileExt}`;
-    const filePath = fileName; // Simplified path - just the filename
+    const filePath = `avatars/${fileName}`; // Use the folder structure that worked before
 
     try {
       console.log('Uploading to path:', filePath);
