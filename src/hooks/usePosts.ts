@@ -24,11 +24,6 @@ export interface DbPost {
   shares_count: number;
   created_at: string;
   updated_at: string;
-  profiles: {
-    display_name: string | null;
-    avatar_url: string | null;
-    gamification_level: number;
-  };
 }
 
 export function usePosts() {
@@ -41,9 +36,9 @@ export function usePosts() {
     return {
       id: dbPost.id,
       author: {
-        name: dbPost.profiles.display_name || 'Usuário',
-        avatar: dbPost.profiles.display_name?.substring(0, 2).toUpperCase() || 'U',
-        level: dbPost.profiles.gamification_level || 1,
+        name: 'Usuário',
+        avatar: 'U',
+        level: 1,
       },
       content: {
         text: dbPost.content_text,
@@ -91,14 +86,7 @@ export function usePosts() {
     try {
       const { data, error } = await supabase
         .from('posts')
-        .select(`
-          *,
-          profiles:user_id (
-            display_name,
-            avatar_url,
-            gamification_level
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
       if (error) throw error;
