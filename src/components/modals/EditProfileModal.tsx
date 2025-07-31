@@ -161,11 +161,11 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
 
       const { error } = await supabase
         .from('profiles')
-        .upsert({
-          user_id: user.id,
+        .update({
           display_name: data.display_name,
           avatar_url: avatarUrl,
-        });
+        })
+        .eq('user_id', user.id);
 
       if (error) {
         console.error('Database update error:', error);
