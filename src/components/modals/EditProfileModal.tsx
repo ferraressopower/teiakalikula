@@ -84,32 +84,22 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
   };
 
   const uploadAvatar = async (): Promise<string | null> => {
-    if (!avatarFile || !user) return null;
+    if (!avatarFile || !user) {
+      console.log('No avatar file or user:', { avatarFile, user });
+      return null;
+    }
+
+    console.log('Starting upload process...', { fileName: avatarFile.name, fileSize: avatarFile.size });
 
     const fileExt = avatarFile.name.split('.').pop();
     const fileName = `${user.id}_${Date.now()}.${fileExt}`;
-    const filePath = `avatars/${fileName}`;
+    const filePath = fileName; // Simplified path - just the filename
 
     try {
-      // First try to delete any existing avatar for this user
-      const { data: existingFiles } = await supabase.storage
-        .from('avatars')
-        .list('avatars', {
-          search: user.id
-        });
-
-      if (existingFiles && existingFiles.length > 0) {
-        for (const file of existingFiles) {
-          if (file.name.startsWith(user.id)) {
-            await supabase.storage
-              .from('avatars')
-              .remove([`avatars/${file.name}`]);
-          }
-        }
-      }
-
-      // Upload new avatar
-      const { error: uploadError } = await supabase.storage
+      console.log('Uploading to path:', filePath);
+      
+      // Upload new avatar directly without trying to list/delete existing files
+      const { data, error: uploadError } = await supabase.storage
         .from('avatars')
         .upload(filePath, avatarFile, {
           cacheControl: '3600',
@@ -117,15 +107,18 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
         });
 
       if (uploadError) {
-        console.error('Error uploading avatar:', uploadError);
+        console.error('Upload error details:', uploadError);
         throw new Error(`Upload failed: ${uploadError.message}`);
       }
 
-      const { data } = supabase.storage
+      console.log('Upload successful:', data);
+
+      const { data: urlData } = supabase.storage
         .from('avatars')
         .getPublicUrl(filePath);
 
-      return data.publicUrl;
+      console.log('Public URL generated:', urlData.publicUrl);
+      return urlData.publicUrl;
     } catch (error: any) {
       console.error('Error in uploadAvatar:', error);
       throw error;
@@ -133,16 +126,23 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
   };
 
   const onSubmit = async (data: ProfileFormData) => {
-    if (!user) return;
+    if (!user) {
+      console.error('No user found');
+      return;
+    }
     
+    console.log('Form submission started:', data);
     setIsLoading(true);
+    
     try {
       let avatarUrl = data.avatar_url;
 
       // Upload new avatar if selected
       if (avatarFile) {
+        console.log('Uploading new avatar...');
         try {
           avatarUrl = await uploadAvatar();
+          console.log('Avatar uploaded, URL:', avatarUrl);
           if (!avatarUrl) {
             throw new Error('Falha no upload da imagem');
           }
@@ -157,6 +157,8 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
         }
       }
 
+      console.log('Updating profile in database...', { user_id: user.id, display_name: data.display_name, avatar_url: avatarUrl });
+
       const { error } = await supabase
         .from('profiles')
         .upsert({
@@ -166,8 +168,11 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
         });
 
       if (error) {
+        console.error('Database update error:', error);
         throw error;
       }
+
+      console.log('Profile updated successfully');
 
       toast({
         title: "Perfil atualizado com sucesso!",
