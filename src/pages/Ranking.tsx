@@ -13,190 +13,9 @@ import { Progress } from "@/components/ui/progress";
 import { 
   Trophy, 
   Crown, 
-  Star, 
-  Medal, 
-  Zap,
-  Calendar,
-  TrendingUp,
-  TrendingDown,
-  Award
+  Medal
 } from "lucide-react";
 
-type FilterPeriod = 'week' | 'month' | 'allTime';
-
-const rankingData = {
-  week: {
-    topPlayers: [
-      {
-        position: 1,
-        user: { name: "Ana Silva", avatar: "AS", level: 25, badge: "Legend" },
-        points: 892,
-        achievements: ["🏆 Top Contributor", "💎 Diamond", "🔥 Streak Master"],
-        progress: 78
-      },
-      {
-        position: 2,
-        user: { name: "Carlos Mendes", avatar: "CM", level: 23, badge: "Master" },
-        points: 756,
-        achievements: ["🥇 Gold Medal", "⚡ Power User", "🎯 Precision"],
-        progress: 65
-      },
-      {
-        position: 3,
-        user: { name: "Lisa Wang", avatar: "LW", level: 22, badge: "Expert" },
-        points: 623,
-        achievements: ["🥈 Silver Medal", "🌟 Rising Star", "💬 Mentor"],
-        progress: 54
-      }
-    ],
-    rankings: [
-      {
-        position: 4,
-        user: { name: "Mike Torres", avatar: "MT", level: 20, badge: "Pro" },
-        points: 445,
-        change: "+2"
-      },
-      {
-        position: 5,
-        user: { name: "Sarah Connor", avatar: "SC", level: 19, badge: "Advanced" },
-        points: 389,
-        change: "-1"
-      },
-      {
-        position: 6,
-        user: { name: "João Silva", avatar: "JS", level: 18, badge: "Intermediate" },
-        points: 334,
-        change: "+3"
-      },
-      {
-        position: 7,
-        user: { name: "Maria Santos", avatar: "MS", level: 17, badge: "Rising" },
-        points: 298,
-        change: "0"
-      },
-      {
-        position: 8,
-        user: { name: "Pedro Costa", avatar: "PC", level: 16, badge: "Active" },
-        points: 267,
-        change: "+1"
-      }
-    ]
-  },
-  month: {
-    topPlayers: [
-      {
-        position: 1,
-        user: { name: "Carlos Mendes", avatar: "CM", level: 23, badge: "Master" },
-        points: 3420,
-        achievements: ["🏆 Monthly Leader", "⚡ Power User", "🎯 Precision"],
-        progress: 85
-      },
-      {
-        position: 2,
-        user: { name: "Ana Silva", avatar: "AS", level: 25, badge: "Legend" },
-        points: 3245,
-        achievements: ["💎 Diamond", "🔥 Streak Master", "🌟 Rising Star"],
-        progress: 78
-      },
-      {
-        position: 3,
-        user: { name: "Mike Torres", avatar: "MT", level: 20, badge: "Pro" },
-        points: 2890,
-        achievements: ["🥉 Bronze Medal", "💬 Mentor", "🎯 Precision"],
-        progress: 67
-      }
-    ],
-    rankings: [
-      {
-        position: 4,
-        user: { name: "Lisa Wang", avatar: "LW", level: 22, badge: "Expert" },
-        points: 2567,
-        change: "+1"
-      },
-      {
-        position: 5,
-        user: { name: "Sarah Connor", avatar: "SC", level: 19, badge: "Advanced" },
-        points: 2234,
-        change: "+2"
-      },
-      {
-        position: 6,
-        user: { name: "João Silva", avatar: "JS", level: 18, badge: "Intermediate" },
-        points: 1987,
-        change: "-1"
-      },
-      {
-        position: 7,
-        user: { name: "Maria Santos", avatar: "MS", level: 17, badge: "Rising" },
-        points: 1756,
-        change: "+3"
-      },
-      {
-        position: 8,
-        user: { name: "Pedro Costa", avatar: "PC", level: 16, badge: "Active" },
-        points: 1543,
-        change: "0"
-      }
-    ]
-  },
-  allTime: {
-    topPlayers: [
-      {
-        position: 1,
-        user: { name: "Ana Silva", avatar: "AS", level: 25, badge: "Legend" },
-        points: 15420,
-        achievements: ["🏆 Legend", "💎 Diamond", "🔥 Streak Master"],
-        progress: 92
-      },
-      {
-        position: 2,
-        user: { name: "Carlos Mendes", avatar: "CM", level: 23, badge: "Master" },
-        points: 14235,
-        achievements: ["🥇 Gold Medal", "⚡ Power User", "🎯 Precision"],
-        progress: 88
-      },
-      {
-        position: 3,
-        user: { name: "Lisa Wang", avatar: "LW", level: 22, badge: "Expert" },
-        points: 12890,
-        achievements: ["🥈 Silver Medal", "🌟 Rising Star", "💬 Mentor"],
-        progress: 81
-      }
-    ],
-    rankings: [
-      {
-        position: 4,
-        user: { name: "Mike Torres", avatar: "MT", level: 20, badge: "Pro" },
-        points: 11567,
-        change: "+1"
-      },
-      {
-        position: 5,
-        user: { name: "Sarah Connor", avatar: "SC", level: 19, badge: "Advanced" },
-        points: 10234,
-        change: "0"
-      },
-      {
-        position: 6,
-        user: { name: "João Silva", avatar: "JS", level: 18, badge: "Intermediate" },
-        points: 9876,
-        change: "+2"
-      },
-      {
-        position: 7,
-        user: { name: "Maria Santos", avatar: "MS", level: 17, badge: "Rising" },
-        points: 1756,
-        change: "-1"
-      },
-      {
-        position: 8,
-        user: { name: "Pedro Costa", avatar: "PC", level: 16, badge: "Active" },
-        points: 7654,
-        change: "+3"
-      }
-    ]
-  }
-};
 
 const getBadgeColor = (badge: string) => {
   const colors: { [key: string]: string } = {
@@ -212,28 +31,9 @@ const getBadgeColor = (badge: string) => {
   return colors[badge] || "text-muted-foreground border-border/30 bg-muted/20";
 };
 
-const getFilterLabel = (period: FilterPeriod) => {
-  const labels = {
-    week: "da Semana",
-    month: "do Mês", 
-    allTime: "de Todos os Tempos"
-  };
-  return labels[period];
-};
-
-const getPointsLabel = (period: FilterPeriod) => {
-  const labels = {
-    week: "esta semana",
-    month: "este mês",
-    allTime: "pontos totais"
-  };
-  return labels[period];
-};
-
 export default function Ranking() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activePeriod, setActivePeriod] = useState<FilterPeriod>('week');
   const { ranking, userPosition, loading, hasUsers } = useRealRanking();
   const { user } = useAuth();
   
@@ -291,52 +91,12 @@ export default function Ranking() {
               </div>
             </div>
 
-            {/* Period Filters */}
-            <div className="flex flex-wrap gap-2">
-              <Button 
-                onClick={() => setActivePeriod('week')}
-                className={`border transition-all duration-300 ${
-                  activePeriod === 'week' 
-                    ? 'bg-gradient-gaming border-gaming-neon-purple hover:border-gaming-neon-purple' 
-                    : 'bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue'
-                }`}
-                variant={activePeriod === 'week' ? 'default' : 'outline'}
-              >
-                <Calendar className="h-4 w-4 mr-2" />
-                Esta Semana
-              </Button>
-              <Button 
-                onClick={() => setActivePeriod('month')}
-                className={`border transition-all duration-300 ${
-                  activePeriod === 'month' 
-                    ? 'bg-gradient-gaming border-gaming-neon-purple hover:border-gaming-neon-purple' 
-                    : 'bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue'
-                }`}
-                variant={activePeriod === 'month' ? 'default' : 'outline'}
-              >
-                <TrendingUp className="h-4 w-4 mr-2" />
-                Este Mês
-              </Button>
-              <Button 
-                onClick={() => setActivePeriod('allTime')}
-                className={`border transition-all duration-300 ${
-                  activePeriod === 'allTime' 
-                    ? 'bg-gradient-gaming border-gaming-neon-purple hover:border-gaming-neon-purple' 
-                    : 'bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue'
-                }`}
-                variant={activePeriod === 'allTime' ? 'default' : 'outline'}
-              >
-                <Award className="h-4 w-4 mr-2" />
-                Todos os Tempos
-              </Button>
-            </div>
-
             {/* Top 3 Podium */}
             <Card className="bg-gradient-gaming border-gaming-neon-gold/30">
               <CardHeader>
                 <div className="flex items-center gap-3">
                   <Crown className="h-6 w-6 text-gaming-neon-gold" />
-                  <h2 className="text-xl font-bold">🏆 Top 3 {getFilterLabel(activePeriod)}</h2>
+                  <h2 className="text-xl font-bold">🏆 Top 3 da Comunidade</h2>
                 </div>
               </CardHeader>
               <CardContent>
