@@ -511,12 +511,16 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                       onError={(e) => {
                         // Fallback se a imagem não carregar
-                        e.currentTarget.style.display = 'none';
-                        e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                        const target = e.currentTarget;
+                        target.style.display = 'none';
+                        const fallback = target.parentElement?.querySelector('.fallback-preview');
+                        if (fallback) {
+                          fallback.classList.remove('hidden');
+                        }
                       }}
                     />
                   ) : null}
-                  <div className={`absolute inset-0 flex items-center justify-center ${preview.image ? 'hidden' : ''}`}>
+                  <div className={`fallback-preview absolute inset-0 flex items-center justify-center ${preview.image ? 'hidden' : ''}`}>
                     <div className="text-center p-4">
                       <ExternalLink className="h-8 w-8 text-gaming-neon-blue mx-auto mb-2" />
                       <p className="text-xs text-muted-foreground">
@@ -524,9 +528,9 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
                       </p>
                     </div>
                   </div>
-                  {preview.isYouTube && (
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="bg-red-600 rounded-full p-3 shadow-lg">
+                  {preview.isYouTube && preview.image && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/20">
+                      <div className="bg-red-600 rounded-full p-3 shadow-lg hover:bg-red-700 transition-colors">
                         <svg className="h-6 w-6 text-white fill-current" viewBox="0 0 24 24">
                           <path d="M8 5v14l11-7z"/>
                         </svg>

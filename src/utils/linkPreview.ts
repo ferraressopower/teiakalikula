@@ -14,7 +14,7 @@ export function extractYouTubeId(url: string): string | null {
 }
 
 export function getYouTubeThumbnail(videoId: string): string {
-  return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+  return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 }
 
 export function getLinkPreview(url: string): LinkPreview {
