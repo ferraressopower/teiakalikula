@@ -1,4 +1,4 @@
-import { Image, Video, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
+import { Image, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,9 +15,9 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
-import { VideoUploadModal } from "./modals/VideoUploadModal";
 import { PollModal } from "./modals/PollModal";
 import { LinkModal } from "./modals/LinkModal";
+import { usePosts } from "@/hooks/usePosts";
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
@@ -29,13 +29,13 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const [content, setContent] = useState("");
   const [selectedGroup, setSelectedGroup] = useState<number | null>(groupId || null);
   const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
   const [pollModalOpen, setPollModalOpen] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   
   const { groups } = useGroups();
   const { user } = useAuth();
   const { getUserAvatar, isAvatarImage } = useUserProfileContext();
+  const { createPost } = usePosts();
   
   // Se um groupId foi fornecido, este componente está dentro de um grupo específico
   const isInGroup = !!groupId;
@@ -162,15 +162,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   <span className="hidden sm:inline text-xs md:text-sm">Imagem</span>
                 </Button>
                 
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-purple transition-colors flex-shrink-0"
-                  onClick={() => setVideoModalOpen(true)}
-                >
-                  <Video className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Vídeo</span>
-                </Button>
                 
                 <Button 
                   variant="ghost" 
@@ -198,7 +189,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                 size="sm"
                 className="space-x-1 md:space-x-2 flex-shrink-0"
                 disabled={!content.trim()}
-              onClick={() => {
+onClick={async () => {
                 if (content.trim()) {
                   const newPost = {
                     content: {
@@ -208,9 +199,9 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                     group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
                     groupId: selectedGroup
                   };
-                  onPostCreated?.(newPost as any);
+                  await createPost(newPost);
                   setContent("");
-                  // Não resetar o grupo selecionado para melhor UX
+                  onPostCreated?.(newPost as any);
                 }
               }}
               >
@@ -226,45 +217,26 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
       <ImageUploadModal
         isOpen={imageModalOpen}
         onClose={() => setImageModalOpen(false)}
-        onSubmit={(data) => {
+        onSubmit={async (data) => {
           const newPost = {
             content: {
               text: data.text,
               type: "text" as const,
-              image: data.image ? URL.createObjectURL(data.image) : undefined
+              image: data.imageUrl
             },
             group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
           };
+          await createPost(newPost);
           onPostCreated?.(newPost as any);
           setImageModalOpen(false);
-        }}
-      />
-
-      <VideoUploadModal
-        isOpen={videoModalOpen}
-        onClose={() => setVideoModalOpen(false)}
-        onSubmit={(data) => {
-          const newPost = {
-            content: {
-              text: data.text,
-              type: "video" as const,
-              video: data.video ? URL.createObjectURL(data.video) : undefined,
-              videoUrl: data.videoUrl,
-              embedUrl: data.embedUrl
-            },
-            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
-          };
-          onPostCreated?.(newPost as any);
-          setVideoModalOpen(false);
         }}
       />
 
       <PollModal
         isOpen={pollModalOpen}
         onClose={() => setPollModalOpen(false)}
-        onSubmit={(data) => {
+        onSubmit={async (data) => {
           const newPost = {
             content: {
               text: data.title,
@@ -278,6 +250,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
             group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
           };
+          await createPost(newPost);
           onPostCreated?.(newPost as any);
           setPollModalOpen(false);
         }}
@@ -286,7 +259,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
       <LinkModal
         isOpen={linkModalOpen}
         onClose={() => setLinkModalOpen(false)}
-        onSubmit={(data) => {
+        onSubmit={async (data) => {
           const newPost = {
             content: {
               text: data.text || data.title || "",
@@ -294,12 +267,15 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               link: {
                 url: data.url,
                 title: data.title,
-                description: data.description
-              }
+                description: data.description,
+                image: data.image
+              },
+              embedUrl: data.embedUrl
             },
             group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
           };
+          await createPost(newPost);
           onPostCreated?.(newPost as any);
           setLinkModalOpen(false);
         }}

@@ -39,6 +39,7 @@ interface PostCardProps {
       url: string;
       title?: string;
       description?: string;
+      image?: string;
     };
     type: "text" | "poll" | "media" | "video" | "link";
   };
@@ -484,25 +485,59 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
 
           {/* Link Content */}
           {content.link && (
-            <div className="bg-gaming-dark rounded-lg p-4 border border-border/50 hover:border-gaming-neon-blue/50 transition-colors cursor-pointer mb-3">
-              <div className="flex items-start space-x-3">
-                <div className="flex-1">
-                  {content.link.title && (
-                    <h4 className="font-semibold text-sm mb-1">
-                      {content.link.title}
-                    </h4>
-                  )}
-                  {content.link.description && (
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {content.link.description}
-                    </p>
-                  )}
-                  <div className="flex items-center text-xs text-gaming-neon-blue">
-                    <ExternalLink className="h-3 w-3 mr-1" />
-                    {new URL(content.link.url).hostname}
+            <div className="mb-3">
+              {/* YouTube Embed */}
+              {content.embedUrl && (
+                <div className="rounded-lg overflow-hidden border border-border/50 mb-3">
+                  <div className="relative aspect-video">
+                    <iframe
+                      src={content.embedUrl}
+                      className="w-full h-full"
+                      allowFullScreen
+                      title="Embedded Video"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    />
                   </div>
                 </div>
-              </div>
+              )}
+              
+              {/* Link Preview Card */}
+              <Card className="bg-gaming-dark rounded-lg border border-border/50 overflow-hidden">
+                <CardContent className="p-0">
+                  <a 
+                    href={content.link.url} 
+                    target="_blank" 
+                    rel="noopener noreferrer"
+                    className="block hover:bg-gaming-surface/50 transition-colors"
+                  >
+                    <div className="p-4">
+                      <div className="flex items-start space-x-3">
+                        {content.link.image && !content.embedUrl && (
+                          <img
+                            src={content.link.image}
+                            alt="Link preview"
+                            className="w-20 h-20 rounded-lg object-cover flex-shrink-0"
+                          />
+                        )}
+                        <div className="flex-1 min-w-0">
+                          <h4 className="font-medium text-foreground mb-1 line-clamp-2">
+                            {content.link.title || 'Link'}
+                          </h4>
+                          {content.link.description && (
+                            <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
+                              {content.link.description}
+                            </p>
+                          )}
+                          <div className="flex items-center text-xs text-gaming-neon-blue">
+                            <ExternalLink className="h-3 w-3 mr-1" />
+                            <span className="truncate">{new URL(content.link.url).hostname}</span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </a>
+                </CardContent>
+              </Card>
             </div>
           )}
         </div>
