@@ -20,17 +20,15 @@ export function QuizGallery() {
   const { isQuizCompleted, getQuizResult } = useQuizProgress();
 
   const handleCreateQuiz = async (newQuiz: Omit<Quiz, "id" | "created_by" | "created_at" | "updated_at">) => {
-    const quiz = await createQuiz({
-      title: newQuiz.title,
-      description: newQuiz.description,
-      time_limit: newQuiz.time_limit,
-      difficulty: newQuiz.difficulty,
-      questions: newQuiz.questions
-    });
-    
-    if (quiz) {
-      setIsCreateModalOpen(false);
-      refetch(); // Refresh the quiz list
+    try {
+      const quiz = await createQuiz(newQuiz);
+      
+      if (quiz) {
+        setIsCreateModalOpen(false);
+        await refetch(); // Refresh the quiz list after creation
+      }
+    } catch (error) {
+      console.error('Erro ao criar quiz:', error);
     }
   };
 
