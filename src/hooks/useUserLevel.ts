@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useAchievements } from './useAchievements';
+import { useRealAchievements } from './useRealAchievements';
 
 export interface UserLevel {
   currentLevel: number;
@@ -26,7 +26,7 @@ const getLevelTitle = (level: number): string => {
 };
 
 export function useUserLevel() {
-  const { totalPoints } = useAchievements();
+  const { totalPoints } = useRealAchievements();
   const [userLevel, setUserLevel] = useState<UserLevel>({
     currentLevel: 1,
     currentXP: 0,

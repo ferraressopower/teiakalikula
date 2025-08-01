@@ -13,7 +13,7 @@ import { QuizExecutionModal } from "./modals/QuizExecutionModal";
 export type { Quiz, QuizQuestion };
 
 export function QuizGallery() {
-  const { quizzes, loading, createQuiz } = useQuizzes();
+  const { quizzes, loading, createQuiz, refetch } = useQuizzes();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
   const { permissions } = useUserPermissions();
@@ -30,6 +30,7 @@ export function QuizGallery() {
     
     if (quiz) {
       setIsCreateModalOpen(false);
+      refetch(); // Refresh the quiz list
     }
   };
 
@@ -101,7 +102,7 @@ export function QuizGallery() {
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {quizzes.filter(quiz => !isQuizCompleted(quiz.id)).map((quiz) => (
+            {quizzes.length > 0 && quizzes.filter(quiz => !isQuizCompleted(quiz.id)).map((quiz) => (
             <Card 
               key={quiz.id} 
               className="bg-gaming-surface border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
@@ -147,7 +148,7 @@ export function QuizGallery() {
           </div>
         )}
 
-        {quizzes.filter(quiz => !isQuizCompleted(quiz.id)).length === 0 && (
+        {(!loading && quizzes.filter(quiz => !isQuizCompleted(quiz.id)).length === 0) && (
           <div className="text-center py-12">
             <BookOpen className="h-12 w-12 mx-auto text-muted-foreground/50 mb-4" />
             <h3 className="text-lg font-medium mb-2">

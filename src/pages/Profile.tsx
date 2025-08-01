@@ -10,7 +10,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { usePosts } from "@/hooks/usePosts";
-import { useAchievements } from "@/hooks/useAchievements";
+import { useRealAchievements } from "@/hooks/useRealAchievements";
 import { EditProfileModal } from "@/components/modals/EditProfileModal";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -18,7 +18,7 @@ export default function Profile() {
   const { user } = useAuth();
   const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfileContext();
   const { posts } = usePosts();
-  const { achievements } = useAchievements();
+  const { achievements } = useRealAchievements();
   const [activeTab, setActiveTab] = useState("posts");
   const [userPosts, setUserPosts] = useState<any[]>([]);
   const [userGroups, setUserGroups] = useState<any[]>([]);

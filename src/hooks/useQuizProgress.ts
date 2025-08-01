@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useQuizzes } from './useQuizzes';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRealAchievements } from './useRealAchievements';
 
 export interface QuizResult {
   quizId: string;
@@ -14,6 +15,7 @@ export interface QuizResult {
 export function useQuizProgress() {
   const { user } = useAuth();
   const { completions, completeQuiz: completeQuizDB } = useQuizzes();
+  const { refreshData } = useRealAchievements();
   const [completedQuizzes, setCompletedQuizzes] = useState<QuizResult[]>([]);
 
   // Convert database completions to legacy format for compatibility
@@ -57,6 +59,9 @@ export function useQuizProgress() {
         const filtered = prev.filter(r => r.quizId !== result.quizId);
         return [...filtered, newResult];
       });
+
+      // Refresh achievements after quiz completion
+      refreshData();
     }
   };
 

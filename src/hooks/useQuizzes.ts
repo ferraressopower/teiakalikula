@@ -205,9 +205,8 @@ export function useQuizzes() {
     completeQuiz,
     isQuizCompleted,
     getQuizResult,
-    refetch: () => {
-      fetchQuizzes();
-      fetchCompletions();
+    refetch: async () => {
+      await Promise.all([fetchQuizzes(), fetchCompletions()]);
     }
   };
 }
