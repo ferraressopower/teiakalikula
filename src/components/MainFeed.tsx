@@ -19,7 +19,7 @@ const highlights = [
 
 export function MainFeed() {
   const { posts: allPosts, createPost, loading } = usePosts();
-  const [activeFilter, setActiveFilter] = useState("trending");
+  const [activeFilter, setActiveFilter] = useState("recent");
   const navigate = useNavigate();
 
   const handlePostCreated = async (newPost: Post) => {
@@ -45,15 +45,9 @@ export function MainFeed() {
       // Ordenar por engajamento (trending)
       sortedPosts.sort((a, b) => calculateEngagementScore(b) - calculateEngagementScore(a));
     } else if (activeFilter === "recent") {
-      // Ordenar por timestamp (mais recente primeiro)
-      sortedPosts.sort((a, b) => {
-        // Converter timestamp para número para comparação
-        const timeA = a.timestamp.includes('h') ? parseInt(a.timestamp) : 
-                     a.timestamp.includes('min') ? parseInt(a.timestamp) / 60 : 0;
-        const timeB = b.timestamp.includes('h') ? parseInt(b.timestamp) : 
-                     b.timestamp.includes('min') ? parseInt(b.timestamp) / 60 : 0;
-        return timeA - timeB; // Menor número = mais recente
-      });
+      // Ordenar por data de criação (mais recente primeiro)
+      // Como os posts já vêm ordenados por created_at DESC do Supabase, mantemos a ordem
+      return sortedPosts;
     }
     
     return sortedPosts;
@@ -122,20 +116,20 @@ export function MainFeed() {
       {/* Feed Filter */}
       <div className="flex items-center space-x-2 pb-4 border-b border-border/30">
         <Badge 
-          variant={activeFilter === "trending" ? "default" : "outline"}
-          className={activeFilter === "trending" ? "bg-primary text-primary-foreground cursor-pointer" : "cursor-pointer hover:bg-accent"}
-          onClick={() => setActiveFilter("trending")}
-        >
-          <TrendingUp className="h-3 w-3 mr-1" />
-          🔥 Trending
-        </Badge>
-        <Badge 
           variant={activeFilter === "recent" ? "default" : "outline"}
           className={activeFilter === "recent" ? "bg-primary text-primary-foreground cursor-pointer" : "cursor-pointer hover:bg-accent"}
           onClick={() => setActiveFilter("recent")}
         >
           <Calendar className="h-3 w-3 mr-1" />
           🕓 Recentes
+        </Badge>
+        <Badge 
+          variant={activeFilter === "trending" ? "default" : "outline"}
+          className={activeFilter === "trending" ? "bg-primary text-primary-foreground cursor-pointer" : "cursor-pointer hover:bg-accent"}
+          onClick={() => setActiveFilter("trending")}
+        >
+          <TrendingUp className="h-3 w-3 mr-1" />
+          🔥 Trending
         </Badge>
       </div>
 

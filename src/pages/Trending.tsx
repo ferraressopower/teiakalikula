@@ -8,133 +8,25 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Flame, TrendingUp, Clock, Calendar, Trophy } from "lucide-react";
+import { useTrendingPosts } from "@/hooks/useTrendingPosts";
 
-const topPosts = [
-  {
-    id: 1,
-    author: {
-      name: "Ana Silva",
-      avatar: "AS",
-      level: 22,
-      badge: "VIP"
-    },
-    content: {
-      text: "🚀 Acabei de lançar meu primeiro projeto Web3! Depois de meses de desenvolvimento, finalmente consegui criar uma DApp que conecta gamers e permite trocas de itens entre diferentes jogos. O que vocês acham da ideia?",
-      type: "text" as const,
-      image: "https://images.unsplash.com/photo-1640161704729-cbe966a08476?w=600&h=400&fit=crop&crop=center"
-    },
-    engagement: {
-      likes: 234,
-      comments: 56,
-      shares: 23,
-      isLiked: true,
-      isBookmarked: false
-    },
-    timestamp: "2h",
-    group: "🚀 Web3 Brasil",
-    featured: true,
-    trending: 1
-  },
-  {
-    id: 2,
-    author: {
-      name: "Carlos Mendes",
-      avatar: "CM",
-      level: 18,
-      badge: "Moderador"
-    },
-    content: {
-      text: "Tutorial completo: Como construir uma API GraphQL performática com Node.js e TypeScript. Incluí exemplos práticos de otimização e cache. 🔥",
-      type: "text" as const,
-      image: "https://images.unsplash.com/photo-1555066931-4365d14bab8c?w=600&h=400&fit=crop"
-    },
-    engagement: {
-      likes: 189,
-      comments: 34,
-      shares: 18,
-      isLiked: false,
-      isBookmarked: true
-    },
-    timestamp: "4h",
-    group: "💻 Desenvolvedores",
-    trending: 2
-  },
-  {
-    id: 3,
-    author: {
-      name: "Lisa Wang",
-      avatar: "LW",
-      level: 15,
-      badge: "Premium"
-    },
-    content: {
-      text: "Acabei de terminar um redesign completo do meu portfolio usando as novas funcionalidades de AI do Figma. O resultado ficou incrível! 🎨✨",
-      type: "text" as const,
-      image: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=600&h=400&fit=crop"
-    },
-    engagement: {
-      likes: 167,
-      comments: 28,
-      shares: 15,
-      isLiked: false,
-      isBookmarked: false
-    },
-    timestamp: "6h",
-    group: "🎨 Design",
-    trending: 3
-  }
-];
-
-const trendingPosts = [
-  {
-    author: {
-      name: "Mike Torres",
-      avatar: "MT",
-      level: 12
-    },
-    content: {
-      text: "Alguém mais está acompanhando o crescimento exponencial das ferramentas de AI para código? Copilot, ChatGPT, e agora o Cursor... O futuro chegou! 🤖",
-      type: "text" as const
-    },
-    engagement: {
-      likes: 145,
-      comments: 42,
-      shares: 12,
-      isLiked: true,
-      isBookmarked: true
-    },
-    timestamp: "8h",
-    group: "🤖 AI & Bots"
-  },
-  {
-    author: {
-      name: "Sarah Connor",
-      avatar: "SC",
-      level: 19,
-      badge: "Expert"
-    },
-    content: {
-      text: "Live coding hoje às 20h! Vamos criar um sistema de notificações em tempo real com Socket.io e React. Quem vem? 🔴",
-      type: "text" as const
-    },
-    engagement: {
-      likes: 123,
-      comments: 67,
-      shares: 8,
-      isLiked: false,
-      isBookmarked: false
-    },
-    timestamp: "10h",
-    group: "💻 Desenvolvedores"
-  }
-];
 
 export default function Trending() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { topPosts, trendingPosts, loading, activePeriod, changePeriod } = useTrendingPosts();
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
+  };
+
+  const getPeriodLabel = () => {
+    switch (activePeriod) {
+      case 'today': return 'Hoje';
+      case 'week': return 'Desta Semana';
+      case 'month': return 'Deste Mês';
+      default: return 'Desta Semana';
+    }
   };
 
   return (
@@ -179,15 +71,27 @@ export default function Trending() {
 
                 {/* Filter Buttons */}
                 <div className="flex flex-wrap gap-2">
-                  <Button className="bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple">
+                  <Button 
+                    className={activePeriod === 'today' ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple" : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"}
+                    variant={activePeriod === 'today' ? "default" : "outline"}
+                    onClick={() => changePeriod('today')}
+                  >
                     <Flame className="h-4 w-4 mr-2" />
                     Hoje
                   </Button>
-                  <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
+                  <Button 
+                    className={activePeriod === 'week' ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple" : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"}
+                    variant={activePeriod === 'week' ? "default" : "outline"}
+                    onClick={() => changePeriod('week')}
+                  >
                     <Clock className="h-4 w-4 mr-2" />
                     Esta Semana
                   </Button>
-                  <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
+                  <Button 
+                    className={activePeriod === 'month' ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple" : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"}
+                    variant={activePeriod === 'month' ? "default" : "outline"}
+                    onClick={() => changePeriod('month')}
+                  >
                     <Calendar className="h-4 w-4 mr-2" />
                     Este Mês
                   </Button>
@@ -198,37 +102,47 @@ export default function Trending() {
                   <CardHeader>
                     <div className="flex items-center gap-3">
                       <Trophy className="h-6 w-6 text-gaming-neon-gold" />
-                      <h2 className="text-xl font-bold">🔥 Top 3 Posts da Semana</h2>
+                      <h2 className="text-xl font-bold">🔥 Top 3 Posts {getPeriodLabel()}</h2>
                     </div>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    {topPosts.map((post) => (
-                      <div key={post.id} className="relative">
-                        {/* Trending Badge */}
-                        <div className="absolute -top-2 -right-2 z-10">
-                          <Badge className={
-                            post.trending === 1 
-                              ? "bg-gaming-neon-gold/20 text-gaming-neon-gold border-gaming-neon-gold/30" 
-                              : post.trending === 2 
-                              ? "bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30"
-                              : "bg-gaming-neon-purple/20 text-gaming-neon-purple border-gaming-neon-purple/30"
-                          }>
-                            #{post.trending}
-                          </Badge>
-                        </div>
-                        
-                        {/* Post Content */}
-                        <div className={`p-4 rounded-lg border transition-all duration-300 ${
-                          post.trending === 1 
-                            ? "border-gaming-neon-gold/30 shadow-[0_0_20px_rgba(255,215,0,0.2)]" 
-                            : post.trending === 2 
-                            ? "border-gaming-neon-blue/30 shadow-[0_0_15px_rgba(0,255,255,0.15)]"
-                            : "border-gaming-neon-purple/30 shadow-[0_0_10px_rgba(147,51,234,0.1)]"
-                        }`}>
-                          <PostCard {...post} />
-                        </div>
+                    {loading ? (
+                      <div className="flex justify-center py-8">
+                        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                       </div>
-                    ))}
+                    ) : topPosts.length === 0 ? (
+                      <div className="text-center py-8 text-muted-foreground">
+                        <p>Nenhum post encontrado para o período selecionado.</p>
+                      </div>
+                    ) : (
+                      topPosts.map((post, index) => (
+                        <div key={post.id} className="relative">
+                          {/* Trending Badge */}
+                          <div className="absolute -top-2 -right-2 z-10">
+                            <Badge className={
+                              index === 0 
+                                ? "bg-gaming-neon-gold/20 text-gaming-neon-gold border-gaming-neon-gold/30" 
+                                : index === 1 
+                                ? "bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30"
+                                : "bg-gaming-neon-purple/20 text-gaming-neon-purple border-gaming-neon-purple/30"
+                            }>
+                              #{index + 1}
+                            </Badge>
+                          </div>
+                          
+                          {/* Post Content */}
+                          <div className={`p-4 rounded-lg border transition-all duration-300 ${
+                            index === 0 
+                              ? "border-gaming-neon-gold/30 shadow-[0_0_20px_rgba(255,215,0,0.2)]" 
+                              : index === 1 
+                              ? "border-gaming-neon-blue/30 shadow-[0_0_15px_rgba(0,255,255,0.15)]"
+                              : "border-gaming-neon-purple/30 shadow-[0_0_10px_rgba(147,51,234,0.1)]"
+                          }`}>
+                            <PostCard {...post} />
+                          </div>
+                        </div>
+                      ))
+                    )}
                   </CardContent>
                 </Card>
 
@@ -239,9 +153,19 @@ export default function Trending() {
                     <h3 className="text-lg font-semibold">Outros Posts em Alta</h3>
                   </div>
                   
-                  {trendingPosts.map((post, index) => (
-                    <PostCard key={index} {...post} />
-                  ))}
+                  {loading ? (
+                    <div className="flex justify-center py-8">
+                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                    </div>
+                  ) : trendingPosts.length === 0 ? (
+                    <div className="text-center py-8 text-muted-foreground">
+                      <p>Nenhum post adicional encontrado para o período selecionado.</p>
+                    </div>
+                  ) : (
+                    trendingPosts.map((post, index) => (
+                      <PostCard key={post.id || index} {...post} />
+                    ))
+                  )}
                 </div>
 
                 {/* Load More */}
@@ -276,17 +200,29 @@ export default function Trending() {
                 </div>
               </div>
 
-              {/* Filter Buttons */}
+               {/* Filter Buttons */}
               <div className="flex flex-wrap gap-2">
-                <Button className="bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple">
+                <Button 
+                  className={activePeriod === 'today' ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple" : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"}
+                  variant={activePeriod === 'today' ? "default" : "outline"}
+                  onClick={() => changePeriod('today')}
+                >
                   <Flame className="h-4 w-4 mr-2" />
                   Hoje
                 </Button>
-                <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
+                <Button 
+                  className={activePeriod === 'week' ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple" : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"}
+                  variant={activePeriod === 'week' ? "default" : "outline"}
+                  onClick={() => changePeriod('week')}
+                >
                   <Clock className="h-4 w-4 mr-2" />
                   Esta Semana
                 </Button>
-                <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
+                <Button 
+                  className={activePeriod === 'month' ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple" : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"}
+                  variant={activePeriod === 'month' ? "default" : "outline"}
+                  onClick={() => changePeriod('month')}
+                >
                   <Calendar className="h-4 w-4 mr-2" />
                   Este Mês
                 </Button>
@@ -294,41 +230,51 @@ export default function Trending() {
 
               {/* Top 3 Posts */}
               <Card className="bg-gradient-gaming border-gaming-neon-purple/30 overflow-hidden">
-                <CardHeader>
-                  <div className="flex items-center gap-3">
-                    <Trophy className="h-6 w-6 text-gaming-neon-gold" />
-                    <h2 className="text-xl font-bold">🔥 Top 3 Posts da Semana</h2>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <Trophy className="h-6 w-6 text-gaming-neon-gold" />
+                  <h2 className="text-xl font-bold">🔥 Top 3 Posts {getPeriodLabel()}</h2>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {loading ? (
+                  <div className="flex justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
                   </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  {topPosts.map((post) => (
+                ) : topPosts.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>Nenhum post encontrado para o período selecionado.</p>
+                  </div>
+                ) : (
+                  topPosts.map((post, index) => (
                     <div key={post.id} className="relative">
                       {/* Trending Badge */}
                       <div className="absolute -top-2 -right-2 z-10">
                         <Badge className={
-                          post.trending === 1 
+                          index === 0 
                             ? "bg-gaming-neon-gold/20 text-gaming-neon-gold border-gaming-neon-gold/30" 
-                            : post.trending === 2 
+                            : index === 1 
                             ? "bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30"
                             : "bg-gaming-neon-purple/20 text-gaming-neon-purple border-gaming-neon-purple/30"
                         }>
-                          #{post.trending}
+                          #{index + 1}
                         </Badge>
                       </div>
                       
                       {/* Post Content */}
                       <div className={`p-4 rounded-lg border transition-all duration-300 ${
-                        post.trending === 1 
+                        index === 0 
                           ? "border-gaming-neon-gold/30 shadow-[0_0_20px_rgba(255,215,0,0.2)]" 
-                          : post.trending === 2 
+                          : index === 1 
                           ? "border-gaming-neon-blue/30 shadow-[0_0_15px_rgba(0,255,255,0.15)]"
                           : "border-gaming-neon-purple/30 shadow-[0_0_10px_rgba(147,51,234,0.1)]"
                       }`}>
                         <PostCard {...post} />
                       </div>
                     </div>
-                  ))}
-                </CardContent>
+                  ))
+                )}
+              </CardContent>
               </Card>
 
               {/* Trending Feed */}
@@ -338,9 +284,19 @@ export default function Trending() {
                   <h3 className="text-lg font-semibold">Outros Posts em Alta</h3>
                 </div>
                 
-                {trendingPosts.map((post, index) => (
-                  <PostCard key={index} {...post} />
-                ))}
+                {loading ? (
+                  <div className="flex justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  </div>
+                ) : trendingPosts.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>Nenhum post adicional encontrado para o período selecionado.</p>
+                  </div>
+                ) : (
+                  trendingPosts.map((post, index) => (
+                    <PostCard key={post.id || index} {...post} />
+                  ))
+                )}
               </div>
 
               {/* Load More */}
