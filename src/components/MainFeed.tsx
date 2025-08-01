@@ -138,7 +138,7 @@ export function MainFeed() {
           </div>
         ) : (
           posts.map((post) => (
-            <PostCard key={post.id || Math.random()} {...post} />
+            <PostCard key={`post-${post.id}`} {...post} />
           ))
         )}
       </div>

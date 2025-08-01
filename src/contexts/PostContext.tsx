@@ -182,13 +182,18 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         });
       });
       
-      // Garantir posts únicos por ID
+      // GARANTIA FINAL: Deduplicação por ID usando Map (mais eficiente que filter)
       const postsMap = new Map();
       convertedPosts.forEach(post => {
-        postsMap.set(post.id, post);
+        if (post.id && !postsMap.has(post.id)) {
+          postsMap.set(post.id, post);
+        }
       });
       
-      const uniquePosts = Array.from(postsMap.values());
+      const uniquePosts = Array.from(postsMap.values())
+        .sort((a, b) => new Date(b.timestamp === 'agora' ? Date.now() : b.timestamp).getTime() - 
+                       new Date(a.timestamp === 'agora' ? Date.now() : a.timestamp).getTime());
+      
       setPosts(uniquePosts);
     } catch (error) {
       console.error('Erro ao buscar posts:', error);
@@ -198,36 +203,12 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  // Adicionar novo post com abordagem otimista
+  // Adicionar novo post - ABORDAGEM SIMPLES SEM OTIMISMO
   const addPost = async (newPost: Post) => {
     if (!user) {
       toast.error('Você precisa estar logado para criar um post');
       return;
     }
-
-    // Criar um ID temporário para o post otimista
-    const tempId = `temp_${Date.now()}_${Math.random()}`;
-    const optimisticPost: Post = {
-      ...newPost,
-      id: tempId,
-      authorUserId: user.id,
-      author: {
-        name: user.email || 'Usuário',
-        avatar: user.email?.substring(0, 2).toUpperCase() || 'U',
-        level: 1
-      },
-      engagement: {
-        likes: 0,
-        comments: 0,
-        shares: 0,
-        isLiked: false,
-        isBookmarked: false
-      },
-      timestamp: 'agora'
-    };
-
-    // Adicionar post otimista ao estado local (aparece instantaneamente)
-    setPosts(prevPosts => [optimisticPost, ...prevPosts]);
 
     try {
       const postData = {
@@ -251,12 +232,9 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       if (error) throw error;
 
-      // Remover post otimista e substituir pelo real quando o backend confirmar
-      setPosts(prevPosts => 
-        prevPosts.filter(post => post.id !== tempId)
-      );
+      toast.success('Post criado com sucesso!');
 
-      // Background tasks (não bloquear)
+      // Background tasks async (NÃO BLOQUEAR)
       setTimeout(async () => {
         try {
           await supabase.rpc('create_activity', {
@@ -271,11 +249,7 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             p_target_id: data.id,
             p_target_type: 'post'
           });
-        } catch (error) {
-          console.error('Error creating activity:', error);
-        }
 
-        try {
           await actions.actions.createPost({
             content_type: newPost.content.type,
             has_image: !!newPost.content.image,
@@ -283,30 +257,27 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
             group_id: newPost.groupId
           });
         } catch (error) {
-          console.error('Error tracking gamification:', error);
+          console.error('Background tasks error:', error);
         }
       }, 0);
 
-      toast.success('Post criado com sucesso!');
+      // NÃO fazer nada no estado local - deixar APENAS o real-time
     } catch (error) {
       console.error('Erro ao criar post:', error);
-      // Remover post otimista em caso de erro
-      setPosts(prevPosts => 
-        prevPosts.filter(post => post.id !== tempId)
-      );
       toast.error('Erro ao criar post');
     }
   };
 
-  // Configurar listener em tempo real e buscar posts iniciais
+  // Real-time simples e confiável
   useEffect(() => {
     if (!user) return;
 
+    // Fetch inicial
     fetchPosts();
 
-    // Configurar listener para atualizações em tempo real
+    // Real-time listener simples
     const channel = supabase
-      .channel(`posts_realtime_${user.id}`) // Canal único por usuário
+      .channel('posts_simple_channel')
       .on(
         'postgres_changes',
         {
@@ -314,23 +285,9 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           schema: 'public',
           table: 'posts'
         },
-        (payload) => {
-          // Só atualizar se não for um post otimista (já está no estado)
-          if (payload.eventType === 'INSERT') {
-            const newPostId = (payload.new as any)?.id;
-            setPosts(prevPosts => {
-              // Verificar se já existe (evitar duplicação)
-              const exists = prevPosts.some(post => post.id === newPostId);
-              if (exists) return prevPosts;
-              
-              // Se não existe, fazer fetch completo
-              fetchPosts();
-              return prevPosts;
-            });
-          } else {
-            // Para UPDATE e DELETE, sempre fazer fetch
-            fetchPosts();
-          }
+        () => {
+          // SEMPRE fazer fetch completo para garantir consistência
+          fetchPosts();
         }
       )
       .subscribe();
