@@ -58,7 +58,7 @@ interface DbPost {
   created_at: string;
   updated_at: string;
   group_id?: number;
-  featured: boolean;
+  is_featured: boolean;
   is_pinned: boolean;
   profiles: {
     display_name: string;
@@ -116,7 +116,7 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       timestamp: timeAgo,
       group: dbPost.group_id ? `Grupo ${dbPost.group_id}` : "Feed Geral",
       groupId: dbPost.group_id,
-      featured: dbPost.featured,
+      featured: dbPost.is_featured,
       isPinned: dbPost.is_pinned
     };
   };
@@ -147,15 +147,20 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         `)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
-
-      const convertedPosts = data?.map((dbPost: any) => convertDbPostToPost({
-        ...dbPost,
-        likes: dbPost.likes_count || 0,
-        comments: dbPost.comments_count || 0,
-        shares: dbPost.shares_count || 0,
-        featured: dbPost.featured || false
-      })) || [];
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
+      
+      const convertedPosts = data?.map((dbPost: any) => {
+        return convertDbPostToPost({
+          ...dbPost,
+          likes: dbPost.likes_count || 0,
+          comments: dbPost.comments_count || 0,
+          shares: dbPost.shares_count || 0,
+        });
+      }) || [];
+      
       setPosts(convertedPosts);
     } catch (error) {
       console.error('Erro ao buscar posts:', error);
@@ -182,7 +187,7 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         content_poll: newPost.content.poll,
         content_link: newPost.content.link,
         group_id: newPost.groupId,
-        featured: newPost.featured || false,
+        is_featured: newPost.featured || false,
         is_pinned: newPost.isPinned || false
       };
 
