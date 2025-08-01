@@ -17,7 +17,7 @@ const highlights = [
 ];
 
 export function MainFeed() {
-  const { posts: allPosts, addPost } = usePosts();
+  const { posts: allPosts, addPost, loading } = usePosts();
   const [activeFilter, setActiveFilter] = useState("recent");
   const navigate = useNavigate();
 
@@ -128,7 +128,11 @@ export function MainFeed() {
 
       {/* Posts Feed */}
       <div className="space-y-6">
-        {posts.length === 0 ? (
+        {loading ? (
+          <div className="flex justify-center py-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+          </div>
+        ) : posts.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <p>Nenhum post encontrado. Seja o primeiro a postar!</p>
           </div>

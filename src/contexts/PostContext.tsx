@@ -136,30 +136,51 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Buscar posts do Supabase
   const fetchPosts = async () => {
     try {
-      const { data, error } = await supabase
+      // Buscar posts primeiro
+      const { data: postsData, error: postsError } = await supabase
         .from('posts')
-        .select(`
-          *,
-          profiles!posts_user_id_fkey (
-            display_name,
-            avatar_url
-          )
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
 
-      if (error) {
-        console.error('Supabase error:', error);
-        throw error;
+      if (postsError) {
+        console.error('Supabase posts error:', postsError);
+        throw postsError;
       }
+
+      if (!postsData || postsData.length === 0) {
+        setPosts([]);
+        return;
+      }
+
+      // Buscar perfis únicos dos posts
+      const userIds = [...new Set(postsData.map(post => post.user_id))];
       
-      const convertedPosts = data?.map((dbPost: any) => {
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url')
+        .in('user_id', userIds);
+
+      if (profilesError) {
+        console.error('Supabase profiles error:', profilesError);
+        // Continuar mesmo se não conseguir buscar perfis
+      }
+
+      // Criar mapa de perfis para lookup rápido
+      const profilesMap = new Map();
+      profilesData?.forEach(profile => {
+        profilesMap.set(profile.user_id, profile);
+      });
+      
+      const convertedPosts = postsData.map((dbPost: any) => {
+        const profile = profilesMap.get(dbPost.user_id);
         return convertDbPostToPost({
           ...dbPost,
+          profiles: profile || { display_name: 'Usuário', avatar_url: null },
           likes: dbPost.likes_count || 0,
           comments: dbPost.comments_count || 0,
           shares: dbPost.shares_count || 0,
         });
-      }) || [];
+      });
       
       setPosts(convertedPosts);
     } catch (error) {
