@@ -1,4 +1,4 @@
-import { Image, Video, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
+import { Image, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
@@ -15,7 +15,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
-import { VideoUploadModal } from "./modals/VideoUploadModal";
+
 import { PollModal } from "./modals/PollModal";
 import { LinkModal } from "./modals/LinkModal";
 
@@ -29,7 +29,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const [content, setContent] = useState("");
   const [selectedGroup, setSelectedGroup] = useState<number | null>(groupId || null);
   const [imageModalOpen, setImageModalOpen] = useState(false);
-  const [videoModalOpen, setVideoModalOpen] = useState(false);
+  
   const [pollModalOpen, setPollModalOpen] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
   
@@ -162,15 +162,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   <span className="hidden sm:inline text-xs md:text-sm">Imagem</span>
                 </Button>
                 
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-purple transition-colors flex-shrink-0"
-                  onClick={() => setVideoModalOpen(true)}
-                >
-                  <Video className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Vídeo</span>
-                </Button>
                 
                 <Button 
                   variant="ghost" 
@@ -241,25 +232,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
         }}
       />
 
-      <VideoUploadModal
-        isOpen={videoModalOpen}
-        onClose={() => setVideoModalOpen(false)}
-        onSubmit={(data) => {
-          const newPost = {
-            content: {
-              text: data.text,
-              type: "video" as const,
-              video: data.video ? URL.createObjectURL(data.video) : undefined,
-              videoUrl: data.videoUrl,
-              embedUrl: data.embedUrl
-            },
-            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
-          };
-          onPostCreated?.(newPost as any);
-          setVideoModalOpen(false);
-        }}
-      />
 
       <PollModal
         isOpen={pollModalOpen}

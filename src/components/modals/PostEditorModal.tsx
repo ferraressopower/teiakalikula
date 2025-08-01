@@ -12,12 +12,11 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ImageUploadModal } from "./ImageUploadModal";
-import { VideoUploadModal } from "./VideoUploadModal";
+
 import { PollModal } from "./PollModal";
 import {
   Plus,
   Image as ImageIcon,
-  Video,
   BarChart3,
   Bold,
   List,
@@ -47,7 +46,7 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
-  const [selectedVideo, setSelectedVideo] = useState<File | string | null>(null);
+  
   const [selectedPoll, setSelectedPoll] = useState<{
     title: string;
     options: string[];
@@ -57,7 +56,7 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
   const [newTag, setNewTag] = useState("");
   
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
-  const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
+  
   const [isPollModalOpen, setIsPollModalOpen] = useState(false);
 
   const handleImageSubmit = (data: { text: string; image: File | null }) => {
@@ -67,14 +66,6 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
     setIsImageModalOpen(false);
   };
 
-  const handleVideoSubmit = (data: { text: string; video?: File; videoUrl?: string; embedUrl?: string }) => {
-    if (data.video) {
-      setSelectedVideo(data.video);
-    } else if (data.videoUrl) {
-      setSelectedVideo(data.videoUrl);
-    }
-    setIsVideoModalOpen(false);
-  };
 
   const handlePollSubmit = (data: { title: string; options: string[]; multipleChoice: boolean }) => {
     setSelectedPoll(data);
@@ -99,7 +90,7 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
       title: title.trim() || undefined,
       content: content.trim(),
       image: selectedImage,
-      video: selectedVideo || undefined,
+      
       poll: selectedPoll || undefined,
       tags: tags.length > 0 ? tags : undefined,
     });
@@ -108,7 +99,6 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
     setTitle("");
     setContent("");
     setSelectedImage(null);
-    setSelectedVideo(null);
     setSelectedPoll(null);
     setTags([]);
     setNewTag("");
@@ -120,7 +110,7 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
     setTitle("");
     setContent("");
     setSelectedImage(null);
-    setSelectedVideo(null);
+    
     setSelectedPoll(null);
     setTags([]);
     setNewTag("");
@@ -214,24 +204,6 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
                 </div>
               )}
 
-              {selectedVideo && (
-                <div className="relative bg-gaming-dark rounded-lg p-3 border border-gaming-accent">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-2">
-                      <Video className="h-4 w-4 text-gaming-neon-purple" />
-                      <span className="text-sm text-foreground">Vídeo selecionado</span>
-                    </div>
-                    <Button 
-                      size="sm" 
-                      variant="ghost" 
-                      onClick={() => setSelectedVideo(null)}
-                      className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-                    >
-                      <X className="h-3 w-3" />
-                    </Button>
-                  </div>
-                </div>
-              )}
 
               {selectedPoll && (
                 <div className="relative bg-gaming-dark rounded-lg p-3 border border-gaming-accent">
@@ -263,15 +235,6 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
               >
                 <ImageIcon className="h-4 w-4 mr-2" />
                 Adicionar Imagem
-              </Button>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setIsVideoModalOpen(true)}
-                className="text-gaming-neon-purple hover:text-gaming-neon-purple hover:bg-gaming-neon-purple/10"
-              >
-                <Video className="h-4 w-4 mr-2" />
-                Adicionar Vídeo
               </Button>
               <Button
                 size="sm"
@@ -345,11 +308,6 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
         isOpen={isImageModalOpen}
         onClose={() => setIsImageModalOpen(false)}
         onSubmit={handleImageSubmit}
-      />
-      <VideoUploadModal
-        isOpen={isVideoModalOpen}
-        onClose={() => setIsVideoModalOpen(false)}
-        onSubmit={handleVideoSubmit}
       />
       <PollModal
         isOpen={isPollModalOpen}
