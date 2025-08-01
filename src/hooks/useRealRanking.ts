@@ -24,11 +24,6 @@ export function useRealRanking() {
   const { user } = useAuth();
 
   const fetchRanking = async () => {
-    if (!user?.id) {
-      setLoading(false);
-      return;
-    }
-
     try {
       // Get user achievements and calculate points and levels
       const { data: usersWithAchievements, error } = await supabase
@@ -112,19 +107,22 @@ export function useRealRanking() {
         return b.achievements_count - a.achievements_count;
       });
 
+
       // Add positions
       const rankingWithPositions = usersArray.map((user, index) => ({
         ...user,
         position: index + 1
       }));
 
-      // Find current user position
-      const currentUserPosition = rankingWithPositions.findIndex(u => u.user_id === user.id);
-      if (currentUserPosition !== -1) {
-        setUserPosition({
-          position: currentUserPosition + 1,
-          total_users: rankingWithPositions.length
-        });
+      // Find current user position if user is logged in
+      if (user?.id) {
+        const currentUserPosition = rankingWithPositions.findIndex(u => u.user_id === user.id);
+        if (currentUserPosition !== -1) {
+          setUserPosition({
+            position: currentUserPosition + 1,
+            total_users: rankingWithPositions.length
+          });
+        }
       }
 
       setRanking(rankingWithPositions);
@@ -137,7 +135,7 @@ export function useRealRanking() {
 
   useEffect(() => {
     fetchRanking();
-  }, [user?.id]);
+  }, []); // Removed dependency on user.id to load ranking always
 
   const refreshRanking = () => {
     setLoading(true);
