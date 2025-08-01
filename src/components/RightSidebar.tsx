@@ -12,26 +12,18 @@ import { useNavigate } from "react-router-dom";
 import { InviteFriendsModal } from "@/components/modals/InviteFriendsModal";
 import { useActivities } from "@/hooks/useActivities";
 import { useOnlineUsers } from "@/hooks/useOnlineUsers";
+import { useRealRanking } from "@/hooks/useRealRanking";
 
 
-// Top 3 players from the Ranking page - synced data
-const topRankingPlayers = [
-  {
-    position: 1,
-    user: { name: "Ana Silva", avatar: "AS", level: 25, badge: "Legend" },
-    points: 892
-  },
-  {
-    position: 2,
-    user: { name: "Carlos Mendes", avatar: "CM", level: 23, badge: "Master" },
-    points: 756
-  },
-  {
-    position: 3,
-    user: { name: "Lisa Wang", avatar: "LW", level: 22, badge: "Expert" },
-    points: 623
-  }
-];
+// Helper function to get badge based on level
+const getBadgeForLevel = (level: number): string => {
+  if (level < 3) return "Novato";
+  if (level < 6) return "Iniciante";
+  if (level < 10) return "Experiente";
+  if (level < 15) return "Veterano";
+  if (level < 20) return "Expert";
+  return "Lenda";
+};
 
 // Type definition for activities
 type Activity = {
@@ -117,6 +109,7 @@ export function RightSidebar() {
   const [showInviteModal, setShowInviteModal] = useState(false);
   const { activities, formatTimeAgo } = useActivities();
   const { onlineUsers, totalOnline, getUserAvatar, isAvatarImage } = useOnlineUsers();
+  const { ranking, loading: rankingLoading, hasUsers } = useRealRanking();
   const [visibleActivities, setVisibleActivities] = useState<any[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
@@ -364,50 +357,73 @@ export function RightSidebar() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="space-y-3">
-                {topRankingPlayers.map((player) => (
-                  <div key={player.position} className="p-3 rounded-lg border border-border/50 hover:border-primary/50 transition-colors cursor-pointer">
-                    <div className="flex items-center gap-3">
-                      <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                        player.position === 1 
-                          ? "bg-gaming-neon-gold text-gaming-dark" 
-                          : player.position === 2 
-                          ? "bg-gray-400 text-gaming-dark"
-                          : "bg-amber-600 text-gaming-dark"
-                      }`}>
-                        {player.position}
-                      </div>
-                      
-                      <Avatar className="h-8 w-8 border border-gaming-accent">
-                        <AvatarFallback className="bg-gradient-gaming text-white text-xs font-semibold">
-                          {player.user.avatar}
-                        </AvatarFallback>
-                      </Avatar>
-                      
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium truncate">{player.user.name}</span>
-                          <Badge className={`text-xs px-1 py-0 ${
-                            player.user.badge === "Legend" ? "bg-gaming-neon-gold/20 text-gaming-neon-gold" :
-                            player.user.badge === "Master" ? "bg-gaming-neon-purple/20 text-gaming-neon-purple" :
-                            "bg-gaming-neon-blue/20 text-gaming-neon-blue"
-                          }`}>
-                            {player.user.badge}
-                          </Badge>
+              {rankingLoading ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="p-3 rounded-lg border border-border/50">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
+                        <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
+                        <div className="flex-1">
+                          <div className="h-4 bg-muted rounded animate-pulse mb-2" />
+                          <div className="h-3 bg-muted rounded w-20 animate-pulse" />
                         </div>
-                        <div className="flex items-center justify-between">
-                          <span className="text-xs text-muted-foreground">
-                            Nv. {player.user.level}
-                          </span>
-                          <span className="text-xs font-semibold text-gaming-neon-blue">
-                            {player.points} pts
-                          </span>
+                        <div className="w-12 h-8 bg-muted rounded animate-pulse" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : !hasUsers ? (
+                <div className="text-center py-6 text-muted-foreground">
+                  <Trophy className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">O ranking será exibido assim que os membros começarem a desbloquear conquistas.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {ranking.slice(0, 3).map((player) => (
+                    <div key={player.position} className="p-3 rounded-lg border border-border/50 hover:border-primary/50 transition-colors cursor-pointer">
+                      <div className="flex items-center gap-3">
+                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
+                          player.position === 1 
+                            ? "bg-gaming-neon-gold text-gaming-dark" 
+                            : player.position === 2 
+                            ? "bg-gray-400 text-gaming-dark"
+                            : "bg-amber-600 text-gaming-dark"
+                        }`}>
+                          {player.position}
+                        </div>
+                        
+                        <Avatar className="h-8 w-8 border border-gaming-accent">
+                          {player.avatar_url ? (
+                            <AvatarImage src={player.avatar_url} alt={player.display_name} />
+                          ) : (
+                            <AvatarFallback className="bg-gradient-gaming text-white text-xs font-semibold">
+                              {player.display_name.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          )}
+                        </Avatar>
+                        
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium truncate">{player.display_name}</span>
+                            <Badge className={`text-xs px-1 py-0 ${getBadgeColor(getBadgeForLevel(player.level))}`}>
+                              {getBadgeForLevel(player.level)}
+                            </Badge>
+                          </div>
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs text-muted-foreground">
+                              Nv. {player.level}
+                            </span>
+                            <span className="text-xs font-semibold text-gaming-neon-blue">
+                              {player.total_points} pts
+                            </span>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </CardContent>
           </Card>
 
