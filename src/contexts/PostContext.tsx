@@ -136,6 +136,8 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Buscar posts do Supabase
   const fetchPosts = async () => {
     try {
+      console.log('[DEBUG] Iniciando fetchPosts...');
+      
       // Buscar posts primeiro
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
@@ -147,13 +149,17 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         throw postsError;
       }
 
+      console.log('[DEBUG] Posts obtidos do banco:', postsData?.length || 0);
+
       if (!postsData || postsData.length === 0) {
+        console.log('[DEBUG] Nenhum post encontrado, definindo lista vazia');
         setPosts([]);
         return;
       }
 
       // Buscar perfis únicos dos posts
       const userIds = [...new Set(postsData.map(post => post.user_id))];
+      console.log('[DEBUG] User IDs únicos:', userIds.length);
       
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
@@ -164,6 +170,8 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.error('Supabase profiles error:', profilesError);
         // Continuar mesmo se não conseguir buscar perfis
       }
+
+      console.log('[DEBUG] Perfis obtidos:', profilesData?.length || 0);
 
       // Criar mapa de perfis para lookup rápido
       const profilesMap = new Map();
@@ -182,7 +190,22 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         });
       });
       
-      setPosts(convertedPosts);
+      console.log('[DEBUG] Posts convertidos:', convertedPosts.length);
+      console.log('[DEBUG] IDs dos posts:', convertedPosts.map(p => p.id));
+      
+      // Usar Set para garantir que não há posts duplicados por ID
+      const existingIds = new Set();
+      const uniquePosts = convertedPosts.filter(post => {
+        if (existingIds.has(post.id)) {
+          console.log('[DEBUG] Post duplicado removido:', post.id);
+          return false;
+        }
+        existingIds.add(post.id);
+        return true;
+      });
+      
+      console.log('[DEBUG] Posts únicos finais:', uniquePosts.length);
+      setPosts(uniquePosts);
     } catch (error) {
       console.error('Erro ao buscar posts:', error);
       toast.error('Erro ao carregar posts');
@@ -264,10 +287,16 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   // Configurar listener em tempo real e buscar posts iniciais
   useEffect(() => {
+    console.log('[DEBUG] useEffect executado, user:', !!user);
+    
     if (!user) return;
 
+    console.log('[DEBUG] Configurando real-time e fazendo fetch inicial...');
     fetchPosts();
 
+    // Usar um debounce para evitar múltiplas chamadas de fetchPosts
+    let timeoutId: NodeJS.Timeout;
+    
     // Configurar listener para atualizações em tempo real
     const channel = supabase
       .channel('posts_realtime_channel')
@@ -278,17 +307,24 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           schema: 'public',
           table: 'posts'
         },
-        () => {
-          console.log('Real-time update detected, refetching posts...');
-          fetchPosts();
+        (payload) => {
+          console.log('[DEBUG] Real-time update detectado:', payload.eventType, (payload.new as any)?.id);
+          
+          // Debounce para evitar múltiplas chamadas rapidamente
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(() => {
+            console.log('[DEBUG] Executando fetchPosts após debounce');
+            fetchPosts();
+          }, 100);
         }
       )
       .subscribe((status) => {
-        console.log('Real-time subscription status:', status);
+        console.log('[DEBUG] Real-time subscription status:', status);
       });
 
     return () => {
-      console.log('Cleaning up real-time subscription');
+      console.log('[DEBUG] Limpando subscription real-time');
+      clearTimeout(timeoutId);
       supabase.removeChannel(channel);
     };
   }, [user]);
