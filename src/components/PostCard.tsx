@@ -1,4 +1,5 @@
 import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Award, Flame, ExternalLink, BarChart3, Send, Copy, Globe, Edit3, Trash2, Flag, Check } from "lucide-react";
+import { getLinkPreview } from "@/utils/linkPreview";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -395,7 +396,7 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
               <img 
                 src={content.image} 
                 alt="Post content" 
-                className="w-full aspect-[4/3] object-cover group-hover:scale-105 transition-all duration-300"
+                className="w-full aspect-square object-cover group-hover:scale-105 transition-all duration-300"
                 onClick={() => setShowImageModal(true)}
               />
               <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
@@ -493,42 +494,71 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
           )}
 
           {/* Link Content */}
-          {content.link && (
-            <div 
-              className="bg-gaming-dark rounded-lg border border-border/50 hover:border-gaming-neon-blue/50 transition-colors cursor-pointer mb-3 overflow-hidden"
-              onClick={() => window.open(content.link!.url, '_blank')}
-            >
-              {/* Link Preview Image (placeholder for now - could be enhanced with real URL preview) */}
-              <div className="relative aspect-[16/9] bg-gradient-to-br from-gaming-neon-blue/20 to-gaming-neon-purple/20 flex items-center justify-center">
-                <div className="text-center p-4">
-                  <ExternalLink className="h-8 w-8 text-gaming-neon-blue mx-auto mb-2" />
-                  <p className="text-xs text-muted-foreground">Link Preview</p>
-                </div>
-              </div>
-              
-              <div className="p-4">
-                {content.link.title && (
-                  <h4 className="font-semibold text-sm mb-2 line-clamp-2 leading-relaxed">
-                    {content.link.title}
-                  </h4>
-                )}
-                {content.link.description && (
-                  <p className="text-xs text-muted-foreground mb-3 line-clamp-3 leading-relaxed">
-                    {content.link.description}
-                  </p>
-                )}
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center text-xs text-gaming-neon-blue">
-                    <ExternalLink className="h-3 w-3 mr-1" />
-                    {new URL(content.link.url).hostname}
+          {content.link && (() => {
+            const preview = getLinkPreview(content.link.url);
+            
+            return (
+              <div 
+                className="bg-gaming-dark rounded-lg border border-border/50 hover:border-gaming-neon-blue/50 transition-colors cursor-pointer mb-3 overflow-hidden group"
+                onClick={() => window.open(content.link!.url, '_blank')}
+              >
+                {/* Link Preview Image */}
+                <div className="relative aspect-[16/9] bg-gradient-to-br from-gaming-neon-blue/20 to-gaming-neon-purple/20 overflow-hidden">
+                  {preview.image ? (
+                    <img 
+                      src={preview.image} 
+                      alt={preview.title}
+                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                      onError={(e) => {
+                        // Fallback se a imagem não carregar
+                        e.currentTarget.style.display = 'none';
+                        e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                      }}
+                    />
+                  ) : null}
+                  <div className={`absolute inset-0 flex items-center justify-center ${preview.image ? 'hidden' : ''}`}>
+                    <div className="text-center p-4">
+                      <ExternalLink className="h-8 w-8 text-gaming-neon-blue mx-auto mb-2" />
+                      <p className="text-xs text-muted-foreground">
+                        {preview.siteName || 'Link Preview'}
+                      </p>
+                    </div>
                   </div>
-                  <Button variant="ghost" size="sm" className="text-xs hover:text-gaming-neon-blue">
-                    Abrir Link
-                  </Button>
+                  {preview.isYouTube && (
+                    <div className="absolute inset-0 flex items-center justify-center">
+                      <div className="bg-red-600 rounded-full p-3 shadow-lg">
+                        <svg className="h-6 w-6 text-white fill-current" viewBox="0 0 24 24">
+                          <path d="M8 5v14l11-7z"/>
+                        </svg>
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                <div className="p-4">
+                  <h4 className="font-semibold text-sm mb-2 line-clamp-2 leading-relaxed">
+                    {content.link.title || preview.title}
+                  </h4>
+                  <p className="text-xs text-muted-foreground mb-3 line-clamp-2 leading-relaxed">
+                    {content.link.description || preview.description}
+                  </p>
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center text-xs text-gaming-neon-blue">
+                      <ExternalLink className="h-3 w-3 mr-1" />
+                      {preview.siteName || new URL(content.link.url).hostname}
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm" 
+                      className="text-xs hover:text-gaming-neon-blue group-hover:bg-gaming-neon-blue/10"
+                    >
+                      Abrir Link
+                    </Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Engagement */}

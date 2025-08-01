@@ -3,8 +3,9 @@ import { CreatePost } from "./CreatePost";
 import { QuizGallery } from "./QuizGallery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Flame, TrendingUp, Calendar, Brain } from "lucide-react";
+import { Flame, TrendingUp, Calendar, Brain, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Post } from "@/contexts/PostContext";
 import { usePosts } from "@/hooks/usePosts";
@@ -20,6 +21,7 @@ const highlights = [
 export function MainFeed() {
   const { posts: allPosts, createPost, loading } = usePosts();
   const [activeFilter, setActiveFilter] = useState("recent");
+  const [postsToShow, setPostsToShow] = useState(15);
   const navigate = useNavigate();
 
   const handlePostCreated = async (newPost: Post) => {
@@ -53,7 +55,13 @@ export function MainFeed() {
     return sortedPosts;
   };
 
-  const posts = getSortedPosts();
+  const allSortedPosts = getSortedPosts();
+  const posts = allSortedPosts.slice(0, postsToShow);
+  const hasMorePosts = allSortedPosts.length > postsToShow;
+
+  const loadMorePosts = () => {
+    setPostsToShow(prev => prev + 15);
+  };
 
   return (
     <div className="flex-1 max-w-2xl mx-auto py-6 space-y-6">
@@ -145,15 +153,34 @@ export function MainFeed() {
           </div>
         ) : (
           posts.map((post) => (
-            <PostCard key={post.id || Math.random()} {...post} />
+            <PostCard key={post.id} {...post} />
           ))
         )}
       </div>
 
-      {/* Load More */}
-      <div className="flex justify-center pt-8">
-        <div className="w-full max-w-sm h-px bg-gradient-neon"></div>
-      </div>
+      {/* Load More Button */}
+      {hasMorePosts && !loading && (
+        <div className="flex justify-center pt-8">
+          <Button
+            onClick={loadMorePosts}
+            variant="outline"
+            className="border-gaming-neon-blue/50 text-gaming-neon-blue hover:bg-gaming-neon-blue/10 hover:border-gaming-neon-blue transition-all duration-300"
+          >
+            <ChevronDown className="h-4 w-4 mr-2" />
+            Carregar mais posts
+          </Button>
+        </div>
+      )}
+
+      {/* End of feed indicator */}
+      {!hasMorePosts && posts.length > 0 && (
+        <div className="flex justify-center pt-8">
+          <div className="text-center">
+            <div className="w-full max-w-sm h-px bg-gradient-neon mb-4"></div>
+            <p className="text-xs text-muted-foreground">Você viu todos os posts disponíveis</p>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
