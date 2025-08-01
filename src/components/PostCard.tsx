@@ -14,6 +14,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useState } from "react";
 import { usePostInteractions } from "@/hooks/usePostInteractions";
 import { usePosts } from "@/hooks/usePosts";
+import { ImageViewModal } from "@/components/modals/ImageViewModal";
 
 interface PostCardProps {
   id?: string | number;
@@ -108,6 +109,9 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [isPostSaved, setIsPostSaved] = useState(false);
+  
+  // Image viewer modal
+  const [showImageModal, setShowImageModal] = useState(false);
 
   const handleVote = (optionIndex: number) => {
     if (hasVoted || !pollData) return;
@@ -387,12 +391,18 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
           
           {/* Image Content */}
           {content.image && (
-            <div className="rounded-lg overflow-hidden border border-border/50 mb-3">
+            <div className="rounded-lg overflow-hidden border border-border/50 mb-3 group cursor-pointer relative">
               <img 
                 src={content.image} 
                 alt="Post content" 
-                className="w-full max-h-96 object-cover hover:scale-105 transition-transform duration-300"
+                className="w-full aspect-[4/3] object-cover group-hover:scale-105 transition-all duration-300"
+                onClick={() => setShowImageModal(true)}
               />
+              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors duration-300 flex items-center justify-center opacity-0 group-hover:opacity-100">
+                <div className="bg-black/50 backdrop-blur-sm rounded-full p-2">
+                  <span className="text-white text-sm font-medium">Clique para ampliar</span>
+                </div>
+              </div>
             </div>
           )}
 
@@ -484,23 +494,37 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
 
           {/* Link Content */}
           {content.link && (
-            <div className="bg-gaming-dark rounded-lg p-4 border border-border/50 hover:border-gaming-neon-blue/50 transition-colors cursor-pointer mb-3">
-              <div className="flex items-start space-x-3">
-                <div className="flex-1">
-                  {content.link.title && (
-                    <h4 className="font-semibold text-sm mb-1">
-                      {content.link.title}
-                    </h4>
-                  )}
-                  {content.link.description && (
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {content.link.description}
-                    </p>
-                  )}
+            <div 
+              className="bg-gaming-dark rounded-lg border border-border/50 hover:border-gaming-neon-blue/50 transition-colors cursor-pointer mb-3 overflow-hidden"
+              onClick={() => window.open(content.link!.url, '_blank')}
+            >
+              {/* Link Preview Image (placeholder for now - could be enhanced with real URL preview) */}
+              <div className="relative aspect-[16/9] bg-gradient-to-br from-gaming-neon-blue/20 to-gaming-neon-purple/20 flex items-center justify-center">
+                <div className="text-center p-4">
+                  <ExternalLink className="h-8 w-8 text-gaming-neon-blue mx-auto mb-2" />
+                  <p className="text-xs text-muted-foreground">Link Preview</p>
+                </div>
+              </div>
+              
+              <div className="p-4">
+                {content.link.title && (
+                  <h4 className="font-semibold text-sm mb-2 line-clamp-2 leading-relaxed">
+                    {content.link.title}
+                  </h4>
+                )}
+                {content.link.description && (
+                  <p className="text-xs text-muted-foreground mb-3 line-clamp-3 leading-relaxed">
+                    {content.link.description}
+                  </p>
+                )}
+                <div className="flex items-center justify-between">
                   <div className="flex items-center text-xs text-gaming-neon-blue">
                     <ExternalLink className="h-3 w-3 mr-1" />
                     {new URL(content.link.url).hostname}
                   </div>
+                  <Button variant="ghost" size="sm" className="text-xs hover:text-gaming-neon-blue">
+                    Abrir Link
+                  </Button>
                 </div>
               </div>
             </div>
@@ -729,6 +753,16 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        {/* Image View Modal */}
+        {content.image && (
+          <ImageViewModal
+            isOpen={showImageModal}
+            onClose={() => setShowImageModal(false)}
+            imageUrl={content.image}
+            imageAlt="Imagem do post"
+          />
+        )}
       </CardContent>
     </Card>
   );
