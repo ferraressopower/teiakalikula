@@ -309,7 +309,7 @@ export function CreateQuizModal({ isOpen, onClose, onSave }: CreateQuizModalProp
             </Button>
             <Button 
               onClick={handleSave}
-              disabled={!title.trim() || questions.every(q => !q.question.trim())}
+              disabled={!title.trim() || !questions.some(q => q.question.trim() && q.alternatives.every(alt => alt.trim()))}
               className="bg-gaming-neon-blue/20 hover:bg-gaming-neon-blue/30 text-gaming-neon-blue border border-gaming-neon-blue/30"
             >
               Salvar Quiz
