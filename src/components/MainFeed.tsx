@@ -6,8 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Flame, TrendingUp, Calendar, Brain } from "lucide-react";
 import { useState } from "react";
-import { Post } from "@/contexts/PostContext";
-import { usePosts } from "@/hooks/usePosts";
+import { Post, usePosts } from "@/contexts/PostContext";
 import { useNavigate } from "react-router-dom";
 
 
@@ -18,18 +17,12 @@ const highlights = [
 ];
 
 export function MainFeed() {
-  const { posts: allPosts, createPost, loading } = usePosts();
+  const { posts: allPosts, addPost } = usePosts();
   const [activeFilter, setActiveFilter] = useState("recent");
   const navigate = useNavigate();
 
-  const handlePostCreated = async (newPost: Post) => {
-    await createPost({
-      content: newPost.content,
-      group: newPost.group,
-      groupId: newPost.groupId,
-      featured: newPost.featured,
-      isPinned: newPost.isPinned,
-    });
+  const handlePostCreated = (newPost: Post) => {
+    addPost(newPost);
   };
 
   // Função para calcular score de engajamento
@@ -135,11 +128,7 @@ export function MainFeed() {
 
       {/* Posts Feed */}
       <div className="space-y-6">
-        {loading ? (
-          <div className="flex justify-center py-8">
-            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          </div>
-        ) : posts.length === 0 ? (
+        {posts.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <p>Nenhum post encontrado. Seja o primeiro a postar!</p>
           </div>
