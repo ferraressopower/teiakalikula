@@ -1,16 +1,13 @@
 import { useState, useCallback } from "react";
-import { X, Upload, Image as ImageIcon, Loader2 } from "lucide-react";
+import { X, Upload, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { useToast } from "@/hooks/use-toast";
 
 interface ImageUploadModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (data: { text: string; imageUrl?: string }) => void;
+  onSubmit: (data: { text: string; image: File | null }) => void;
 }
 
 export function ImageUploadModal({ isOpen, onClose, onSubmit }: ImageUploadModalProps) {
@@ -18,9 +15,6 @@ export function ImageUploadModal({ isOpen, onClose, onSubmit }: ImageUploadModal
   const [dragActive, setDragActive] = useState(false);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const { user } = useAuth();
-  const { toast } = useToast();
 
   const handleDrag = useCallback((e: React.DragEvent) => {
     e.preventDefault();
@@ -54,51 +48,12 @@ export function ImageUploadModal({ isOpen, onClose, onSubmit }: ImageUploadModal
     }
   };
 
-  const handleSubmit = async () => {
-    if (!selectedImage || !user) return;
-    
-    setUploading(true);
-    try {
-      // Create unique filename
-      const fileExt = selectedImage.name.split('.').pop();
-      const fileName = `${user.id}/${Date.now()}.${fileExt}`;
-      
-      // Upload image to Supabase Storage
-      const { data, error } = await supabase.storage
-        .from('feed_posts')
-        .upload(fileName, selectedImage, {
-          cacheControl: '3600',
-          upsert: false
-        });
-
-      if (error) throw error;
-
-      // Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from('feed_posts')
-        .getPublicUrl(fileName);
-
-      onSubmit({ text, imageUrl: publicUrl });
-      
-      // Reset form
-      setText("");
-      setSelectedImage(null);
-      setPreviewUrl(null);
-      
-      toast({
-        title: "Sucesso",
-        description: "Imagem enviada com sucesso!",
-      });
-    } catch (error) {
-      console.error('Error uploading image:', error);
-      toast({
-        title: "Erro",
-        description: "Erro ao enviar imagem. Tente novamente.",
-        variant: "destructive",
-      });
-    } finally {
-      setUploading(false);
-    }
+  const handleSubmit = () => {
+    onSubmit({ text, image: selectedImage });
+    setText("");
+    setSelectedImage(null);
+    setPreviewUrl(null);
+    onClose();
   };
 
   const removeImage = () => {
@@ -181,16 +136,9 @@ export function ImageUploadModal({ isOpen, onClose, onSubmit }: ImageUploadModal
             <Button
               variant="gaming"
               onClick={handleSubmit}
-              disabled={(!text.trim() && !selectedImage) || uploading}
+              disabled={!text.trim() && !selectedImage}
             >
-              {uploading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  Enviando...
-                </>
-              ) : (
-                "Publicar"
-              )}
+              Publicar
             </Button>
           </div>
         </div>

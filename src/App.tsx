@@ -5,7 +5,6 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { GroupProvider } from "@/contexts/GroupContext";
 import { AuthProvider } from "@/contexts/AuthContext";
-import { PostProvider } from "@/contexts/PostContext";
 import { UserProfileProvider } from "@/contexts/UserProfileContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
@@ -33,9 +32,8 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <AuthProvider>
-        <PostProvider>
-          <GroupProvider>
-            <UserProfileProvider>
+        <GroupProvider>
+          <UserProfileProvider>
             <Toaster />
             <Sonner />
             <BrowserRouter>
@@ -120,9 +118,8 @@ const App = () => (
               <Route path="*" element={<NotFound />} />
             </Routes>
            </BrowserRouter>
-            </UserProfileProvider>
-          </GroupProvider>
-        </PostProvider>
+          </UserProfileProvider>
+        </GroupProvider>
       </AuthProvider>
     </TooltipProvider>
   </QueryClientProvider>

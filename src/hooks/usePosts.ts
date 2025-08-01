@@ -204,6 +204,8 @@ export function usePosts() {
       });
 
       toast.success('Post criado com sucesso!');
+      // Recarregar posts após criação
+      await fetchPosts();
     } catch (error) {
       console.error('Erro ao criar post:', error);
       toast.error('Erro ao criar post');

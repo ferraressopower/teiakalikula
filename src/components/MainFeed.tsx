@@ -6,7 +6,8 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Flame, TrendingUp, Calendar, Brain } from "lucide-react";
 import { useState } from "react";
-import { Post, usePosts } from "@/contexts/PostContext";
+import { Post } from "@/contexts/PostContext";
+import { usePosts } from "@/hooks/usePosts";
 import { useNavigate } from "react-router-dom";
 
 
@@ -17,12 +18,18 @@ const highlights = [
 ];
 
 export function MainFeed() {
-  const { posts: allPosts, addPost, loading } = usePosts();
+  const { posts: allPosts, createPost, loading } = usePosts();
   const [activeFilter, setActiveFilter] = useState("recent");
   const navigate = useNavigate();
 
-  const handlePostCreated = (newPost: Post) => {
-    addPost(newPost);
+  const handlePostCreated = async (newPost: Post) => {
+    await createPost({
+      content: newPost.content,
+      group: newPost.group,
+      groupId: newPost.groupId,
+      featured: newPost.featured,
+      isPinned: newPost.isPinned,
+    });
   };
 
   // Função para calcular score de engajamento
@@ -138,7 +145,7 @@ export function MainFeed() {
           </div>
         ) : (
           posts.map((post) => (
-            <PostCard key={`post-${post.id}`} {...post} />
+            <PostCard key={post.id || Math.random()} {...post} />
           ))
         )}
       </div>

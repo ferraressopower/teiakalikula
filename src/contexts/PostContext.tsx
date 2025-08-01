@@ -1,8 +1,4 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
-import { toast } from "sonner";
-import { useGameActions } from "@/hooks/useGameActions";
+import React, { createContext, useContext, useState, ReactNode } from 'react';
 
 export interface Post {
   id?: string;
@@ -29,7 +25,6 @@ export interface Post {
       url: string;
       title: string;
       description: string;
-      image?: string;
     };
   };
   engagement: {
@@ -46,256 +41,122 @@ export interface Post {
   isPinned?: boolean;
 }
 
-interface DbPost {
-  id: string;
-  user_id: string;
-  content_text: string;
-  content_type: string;
-  content_image?: string;
-  content_video?: string;
-  content_poll?: any;
-  content_link?: any;
-  created_at: string;
-  updated_at: string;
-  group_id?: number;
-  is_featured: boolean;
-  is_pinned: boolean;
-  profiles: {
-    display_name: string;
-    avatar_url?: string;
-  };
-  likes: number;
-  comments: number;
-  shares: number;
-}
-
 interface PostContextType {
   posts: Post[];
   addPost: (post: Post) => void;
   getPostsByGroup: (groupId: number | null) => Post[];
   getAllPosts: () => Post[];
-  loading: boolean;
 }
 
 const PostContext = createContext<PostContextType | undefined>(undefined);
 
+const initialPosts: Post[] = [
+  {
+    id: "1",
+    author: {
+      name: "Ana Silva",
+      avatar: "AS",
+      level: 22,
+      badge: "VIP"
+    },
+    content: {
+      text: "🚀 Acabei de lançar meu primeiro projeto Web3! Depois de meses de desenvolvimento, finalmente consegui criar uma DApp que conecta gamers e permite trocas de itens entre diferentes jogos. O que vocês acham da ideia?",
+      type: "text" as const,
+      image: "https://images.unsplash.com/photo-1640161704729-cbe966a08476?w=600&h=400&fit=crop&crop=center"
+    },
+    engagement: {
+      likes: 89,
+      comments: 23,
+      shares: 12,
+      isLiked: true,
+      isBookmarked: false
+    },
+    timestamp: "2h",
+    group: "🚀 Web3 Brasil",
+    groupId: 1,
+    featured: true
+  },
+  {
+    id: "2",
+    author: {
+      name: "Carlos Mendes",
+      avatar: "CM",
+      level: 15,
+      badge: "Moderador"
+    },
+    content: {
+      text: "Tutorial: Como usar React 18 com Suspense para melhorar a performance da sua aplicação. Quem quiser o código completo, deixo aqui nos comentários! 👇",
+      type: "text" as const
+    },
+    engagement: {
+      likes: 156,
+      comments: 45,
+      shares: 28,
+      isLiked: false,
+      isBookmarked: true
+    },
+    timestamp: "4h",
+    group: "💻 Desenvolvedores",
+    groupId: 3
+  },
+  {
+    id: "3",
+    author: {
+      name: "Lisa Wang",
+      avatar: "LW",
+      level: 18,
+      badge: "Premium"
+    },
+    content: {
+      text: "Alguém mais está animado com o novo update do Figma? As funcionalidades de AI estão incríveis! 🎨✨",
+      type: "text" as const,
+      image: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=600&h=400&fit=crop&crop=center"
+    },
+    engagement: {
+      likes: 67,
+      comments: 18,
+      shares: 8,
+      isLiked: false,
+      isBookmarked: false
+    },
+    timestamp: "6h",
+    group: "🎨 Design Premium",
+    groupId: 4
+  },
+  {
+    id: "4",
+    author: {
+      name: "Mike Torres",
+      avatar: "MT",
+      level: 8
+    },
+    content: {
+      text: "Pessoal, criei um bot no Discord que monitora preços de crypto e manda alertas automáticos. Quem tiver interesse, posso compartilhar o código!",
+      type: "text" as const
+    },
+    engagement: {
+      likes: 234,
+      comments: 67,
+      shares: 45,
+      isLiked: true,
+      isBookmarked: true
+    },
+    timestamp: "8h",
+    group: "Feed Geral",
+    groupId: null
+  }
+];
+
 export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [loading, setLoading] = useState(true);
-  const { user } = useAuth();
-  const actions = useGameActions();
+  const [posts, setPosts] = useState<Post[]>(initialPosts);
 
-  // Converter post do banco para o formato da aplicação
-  const convertDbPostToPost = (dbPost: DbPost): Post => {
-    const timeAgo = formatTimestamp(dbPost.created_at);
-    
-    return {
-      id: dbPost.id,
-      authorUserId: dbPost.user_id,
-      author: {
-        name: dbPost.profiles?.display_name || 'Usuário',
-        avatar: dbPost.profiles?.avatar_url || dbPost.profiles?.display_name?.slice(0, 2).toUpperCase() || 'U',
-        level: 1, // TODO: Buscar level real do usuário
-        badge: undefined
-      },
-      content: {
-        text: dbPost.content_text,
-        type: dbPost.content_type as "text" | "video" | "poll" | "link",
-        image: dbPost.content_image,
-        video: dbPost.content_video,
-        poll: dbPost.content_poll,
-        link: dbPost.content_link
-      },
-      engagement: {
-        likes: dbPost.likes || 0,
-        comments: dbPost.comments || 0,
-        shares: dbPost.shares || 0,
-        isLiked: false, // TODO: Verificar se o usuário curtiu
-        isBookmarked: false // TODO: Verificar se o usuário salvou
-      },
-      timestamp: timeAgo,
-      group: dbPost.group_id ? `Grupo ${dbPost.group_id}` : "Feed Geral",
-      groupId: dbPost.group_id,
-      featured: dbPost.is_featured,
-      isPinned: dbPost.is_pinned
+  const addPost = (newPost: Post) => {
+    const postWithId = {
+      ...newPost,
+      id: Date.now().toString() + Math.random().toString(36)
     };
+    setPosts(prev => [postWithId, ...prev]);
   };
-
-  // Formatar timestamp
-  const formatTimestamp = (timestamp: string): string => {
-    const now = new Date();
-    const postDate = new Date(timestamp);
-    const diffInMinutes = Math.floor((now.getTime() - postDate.getTime()) / (1000 * 60));
-    
-    if (diffInMinutes < 1) return "agora";
-    if (diffInMinutes < 60) return `${diffInMinutes}min`;
-    if (diffInMinutes < 1440) return `${Math.floor(diffInMinutes / 60)}h`;
-    return `${Math.floor(diffInMinutes / 1440)}d`;
-  };
-
-  // Buscar posts do Supabase
-  const fetchPosts = async () => {
-    try {
-      // Buscar posts primeiro
-      const { data: postsData, error: postsError } = await supabase
-        .from('posts')
-        .select('*')
-        .order('created_at', { ascending: false });
-
-      if (postsError) {
-        console.error('Supabase posts error:', postsError);
-        throw postsError;
-      }
-
-      if (!postsData || postsData.length === 0) {
-        setPosts([]);
-        return;
-      }
-
-      // Buscar perfis únicos dos posts
-      const userIds = [...new Set(postsData.map(post => post.user_id))];
-      
-      const { data: profilesData, error: profilesError } = await supabase
-        .from('profiles')
-        .select('user_id, display_name, avatar_url')
-        .in('user_id', userIds);
-
-      if (profilesError) {
-        console.error('Supabase profiles error:', profilesError);
-        // Continuar mesmo se não conseguir buscar perfis
-      }
-
-      // Criar mapa de perfis para lookup rápido
-      const profilesMap = new Map();
-      profilesData?.forEach(profile => {
-        profilesMap.set(profile.user_id, profile);
-      });
-      
-      const convertedPosts = postsData.map((dbPost: any) => {
-        const profile = profilesMap.get(dbPost.user_id);
-        return convertDbPostToPost({
-          ...dbPost,
-          profiles: profile || { display_name: 'Usuário', avatar_url: null },
-          likes: dbPost.likes_count || 0,
-          comments: dbPost.comments_count || 0,
-          shares: dbPost.shares_count || 0,
-        });
-      });
-      
-      // GARANTIA FINAL: Deduplicação por ID usando Map (mais eficiente que filter)
-      const postsMap = new Map();
-      convertedPosts.forEach(post => {
-        if (post.id && !postsMap.has(post.id)) {
-          postsMap.set(post.id, post);
-        }
-      });
-      
-      const uniquePosts = Array.from(postsMap.values())
-        .sort((a, b) => new Date(b.timestamp === 'agora' ? Date.now() : b.timestamp).getTime() - 
-                       new Date(a.timestamp === 'agora' ? Date.now() : a.timestamp).getTime());
-      
-      setPosts(uniquePosts);
-    } catch (error) {
-      console.error('Erro ao buscar posts:', error);
-      toast.error('Erro ao carregar posts');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  // Adicionar novo post - ABORDAGEM SIMPLES SEM OTIMISMO
-  const addPost = async (newPost: Post) => {
-    if (!user) {
-      toast.error('Você precisa estar logado para criar um post');
-      return;
-    }
-
-    try {
-      const postData = {
-        user_id: user.id,
-        content_text: newPost.content.text,
-        content_type: newPost.content.type,
-        content_image: newPost.content.image,
-        content_video: newPost.content.video,
-        content_poll: newPost.content.poll,
-        content_link: newPost.content.link,
-        group_id: newPost.groupId,
-        is_featured: newPost.featured || false,
-        is_pinned: newPost.isPinned || false
-      };
-
-      const { data, error } = await supabase
-        .from('posts')
-        .insert([postData])
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      toast.success('Post criado com sucesso!');
-
-      // Background tasks async (NÃO BLOQUEAR)
-      setTimeout(async () => {
-        try {
-          await supabase.rpc('create_activity', {
-            p_user_id: user.id,
-            p_activity_type: 'post',
-            p_action_text: newPost.groupId 
-              ? `publicou no grupo ${newPost.group}`
-              : 'publicou no feed',
-            p_target_text: newPost.content.text.length > 50 
-              ? `${newPost.content.text.substring(0, 50)}...`
-              : newPost.content.text,
-            p_target_id: data.id,
-            p_target_type: 'post'
-          });
-
-          await actions.actions.createPost({
-            content_type: newPost.content.type,
-            has_image: !!newPost.content.image,
-            has_video: !!newPost.content.video,
-            group_id: newPost.groupId
-          });
-        } catch (error) {
-          console.error('Background tasks error:', error);
-        }
-      }, 0);
-
-      // NÃO fazer nada no estado local - deixar APENAS o real-time
-    } catch (error) {
-      console.error('Erro ao criar post:', error);
-      toast.error('Erro ao criar post');
-    }
-  };
-
-  // Real-time simples e confiável
-  useEffect(() => {
-    if (!user) return;
-
-    // Fetch inicial
-    fetchPosts();
-
-    // Real-time listener simples
-    const channel = supabase
-      .channel('posts_simple_channel')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'posts'
-        },
-        () => {
-          // SEMPRE fazer fetch completo para garantir consistência
-          fetchPosts();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user]);
 
   const getPostsByGroup = (groupId: number | null): Post[] => {
     return posts.filter(post => post.groupId === groupId);
@@ -309,8 +170,7 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     posts,
     addPost,
     getPostsByGroup,
-    getAllPosts,
-    loading
+    getAllPosts
   };
 
   return (
