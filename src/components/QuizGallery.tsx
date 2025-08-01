@@ -5,245 +5,32 @@ import { Button } from "@/components/ui/button";
 import { Clock, BookOpen, Plus, Play, CheckCircle } from "lucide-react";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useQuizProgress } from "@/hooks/useQuizProgress";
+import { useQuizzes, Quiz, QuizQuestion } from "@/hooks/useQuizzes";
 import { CreateQuizModal } from "./modals/CreateQuizModal";
 import { QuizExecutionModal } from "./modals/QuizExecutionModal";
 
-export interface Quiz {
-  id: string;
-  title: string;
-  timeLimit: number; // in seconds
-  difficulty: "fácil" | "médio" | "difícil";
-  questionCount: number;
-  questions: QuizQuestion[];
-  createdAt: string;
-  createdBy: string;
-}
-
-export interface QuizQuestion {
-  id: string;
-  question: string;
-  alternatives: string[];
-  correctAnswer: number; // index of the correct alternative
-}
-
-// Mock data
-const mockQuizzes: Quiz[] = [
-  {
-    id: "1",
-    title: "Fundamentos do React",
-    timeLimit: 120, // 2 minutes
-    difficulty: "fácil",
-    questionCount: 5,
-    questions: [
-      {
-        id: "q1",
-        question: "O que é JSX?",
-        alternatives: [
-          "Uma extensão de sintaxe para JavaScript",
-          "Uma biblioteca de CSS",
-          "Um framework backend",
-          "Uma ferramenta de build"
-        ],
-        correctAnswer: 0
-      },
-      {
-        id: "q2",
-        question: "Como você cria um componente funcional em React?",
-        alternatives: [
-          "class Component extends React.Component",
-          "function Component() { return <div />; }",
-          "new React.Component()",
-          "React.createComponent()"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: "q3",
-        question: "O que é useState?",
-        alternatives: [
-          "Um método para fazer requisições HTTP",
-          "Um hook para gerenciar estado local",
-          "Uma função para criar componentes",
-          "Uma biblioteca de roteamento"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: "q4",
-        question: "Como você passa dados para um componente filho?",
-        alternatives: [
-          "Através de state",
-          "Através de props",
-          "Através de context",
-          "Através de refs"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: "q5",
-        question: "O que é useEffect?",
-        alternatives: [
-          "Um hook para efeitos colaterais",
-          "Uma função para criar eventos",
-          "Um método de renderização",
-          "Uma biblioteca de animações"
-        ],
-        correctAnswer: 0
-      }
-    ],
-    createdAt: "2024-01-15",
-    createdBy: "Admin"
-  },
-  {
-    id: "2",
-    title: "JavaScript Avançado",
-    timeLimit: 180, // 3 minutes
-    difficulty: "médio",
-    questionCount: 4,
-    questions: [
-      {
-        id: "q1",
-        question: "O que é closure em JavaScript?",
-        alternatives: [
-          "Uma função que tem acesso ao escopo externo",
-          "Um método de otimização",
-          "Uma forma de declarar variáveis",
-          "Um tipo de loop"
-        ],
-        correctAnswer: 0
-      },
-      {
-        id: "q2",
-        question: "Qual a diferença entre let e var?",
-        alternatives: [
-          "Não há diferença",
-          "let tem escopo de bloco, var tem escopo de função",
-          "var é mais recente que let",
-          "let é mais rápido que var"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: "q3",
-        question: "O que é hoisting?",
-        alternatives: [
-          "Uma forma de organizar código",
-          "Elevação de declarações para o topo do escopo",
-          "Um padrão de design",
-          "Uma técnica de otimização"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: "q4",
-        question: "O que é uma Promise?",
-        alternatives: [
-          "Um tipo de variável",
-          "Uma função assíncrona",
-          "Um objeto que representa uma operação assíncrona",
-          "Um método de loop"
-        ],
-        correctAnswer: 2
-      }
-    ],
-    createdAt: "2024-01-10",
-    createdBy: "Admin"
-  },
-  {
-    id: "3",
-    title: "TypeScript Essentials",
-    timeLimit: 240, // 4 minutes
-    difficulty: "difícil",
-    questionCount: 6,
-    questions: [
-      {
-        id: "q1",
-        question: "O que são tipos de união em TypeScript?",
-        alternatives: [
-          "Tipos que combinam múltiplos tipos com |",
-          "Tipos que herdam de outros tipos",
-          "Tipos que são undefined",
-          "Tipos que são apenas strings"
-        ],
-        correctAnswer: 0
-      },
-      {
-        id: "q2",
-        question: "O que é um generic em TypeScript?",
-        alternatives: [
-          "Um tipo específico",
-          "Um tipo que pode trabalhar com múltiplos tipos",
-          "Uma função especial",
-          "Uma classe abstrata"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: "q3",
-        question: "Como você define uma interface em TypeScript?",
-        alternatives: [
-          "class Interface { }",
-          "interface Interface { }",
-          "type Interface = { }",
-          "Tanto B quanto C estão corretas"
-        ],
-        correctAnswer: 3
-      },
-      {
-        id: "q4",
-        question: "O que é type assertion?",
-        alternatives: [
-          "Uma forma de verificar tipos em runtime",
-          "Uma forma de dizer ao compilador o tipo de uma variável",
-          "Uma forma de criar tipos",
-          "Uma forma de deletar tipos"
-        ],
-        correctAnswer: 1
-      },
-      {
-        id: "q5",
-        question: "O que são decorators em TypeScript?",
-        alternatives: [
-          "Funções que modificam classes ou métodos",
-          "Tipos especiais",
-          "Comentários especiais",
-          "Imports especiais"
-        ],
-        correctAnswer: 0
-      },
-      {
-        id: "q6",
-        question: "O que é o tipo 'never' em TypeScript?",
-        alternatives: [
-          "Um tipo que nunca foi definido",
-          "Um tipo que representa valores que nunca ocorrem",
-          "Um tipo que é sempre undefined",
-          "Um tipo que é sempre null"
-        ],
-        correctAnswer: 1
-      }
-    ],
-    createdAt: "2024-01-05",
-    createdBy: "Admin"
-  }
-];
+// Re-export interfaces for compatibility
+export type { Quiz, QuizQuestion };
 
 export function QuizGallery() {
-  const [quizzes, setQuizzes] = useState<Quiz[]>(mockQuizzes);
+  const { quizzes, loading, createQuiz } = useQuizzes();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
   const { permissions } = useUserPermissions();
   const { isQuizCompleted, getQuizResult } = useQuizProgress();
 
-  const handleCreateQuiz = (newQuiz: Omit<Quiz, "id" | "createdAt" | "createdBy">) => {
-    const quiz: Quiz = {
-      ...newQuiz,
-      id: Math.random().toString(36).substr(2, 9),
-      createdAt: new Date().toISOString().split('T')[0],
-      createdBy: "Admin"
-    };
-    setQuizzes([quiz, ...quizzes]);
-    setIsCreateModalOpen(false);
+  const handleCreateQuiz = async (newQuiz: Omit<Quiz, "id" | "created_by" | "created_at" | "updated_at">) => {
+    const quiz = await createQuiz({
+      title: newQuiz.title,
+      description: newQuiz.description,
+      time_limit: newQuiz.time_limit,
+      difficulty: newQuiz.difficulty,
+      questions: newQuiz.questions
+    });
+    
+    if (quiz) {
+      setIsCreateModalOpen(false);
+    }
   };
 
   const getDifficultyColor = (difficulty: string) => {
@@ -297,8 +84,24 @@ export function QuizGallery() {
         </div>
 
         {/* Quiz Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {quizzes.filter(quiz => !isQuizCompleted(quiz.id)).map((quiz) => (
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i} className="bg-gaming-surface border-border/50 animate-pulse">
+                <CardHeader className="pb-3">
+                  <div className="h-4 bg-muted rounded w-1/3 mb-2"></div>
+                  <div className="h-6 bg-muted rounded w-2/3"></div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  <div className="h-4 bg-muted rounded w-1/2 mb-3"></div>
+                  <div className="h-8 bg-muted rounded"></div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {quizzes.filter(quiz => !isQuizCompleted(quiz.id)).map((quiz) => (
             <Card 
               key={quiz.id} 
               className="bg-gaming-surface border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
@@ -309,9 +112,9 @@ export function QuizGallery() {
                   <Badge className={`border ${getDifficultyColor(quiz.difficulty)}`}>
                     {quiz.difficulty}
                   </Badge>
-                  <div className="flex items-center text-xs text-muted-foreground">
+                <div className="flex items-center text-xs text-muted-foreground">
                     <Clock className="h-3 w-3 mr-1" />
-                    {formatTime(quiz.timeLimit)}
+                    {formatTime(quiz.time_limit)}
                   </div>
                 </div>
                 <CardTitle className="text-lg group-hover:text-gaming-neon-blue transition-colors">
@@ -323,7 +126,7 @@ export function QuizGallery() {
                 <div className="space-y-3">
                   <div className="flex items-center text-sm text-muted-foreground">
                     <BookOpen className="h-4 w-4 mr-1" />
-                    {quiz.questionCount} perguntas
+                    {quiz.questions.length} perguntas
                   </div>
                   
                   <Button 
@@ -339,9 +142,10 @@ export function QuizGallery() {
                   </Button>
                 </div>
               </CardContent>
-            </Card>
-          ))}
-        </div>
+              </Card>
+            ))}
+          </div>
+        )}
 
         {quizzes.filter(quiz => !isQuizCompleted(quiz.id)).length === 0 && (
           <div className="text-center py-12">

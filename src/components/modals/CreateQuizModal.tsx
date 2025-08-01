@@ -8,16 +8,17 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Plus, Trash2, Clock } from "lucide-react";
-import { Quiz, QuizQuestion } from "@/components/QuizGallery";
+import { Quiz, QuizQuestion } from "@/hooks/useQuizzes";
 
 interface CreateQuizModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (quiz: Omit<Quiz, "id" | "createdAt" | "createdBy">) => void;
+  onSave: (quiz: Omit<Quiz, "id" | "created_by" | "created_at" | "updated_at">) => void;
 }
 
 export function CreateQuizModal({ isOpen, onClose, onSave }: CreateQuizModalProps) {
   const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
   const [timeLimit, setTimeLimit] = useState(120); // 2 minutes default
   const [difficulty, setDifficulty] = useState<"fácil" | "médio" | "difícil">("fácil");
   const [questions, setQuestions] = useState<QuizQuestion[]>([
@@ -31,6 +32,7 @@ export function CreateQuizModal({ isOpen, onClose, onSave }: CreateQuizModalProp
 
   const handleReset = () => {
     setTitle("");
+    setDescription("");
     setTimeLimit(120);
     setDifficulty("fácil");
     setQuestions([{
@@ -57,11 +59,11 @@ export function CreateQuizModal({ isOpen, onClose, onSave }: CreateQuizModalProp
 
     if (validQuestions.length === 0) return;
 
-    const quiz: Omit<Quiz, "id" | "createdAt" | "createdBy"> = {
+    const quiz: Omit<Quiz, "id" | "created_by" | "created_at" | "updated_at"> = {
       title: title.trim(),
-      timeLimit,
+      description: description.trim() || undefined,
+      time_limit: timeLimit,
       difficulty,
-      questionCount: validQuestions.length,
       questions: validQuestions
     };
 
@@ -148,6 +150,17 @@ export function CreateQuizModal({ isOpen, onClose, onSave }: CreateQuizModalProp
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 placeholder="Ex: Fundamentos do React"
+                className="bg-gaming-surface border-border/50"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="description">Descrição (opcional)</Label>
+              <Textarea
+                id="description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Descrição do quiz..."
                 className="bg-gaming-surface border-border/50"
               />
             </div>

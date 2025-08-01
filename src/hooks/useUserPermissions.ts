@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 
 export interface UserPermissions {
   canCreateGroups: boolean;
@@ -8,15 +9,8 @@ export interface UserPermissions {
   isModerator: boolean;
 }
 
-// Mock user data - em uma aplicação real, isso viria de um sistema de autenticação
-const mockUser = {
-  id: "1",
-  name: "Você",
-  email: "admin@example.com",
-  role: "admin", // "admin", "moderator", "user"
-};
-
 export function useUserPermissions() {
+  const { user } = useAuth();
   const [permissions, setPermissions] = useState<UserPermissions>({
     canCreateGroups: false,
     canModerateGroups: false,
@@ -28,27 +22,37 @@ export function useUserPermissions() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // Simula carregamento de permissões do usuário
+    // Carrega permissões baseadas no usuário autenticado
     const loadPermissions = () => {
-      const userRole = mockUser.role;
+      if (!user) {
+        setPermissions({
+          canCreateGroups: false,
+          canModerateGroups: false,
+          canManageUsers: false,
+          isAdmin: false,
+          isModerator: false,
+        });
+        setLoading(false);
+        return;
+      }
+
+      // Check if user is admin based on email
+      const isAdmin = user.email === 'powermembros@gmail.com';
       
       const newPermissions: UserPermissions = {
-        isAdmin: userRole === "admin",
-        isModerator: userRole === "moderator" || userRole === "admin",
-        canCreateGroups: userRole === "admin" || userRole === "moderator",
-        canModerateGroups: userRole === "admin" || userRole === "moderator",
-        canManageUsers: userRole === "admin",
+        isAdmin,
+        isModerator: isAdmin, // Only admin for now
+        canCreateGroups: isAdmin,
+        canModerateGroups: isAdmin,
+        canManageUsers: isAdmin,
       };
 
       setPermissions(newPermissions);
       setLoading(false);
     };
 
-    // Simula delay de rede
-    const timer = setTimeout(loadPermissions, 100);
-    
-    return () => clearTimeout(timer);
-  }, []);
+    loadPermissions();
+  }, [user]);
 
-  return { permissions, loading, user: mockUser };
+  return { permissions, loading, user };
 }

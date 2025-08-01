@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
-import { useGameActions } from './useGameActions';
+import { useQuizzes } from './useQuizzes';
+import { useAuth } from '@/contexts/AuthContext';
 
 export interface QuizResult {
   quizId: string;
@@ -11,42 +12,52 @@ export interface QuizResult {
 }
 
 export function useQuizProgress() {
+  const { user } = useAuth();
+  const { completions, completeQuiz: completeQuizDB } = useQuizzes();
   const [completedQuizzes, setCompletedQuizzes] = useState<QuizResult[]>([]);
-  const { actions } = useGameActions();
 
-  // Load from localStorage on mount
+  // Convert database completions to legacy format for compatibility
   useEffect(() => {
-    const saved = localStorage.getItem('quiz-progress');
-    if (saved) {
-      try {
-        setCompletedQuizzes(JSON.parse(saved));
-      } catch (error) {
-        console.error('Error loading quiz progress:', error);
-      }
-    }
-  }, []);
-
-  // Save to localStorage whenever completed quizzes change
-  useEffect(() => {
-    localStorage.setItem('quiz-progress', JSON.stringify(completedQuizzes));
-  }, [completedQuizzes]);
+    const converted = completions.map(completion => ({
+      quizId: completion.quiz_id,
+      score: completion.score,
+      correctAnswers: completion.correct_answers,
+      totalQuestions: completion.total_questions,
+      timeUsed: completion.time_used,
+      completedAt: completion.completed_at
+    }));
+    setCompletedQuizzes(converted);
+  }, [completions]);
 
   const completeQuiz = async (result: QuizResult) => {
-    setCompletedQuizzes(prev => {
-      // Remove any existing result for this quiz (shouldn't happen but safety first)
-      const filtered = prev.filter(r => r.quizId !== result.quizId);
-      return [...filtered, result];
-    });
+    if (!user?.id) return;
 
-    // Track the quiz completion for gamification
-    await actions.completeQuiz({
+    // Save to database
+    const completion = await completeQuizDB({
       quiz_id: result.quizId,
       score: result.score,
       correct_answers: result.correctAnswers,
       total_questions: result.totalQuestions,
       time_used: result.timeUsed,
-      difficulty: result.score >= 0.8 ? 'hard' : 'normal' // Consider >80% as hard quiz
+      difficulty: result.score >= 80 ? 'difícil' : result.score >= 60 ? 'médio' : 'fácil'
     });
+
+    if (completion) {
+      // Update local state to reflect database change
+      const newResult = {
+        quizId: completion.quiz_id,
+        score: completion.score,
+        correctAnswers: completion.correct_answers,
+        totalQuestions: completion.total_questions,
+        timeUsed: completion.time_used,
+        completedAt: completion.completed_at
+      };
+
+      setCompletedQuizzes(prev => {
+        const filtered = prev.filter(r => r.quizId !== result.quizId);
+        return [...filtered, newResult];
+      });
+    }
   };
 
   const isQuizCompleted = (quizId: string) => {

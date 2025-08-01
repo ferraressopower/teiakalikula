@@ -5,7 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Clock, CheckCircle, XCircle, ArrowLeft, Trophy, Timer } from "lucide-react";
-import { Quiz } from "@/components/QuizGallery";
+import { Quiz } from "@/hooks/useQuizzes";
 import { useQuizProgress } from "@/hooks/useQuizProgress";
 
 interface QuizExecutionModalProps {
@@ -29,7 +29,7 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
   const [currentQuestion, setCurrentQuestion] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [timeLeft, setTimeLeft] = useState(quiz.timeLimit);
+  const [timeLeft, setTimeLeft] = useState(quiz.time_limit);
   const [result, setResult] = useState<QuizResult | null>(null);
   const { completeQuiz, isQuizCompleted } = useQuizProgress();
 
@@ -62,13 +62,13 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
     setCurrentQuestion(0);
     setSelectedAnswer(null);
     setAnswers([]);
-    setTimeLeft(quiz.timeLimit);
+    setTimeLeft(quiz.time_limit);
     setResult(null);
   };
 
   const startQuiz = () => {
     setState("playing");
-    setTimeLeft(quiz.timeLimit);
+    setTimeLeft(quiz.time_limit);
   };
 
   const nextQuestion = () => {
@@ -91,7 +91,7 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
       return count + (quizAnswers[index] === question.correctAnswer ? 1 : 0);
     }, 0);
 
-    const timeUsed = quiz.timeLimit - timeLeft;
+    const timeUsed = quiz.time_limit - timeLeft;
     const score = Math.round((correctCount / quiz.questions.length) * 100);
 
     const resultData = {
@@ -161,7 +161,7 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
                       <div>
                         <p className="font-medium">Tempo Limite</p>
                         <p className="text-sm text-muted-foreground">
-                          {formatTime(quiz.timeLimit)}
+                          {formatTime(quiz.time_limit)}
                         </p>
                       </div>
                     </div>
@@ -171,7 +171,7 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
                       <div>
                         <p className="font-medium">Perguntas</p>
                         <p className="text-sm text-muted-foreground">
-                          {quiz.questionCount} questões
+                          {quiz.questions.length} questões
                         </p>
                       </div>
                     </div>
@@ -189,7 +189,7 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
               <div className="space-y-3">
                 <h3 className="font-semibold">Instruções:</h3>
                 <ul className="space-y-2 text-sm text-muted-foreground">
-                  <li>• Você terá {formatTime(quiz.timeLimit)} para completar todas as perguntas</li>
+                  <li>• Você terá {formatTime(quiz.time_limit)} para completar todas as perguntas</li>
                   <li>• Selecione uma resposta antes de avançar para a próxima pergunta</li>
                   <li>• O quiz será finalizado automaticamente quando o tempo acabar</li>
                   <li>• Seu resultado será exibido ao final</li>

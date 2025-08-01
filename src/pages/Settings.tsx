@@ -19,8 +19,8 @@ export default function Settings() {
   
   const [settings, setSettings] = useState({
     // Account Settings
-    name: user.name,
-    email: user.email,
+    name: user?.email?.split('@')[0] || 'Usuário',
+    email: user?.email || '',
     bio: "Desenvolvedor apaixonado por tecnologia e gaming. Sempre em busca de novos desafios!",
     location: "São Paulo, Brasil",
     language: "pt-BR",
