@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+import { useGameActions } from './useGameActions';
 
 export interface PostLike {
   id: string;
@@ -30,6 +31,7 @@ export function usePostInteractions(postId: string) {
   const [isLiked, setIsLiked] = useState(false);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const { actions } = useGameActions();
 
   // Fetch likes for the post
   const fetchLikes = async () => {
@@ -126,6 +128,10 @@ export function usePostInteractions(postId: string) {
           }]);
 
         if (error) throw error;
+        
+        // Track the like action for gamification
+        await actions.likePost(postId);
+        
         setIsLiked(true);
         await fetchLikes(); // Refresh to get the new like with full data
       }
@@ -157,6 +163,9 @@ export function usePostInteractions(postId: string) {
         }]);
 
       if (error) throw error;
+      
+      // Track the comment action for gamification
+      await actions.commentPost(postId);
       
       // Refresh comments
       await fetchComments();

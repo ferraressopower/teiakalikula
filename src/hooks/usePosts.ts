@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Post } from '@/contexts/PostContext';
+import { useGameActions } from './useGameActions';
 
 export interface DbPost {
   id: string;
@@ -36,6 +37,7 @@ export function usePosts() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const { actions } = useGameActions();
 
   // Converter post do banco para formato do app
   const convertDbPostToPost = (dbPost: DbPost): Post => {
@@ -192,6 +194,14 @@ export function usePosts() {
         console.error('Error creating activity:', activityError);
         // Don't throw here - post was created successfully
       }
+
+      // Track the action for gamification
+      await actions.createPost({
+        content_type: postData.content.type,
+        has_image: !!postData.content.image,
+        has_video: !!postData.content.video,
+        group_id: postData.groupId
+      });
 
       toast.success('Post criado com sucesso!');
       // Recarregar posts após criação

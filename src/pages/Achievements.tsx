@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
-import { useAchievements } from "@/hooks/useAchievements";
+import { useRealAchievements } from "@/hooks/useRealAchievements";
 
 export default function Achievements() {
   const { 
@@ -12,8 +12,9 @@ export default function Achievements() {
     unlockedCount, 
     inProgressCount, 
     completionPercentage,
-    totalPoints
-  } = useAchievements();
+    totalPoints,
+    loading
+  } = useRealAchievements();
 
   const unlockedAchievements = achievements.filter(a => a.unlocked);
   const inProgressAchievements = achievements.filter(a => !a.unlocked);
@@ -25,6 +26,24 @@ export default function Achievements() {
       </div>
     );
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 lg:ml-64">
+            <div className="container mx-auto px-4 py-6 max-w-6xl">
+              <div className="flex items-center justify-center h-64">
+                <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

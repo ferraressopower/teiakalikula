@@ -6,7 +6,7 @@ import { useLocation, Link } from "react-router-dom";
 import { useGroups } from "@/contexts/GroupContext";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useGroupNotifications } from "@/hooks/useGroupNotifications";
-import { useUserLevel } from "@/hooks/useUserLevel";
+import { useRealUserLevel } from "@/hooks/useRealUserLevel";
 import { useMemo, useEffect } from "react";
 
 const navigationItems = [
@@ -24,7 +24,7 @@ export function Sidebar() {
   const { groups } = useGroups();
   const { isFavorite } = useFavorites();
   const { hasUnreadPosts, markGroupAsRead } = useGroupNotifications();
-  const userLevel = useUserLevel();
+  const userLevel = useRealUserLevel();
 
   // Marcar grupo como lido quando navegado
   useEffect(() => {
