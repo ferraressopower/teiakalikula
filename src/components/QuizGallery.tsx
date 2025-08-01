@@ -8,6 +8,7 @@ import { useQuizProgress } from "@/hooks/useQuizProgress";
 import { useQuizzes, Quiz, QuizQuestion } from "@/hooks/useQuizzes";
 import { CreateQuizModal } from "./modals/CreateQuizModal";
 import { QuizExecutionModal } from "./modals/QuizExecutionModal";
+import { useToast } from "@/hooks/use-toast";
 
 // Re-export interfaces for compatibility
 export type { Quiz, QuizQuestion };
@@ -18,17 +19,32 @@ export function QuizGallery() {
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
   const { permissions } = useUserPermissions();
   const { isQuizCompleted, getQuizResult } = useQuizProgress();
+  const { toast } = useToast();
 
   const handleCreateQuiz = async (newQuiz: Omit<Quiz, "id" | "created_by" | "created_at" | "updated_at">) => {
     try {
+      console.log('Starting quiz creation process...');
       const quiz = await createQuiz(newQuiz);
       
       if (quiz) {
+        console.log('Quiz created successfully, closing modal and refreshing list...');
         setIsCreateModalOpen(false);
         await refetch(); // Refresh the quiz list after creation
+        
+        toast({
+          title: "Quiz criado com sucesso!",
+          description: `O quiz "${quiz.title}" foi criado e está disponível para todos os usuários.`,
+        });
+      } else {
+        throw new Error('Falha ao criar o quiz');
       }
     } catch (error) {
       console.error('Erro ao criar quiz:', error);
+      toast({
+        title: "Erro ao criar quiz",
+        description: "Ocorreu um erro ao salvar o quiz. Tente novamente.",
+        variant: "destructive",
+      });
     }
   };
 

@@ -91,23 +91,38 @@ export function useQuizzes() {
 
   // Create a new quiz (admin only)
   const createQuiz = async (quiz: Omit<Quiz, 'id' | 'created_by' | 'created_at' | 'updated_at'>) => {
-    if (!user?.id) return null;
+    if (!user?.id) {
+      console.error('User not authenticated');
+      throw new Error('User not authenticated');
+    }
+
+    console.log('Creating quiz with data:', quiz);
+    console.log('User ID:', user.id);
 
     try {
+      const quizData = {
+        title: quiz.title,
+        description: quiz.description,
+        time_limit: quiz.time_limit,
+        difficulty: quiz.difficulty,
+        questions: JSON.stringify(quiz.questions), // Convert to JSON string for JSONB storage
+        created_by: user.id
+      };
+
+      console.log('Inserting quiz data:', quizData);
+
       const { data, error } = await supabase
         .from('quizzes')
-        .insert({
-          title: quiz.title,
-          description: quiz.description,
-          time_limit: quiz.time_limit,
-          difficulty: quiz.difficulty,
-          questions: JSON.stringify(quiz.questions),
-          created_by: user.id
-        })
+        .insert(quizData)
         .select()
         .single();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
+
+      console.log('Quiz created successfully:', data);
 
       const newQuiz: Quiz = {
         id: data.id,
@@ -129,7 +144,7 @@ export function useQuizzes() {
       return newQuiz;
     } catch (error) {
       console.error('Error creating quiz:', error);
-      return null;
+      throw error;
     }
   };
 
