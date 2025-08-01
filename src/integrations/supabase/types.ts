@@ -265,6 +265,102 @@ export type Database = {
         }
         Relationships: []
       }
+      user_achievements: {
+        Row: {
+          achievement_id: number
+          id: string
+          points_earned: number
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          achievement_id: number
+          id?: string
+          points_earned?: number
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          achievement_id?: number
+          id?: string
+          points_earned?: number
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_actions: {
+        Row: {
+          action_data: Json | null
+          action_type: string
+          created_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          action_data?: Json | null
+          action_type: string
+          created_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          action_data?: Json | null
+          action_type?: string
+          created_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_stats: {
+        Row: {
+          content_shared: number | null
+          groups_created: number | null
+          groups_joined: number | null
+          hard_quizzes_completed: number | null
+          id: string
+          likes_received: number | null
+          member_since: string | null
+          posts_commented: number | null
+          posts_created: number | null
+          quizzes_completed: number | null
+          updated_at: string
+          user_id: string
+          visual_posts_created: number | null
+        }
+        Insert: {
+          content_shared?: number | null
+          groups_created?: number | null
+          groups_joined?: number | null
+          hard_quizzes_completed?: number | null
+          id?: string
+          likes_received?: number | null
+          member_since?: string | null
+          posts_commented?: number | null
+          posts_created?: number | null
+          quizzes_completed?: number | null
+          updated_at?: string
+          user_id: string
+          visual_posts_created?: number | null
+        }
+        Update: {
+          content_shared?: number | null
+          groups_created?: number | null
+          groups_joined?: number | null
+          hard_quizzes_completed?: number | null
+          id?: string
+          likes_received?: number | null
+          member_since?: string | null
+          posts_commented?: number | null
+          posts_created?: number | null
+          quizzes_completed?: number | null
+          updated_at?: string
+          user_id?: string
+          visual_posts_created?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
