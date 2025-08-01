@@ -220,35 +220,42 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       if (error) throw error;
 
-      // Criar atividade
-      try {
-        const activityText = newPost.groupId 
-          ? `publicou no grupo ${newPost.group}`
-          : 'publicou no feed';
-        
-        await supabase.rpc('create_activity', {
-          p_user_id: user.id,
-          p_activity_type: 'post',
-          p_action_text: activityText,
-          p_target_text: newPost.content.text.length > 50 
-            ? `${newPost.content.text.substring(0, 50)}...`
-            : newPost.content.text,
-          p_target_id: data.id,
-          p_target_type: 'post'
-        });
-      } catch (activityError) {
-        console.error('Error creating activity:', activityError);
-      }
+      // Criar atividade (async, não bloquear)
+      (async () => {
+        try {
+          await supabase.rpc('create_activity', {
+            p_user_id: user.id,
+            p_activity_type: 'post',
+            p_action_text: newPost.groupId 
+              ? `publicou no grupo ${newPost.group}`
+              : 'publicou no feed',
+            p_target_text: newPost.content.text.length > 50 
+              ? `${newPost.content.text.substring(0, 50)}...`
+              : newPost.content.text,
+            p_target_id: data.id,
+            p_target_type: 'post'
+          });
+        } catch (error) {
+          console.error('Error creating activity:', error);
+        }
+      })();
 
-      // Track gamification
-      await actions.actions.createPost({
-        content_type: newPost.content.type,
-        has_image: !!newPost.content.image,
-        has_video: !!newPost.content.video,
-        group_id: newPost.groupId
-      });
+      // Track gamification (async, não bloquear)
+      (async () => {
+        try {
+          await actions.actions.createPost({
+            content_type: newPost.content.type,
+            has_image: !!newPost.content.image,
+            has_video: !!newPost.content.video,
+            group_id: newPost.groupId
+          });
+        } catch (error) {
+          console.error('Error tracking gamification:', error);
+        }
+      })();
 
       toast.success('Post criado com sucesso!');
+      // NÃO adicionar localmente - deixar o real-time detectar
     } catch (error) {
       console.error('Erro ao criar post:', error);
       toast.error('Erro ao criar post');
@@ -263,7 +270,7 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
     // Configurar listener para atualizações em tempo real
     const channel = supabase
-      .channel('posts_changes')
+      .channel('posts_realtime_channel')
       .on(
         'postgres_changes',
         {
@@ -272,12 +279,16 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           table: 'posts'
         },
         () => {
+          console.log('Real-time update detected, refetching posts...');
           fetchPosts();
         }
       )
-      .subscribe();
+      .subscribe((status) => {
+        console.log('Real-time subscription status:', status);
+      });
 
     return () => {
+      console.log('Cleaning up real-time subscription');
       supabase.removeChannel(channel);
     };
   }, [user]);
