@@ -136,8 +136,6 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   // Buscar posts do Supabase
   const fetchPosts = async () => {
     try {
-      console.log('[DEBUG] Iniciando fetchPosts...');
-      
       // Buscar posts primeiro
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
@@ -149,17 +147,13 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         throw postsError;
       }
 
-      console.log('[DEBUG] Posts obtidos do banco:', postsData?.length || 0);
-
       if (!postsData || postsData.length === 0) {
-        console.log('[DEBUG] Nenhum post encontrado, definindo lista vazia');
         setPosts([]);
         return;
       }
 
       // Buscar perfis únicos dos posts
       const userIds = [...new Set(postsData.map(post => post.user_id))];
-      console.log('[DEBUG] User IDs únicos:', userIds.length);
       
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
@@ -170,8 +164,6 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         console.error('Supabase profiles error:', profilesError);
         // Continuar mesmo se não conseguir buscar perfis
       }
-
-      console.log('[DEBUG] Perfis obtidos:', profilesData?.length || 0);
 
       // Criar mapa de perfis para lookup rápido
       const profilesMap = new Map();
@@ -190,21 +182,13 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         });
       });
       
-      console.log('[DEBUG] Posts convertidos:', convertedPosts.length);
-      console.log('[DEBUG] IDs dos posts:', convertedPosts.map(p => p.id));
-      
-      // Usar Set para garantir que não há posts duplicados por ID
-      const existingIds = new Set();
-      const uniquePosts = convertedPosts.filter(post => {
-        if (existingIds.has(post.id)) {
-          console.log('[DEBUG] Post duplicado removido:', post.id);
-          return false;
-        }
-        existingIds.add(post.id);
-        return true;
+      // Garantir posts únicos por ID
+      const postsMap = new Map();
+      convertedPosts.forEach(post => {
+        postsMap.set(post.id, post);
       });
       
-      console.log('[DEBUG] Posts únicos finais:', uniquePosts.length);
+      const uniquePosts = Array.from(postsMap.values());
       setPosts(uniquePosts);
     } catch (error) {
       console.error('Erro ao buscar posts:', error);
@@ -214,12 +198,36 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  // Adicionar novo post
+  // Adicionar novo post com abordagem otimista
   const addPost = async (newPost: Post) => {
     if (!user) {
       toast.error('Você precisa estar logado para criar um post');
       return;
     }
+
+    // Criar um ID temporário para o post otimista
+    const tempId = `temp_${Date.now()}_${Math.random()}`;
+    const optimisticPost: Post = {
+      ...newPost,
+      id: tempId,
+      authorUserId: user.id,
+      author: {
+        name: user.email || 'Usuário',
+        avatar: user.email?.substring(0, 2).toUpperCase() || 'U',
+        level: 1
+      },
+      engagement: {
+        likes: 0,
+        comments: 0,
+        shares: 0,
+        isLiked: false,
+        isBookmarked: false
+      },
+      timestamp: 'agora'
+    };
+
+    // Adicionar post otimista ao estado local (aparece instantaneamente)
+    setPosts(prevPosts => [optimisticPost, ...prevPosts]);
 
     try {
       const postData = {
@@ -243,8 +251,13 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
       if (error) throw error;
 
-      // Criar atividade (async, não bloquear)
-      (async () => {
+      // Remover post otimista e substituir pelo real quando o backend confirmar
+      setPosts(prevPosts => 
+        prevPosts.filter(post => post.id !== tempId)
+      );
+
+      // Background tasks (não bloquear)
+      setTimeout(async () => {
         try {
           await supabase.rpc('create_activity', {
             p_user_id: user.id,
@@ -261,10 +274,7 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         } catch (error) {
           console.error('Error creating activity:', error);
         }
-      })();
 
-      // Track gamification (async, não bloquear)
-      (async () => {
         try {
           await actions.actions.createPost({
             content_type: newPost.content.type,
@@ -275,31 +285,28 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         } catch (error) {
           console.error('Error tracking gamification:', error);
         }
-      })();
+      }, 0);
 
       toast.success('Post criado com sucesso!');
-      // NÃO adicionar localmente - deixar o real-time detectar
     } catch (error) {
       console.error('Erro ao criar post:', error);
+      // Remover post otimista em caso de erro
+      setPosts(prevPosts => 
+        prevPosts.filter(post => post.id !== tempId)
+      );
       toast.error('Erro ao criar post');
     }
   };
 
   // Configurar listener em tempo real e buscar posts iniciais
   useEffect(() => {
-    console.log('[DEBUG] useEffect executado, user:', !!user);
-    
     if (!user) return;
 
-    console.log('[DEBUG] Configurando real-time e fazendo fetch inicial...');
     fetchPosts();
 
-    // Usar um debounce para evitar múltiplas chamadas de fetchPosts
-    let timeoutId: NodeJS.Timeout;
-    
     // Configurar listener para atualizações em tempo real
     const channel = supabase
-      .channel('posts_realtime_channel')
+      .channel(`posts_realtime_${user.id}`) // Canal único por usuário
       .on(
         'postgres_changes',
         {
@@ -308,23 +315,27 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
           table: 'posts'
         },
         (payload) => {
-          console.log('[DEBUG] Real-time update detectado:', payload.eventType, (payload.new as any)?.id);
-          
-          // Debounce para evitar múltiplas chamadas rapidamente
-          clearTimeout(timeoutId);
-          timeoutId = setTimeout(() => {
-            console.log('[DEBUG] Executando fetchPosts após debounce');
+          // Só atualizar se não for um post otimista (já está no estado)
+          if (payload.eventType === 'INSERT') {
+            const newPostId = (payload.new as any)?.id;
+            setPosts(prevPosts => {
+              // Verificar se já existe (evitar duplicação)
+              const exists = prevPosts.some(post => post.id === newPostId);
+              if (exists) return prevPosts;
+              
+              // Se não existe, fazer fetch completo
+              fetchPosts();
+              return prevPosts;
+            });
+          } else {
+            // Para UPDATE e DELETE, sempre fazer fetch
             fetchPosts();
-          }, 100);
+          }
         }
       )
-      .subscribe((status) => {
-        console.log('[DEBUG] Real-time subscription status:', status);
-      });
+      .subscribe();
 
     return () => {
-      console.log('[DEBUG] Limpando subscription real-time');
-      clearTimeout(timeoutId);
       supabase.removeChannel(channel);
     };
   }, [user]);
