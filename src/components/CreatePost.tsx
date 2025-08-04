@@ -15,9 +15,10 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
-
 import { PollModal } from "./modals/PollModal";
 import { LinkModal } from "./modals/LinkModal";
+import { supabase } from "@/integrations/supabase/client";
+import { useToast } from "@/hooks/use-toast";
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
@@ -36,6 +37,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const { groups } = useGroups();
   const { user } = useAuth();
   const { getUserAvatar, isAvatarImage } = useUserProfileContext();
+  const { toast } = useToast();
   
   // Se um groupId foi fornecido, este componente está dentro de um grupo específico
   const isInGroup = !!groupId;
@@ -217,12 +219,54 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
       <ImageUploadModal
         isOpen={imageModalOpen}
         onClose={() => setImageModalOpen(false)}
-        onSubmit={(data) => {
+        onSubmit={async (data) => {
+          let imageUrl = undefined;
+          
+          if (data.image) {
+            try {
+              // Upload da imagem para o Supabase Storage
+              const fileName = `${Date.now()}-${data.image.name}`;
+              const filePath = `posts/${fileName}`;
+              
+              const { data: uploadData, error: uploadError } = await supabase.storage
+                .from('feed_posts')
+                .upload(filePath, data.image, {
+                  cacheControl: '3600',
+                  upsert: false
+                });
+
+              if (uploadError) {
+                console.error('Erro no upload:', uploadError);
+                toast({
+                  title: "Erro no upload",
+                  description: "Não foi possível fazer upload da imagem",
+                  variant: "destructive",
+                });
+                return;
+              }
+
+              // Obter URL pública da imagem
+              const { data: urlData } = supabase.storage
+                .from('feed_posts')
+                .getPublicUrl(filePath);
+              
+              imageUrl = urlData.publicUrl;
+            } catch (error) {
+              console.error('Erro no upload:', error);
+              toast({
+                title: "Erro no upload",
+                description: "Não foi possível fazer upload da imagem",
+                variant: "destructive",
+              });
+              return;
+            }
+          }
+
           const newPost = {
             content: {
               text: data.text,
               type: "text" as const,
-              image: data.image ? URL.createObjectURL(data.image) : undefined
+              image: imageUrl
             },
             group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
             groupId: selectedGroup
