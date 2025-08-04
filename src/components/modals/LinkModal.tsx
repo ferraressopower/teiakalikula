@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
-import { useLinkPreview } from "@/hooks/useLinkPreview";
 
 interface LinkModalProps {
   isOpen: boolean;
@@ -17,16 +16,36 @@ interface LinkModalProps {
 export function LinkModal({ isOpen, onClose, onSubmit }: LinkModalProps) {
   const [text, setText] = useState("");
   const [url, setUrl] = useState("");
-  const [validUrl, setValidUrl] = useState<string | null>(null);
-  
-  const { preview: linkPreview, loading: isLoading } = useLinkPreview(validUrl);
+  const [linkPreview, setLinkPreview] = useState<{
+    title: string;
+    description: string;
+    image?: string;
+  } | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+
+  const fetchLinkPreview = async (url: string) => {
+    setIsLoading(true);
+    try {
+      // Simular busca de metadados Open Graph
+      setTimeout(() => {
+        setLinkPreview({
+          title: "Título do Link",
+          description: "Descrição automática do conteúdo do link...",
+          image: "https://images.unsplash.com/photo-1611224923853-80b023f02d71?w=400&h=200&fit=crop&crop=center"
+        });
+        setIsLoading(false);
+      }, 1000);
+    } catch (error) {
+      setIsLoading(false);
+    }
+  };
 
   const handleUrlChange = (value: string) => {
     setUrl(value);
     if (value && value.startsWith('http')) {
-      setValidUrl(value);
+      fetchLinkPreview(value);
     } else {
-      setValidUrl(null);
+      setLinkPreview(null);
     }
   };
 
@@ -40,7 +59,7 @@ export function LinkModal({ isOpen, onClose, onSubmit }: LinkModalProps) {
       });
       setText("");
       setUrl("");
-      setValidUrl(null);
+      setLinkPreview(null);
       onClose();
     }
   };

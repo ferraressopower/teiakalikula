@@ -58,60 +58,20 @@ serve(async (req) => {
       if (videoIdMatch) {
         const videoId = videoIdMatch[1]
         
-        // Multiple patterns to extract YouTube video title and description
-        const titlePatterns = [
-          /"title":"([^"]+)"/i,
-          /"videoDetails":[^}]*"title":"([^"]+)"/i,
-          /property="og:title" content="([^"]+)"/i,
-          /name="title" content="([^"]+)"/i,
-          /<title[^>]*>([^<]+)<\/title>/i,
-          /"playerMicroformatRenderer":[^}]*"title":[^}]*"simpleText":"([^"]+)"/i
-        ]
+        // Try to extract title from YouTube page
+        const titleMatch = content.match(/"title":"([^"]+)"/i) || 
+                          content.match(/name="title" content="([^"]+)"/i) ||
+                          content.match(/<title[^>]*>([^<]+)<\/title>/i)
         
-        const descriptionPatterns = [
-          /"shortDescription":"([^"]+)"/i,
-          /"videoDetails":[^}]*"shortDescription":"([^"]+)"/i,
-          /property="og:description" content="([^"]+)"/i,
-          /name="description" content="([^"]+)"/i,
-          /"playerMicroformatRenderer":[^}]*"description":[^}]*"simpleText":"([^"]+)"/i
-        ]
-        
-        let title = 'Vídeo do YouTube'
-        let description = 'Clique para assistir no YouTube'
-        
-        // Try to extract title
-        for (const pattern of titlePatterns) {
-          const match = content.match(pattern)
-          if (match && match[1] && match[1].trim()) {
-            title = match[1]
-              .replace(/\\u0026/g, '&')
-              .replace(/\\"/g, '"')
-              .replace(/\\/g, '')
-              .replace(/ - YouTube$/, '')
-              .trim()
-            break
-          }
-        }
-        
-        // Try to extract description
-        for (const pattern of descriptionPatterns) {
-          const match = content.match(pattern)
-          if (match && match[1] && match[1].trim()) {
-            description = match[1]
-              .replace(/\\u0026/g, '&')
-              .replace(/\\"/g, '"')
-              .replace(/\\/g, '')
-              .substring(0, 200) + (match[1].length > 200 ? '...' : '')
-            break
-          }
-        }
+        const descMatch = content.match(/"shortDescription":"([^"]+)"/i) ||
+                         content.match(/name="description" content="([^"]+)"/i)
 
         return {
           isYouTube: true,
           youtubeId: videoId,
           image: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
-          title: title,
-          description: description,
+          title: titleMatch ? titleMatch[1].replace(/\\/g, '').replace(/ - YouTube$/, '') : 'Vídeo do YouTube',
+          description: descMatch ? descMatch[1].replace(/\\/g, '') : 'Clique para assistir no YouTube',
           siteName: 'YouTube'
         }
       }
