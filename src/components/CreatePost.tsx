@@ -318,6 +318,11 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
           };
           onPostCreated?.(newPost as any);
           setLinkModalOpen(false);
+          
+          // Redirecionar para o feed após postar um link
+          if (window.location.pathname !== '/') {
+            window.location.href = '/';
+          }
         }}
       />
     </Card>
