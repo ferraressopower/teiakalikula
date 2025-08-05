@@ -19,6 +19,7 @@ import { PollModal } from "./modals/PollModal";
 import { LinkModal } from "./modals/LinkModal";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import { useNavigate } from "react-router-dom";
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
@@ -38,6 +39,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const { user } = useAuth();
   const { getUserAvatar, isAvatarImage } = useUserProfileContext();
   const { toast } = useToast();
+  const navigate = useNavigate();
   
   // Se um groupId foi fornecido, este componente está dentro de um grupo específico
   const isInGroup = !!groupId;
@@ -318,6 +320,11 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
           };
           onPostCreated?.(newPost as any);
           setLinkModalOpen(false);
+          
+          // Redirecionar para o feed se não estivermos já nele
+          if (window.location.pathname !== '/') {
+            navigate('/');
+          }
         }}
       />
     </Card>

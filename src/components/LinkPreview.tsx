@@ -64,11 +64,11 @@ export function LinkPreview({ url, linkData }: LinkPreviewProps) {
       </div>
       
       <div className="p-4">
-        <h4 className="font-semibold text-sm mb-2 line-clamp-2 leading-relaxed">
-          {linkData?.title || preview.title}
+        <h4 className="font-semibold text-sm mb-2 line-clamp-2 leading-relaxed text-foreground">
+          {linkData?.title || preview.title || 'Título do Link'}
         </h4>
-        <p className="text-xs text-muted-foreground mb-3 line-clamp-2 leading-relaxed">
-          {linkData?.description || preview.description}
+        <p className="text-xs text-muted-foreground mb-3 line-clamp-3 leading-relaxed">
+          {linkData?.description || preview.description || 'Descrição do conteúdo do link'}
         </p>
         <div className="flex items-center justify-between">
           <div className="flex items-center text-xs text-gaming-neon-blue">
@@ -80,7 +80,7 @@ export function LinkPreview({ url, linkData }: LinkPreviewProps) {
             size="sm" 
             className="text-xs hover:text-gaming-neon-blue group-hover:bg-gaming-neon-blue/10"
           >
-            Abrir Link
+            {preview.isYouTube ? 'Assistir' : 'Abrir Link'}
           </Button>
         </div>
       </div>

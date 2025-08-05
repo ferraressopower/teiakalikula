@@ -58,13 +58,34 @@ serve(async (req) => {
       if (videoIdMatch) {
         const videoId = videoIdMatch[1]
         
-        // Try to extract title from YouTube page
-        const titleMatch = content.match(/"title":"([^"]+)"/i) || 
-                          content.match(/name="title" content="([^"]+)"/i) ||
-                          content.match(/<title[^>]*>([^<]+)<\/title>/i)
+        // Try to extract title from YouTube page with multiple patterns
+        const titlePatterns = [
+          /"title":"([^"]+)"/i,
+          /<meta property="og:title" content="([^"]+)"/i,
+          /<meta name="title" content="([^"]+)"/i,
+          /<title[^>]*>([^<]+)<\/title>/i,
+          /name="twitter:title" content="([^"]+)"/i
+        ];
         
-        const descMatch = content.match(/"shortDescription":"([^"]+)"/i) ||
-                         content.match(/name="description" content="([^"]+)"/i)
+        let titleMatch = null;
+        for (const pattern of titlePatterns) {
+          titleMatch = content.match(pattern);
+          if (titleMatch) break;
+        }
+        
+        // Try to extract description with multiple patterns
+        const descPatterns = [
+          /"shortDescription":"([^"]+)"/i,
+          /<meta property="og:description" content="([^"]+)"/i,
+          /<meta name="description" content="([^"]+)"/i,
+          /name="twitter:description" content="([^"]+)"/i
+        ];
+        
+        let descMatch = null;
+        for (const pattern of descPatterns) {
+          descMatch = content.match(pattern);
+          if (descMatch) break;
+        }
 
         return {
           isYouTube: true,
