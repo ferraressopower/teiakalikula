@@ -282,12 +282,35 @@ export function useRealAchievements() {
     inProgressCount,
     completionPercentage,
     loading,
-    refreshData: () => {
+    refreshData: async () => {
       if (user?.id) {
         setLoading(true);
-        // Re-trigger the effect
-        const event = new Event('refresh-achievements');
-        window.dispatchEvent(event);
+        try {
+          // Fetch fresh data
+          const [statsResponse, achievementsResponse] = await Promise.all([
+            supabase
+              .from('user_stats')
+              .select('*')
+              .eq('user_id', user.id)
+              .single(),
+            supabase
+              .from('user_achievements')
+              .select('*')
+              .eq('user_id', user.id)
+          ]);
+
+          if (statsResponse.data) {
+            setUserStats(statsResponse.data);
+          }
+
+          if (achievementsResponse.data) {
+            setUserAchievements(achievementsResponse.data);
+          }
+        } catch (error) {
+          console.error('Error refreshing achievements data:', error);
+        } finally {
+          setLoading(false);
+        }
       }
     }
   };

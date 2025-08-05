@@ -1,6 +1,7 @@
-import { Zap, MessageCircle, Trophy, Heart, UserPlus, Share2 } from "lucide-react";
+import { Zap, MessageCircle, Trophy, Heart, UserPlus, Share2, Bookmark, Activity as ActivityIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useActivities } from "@/hooks/useActivities";
 
 // Type definition for activities
 type Activity = {
@@ -15,96 +16,86 @@ type Activity = {
   animationKey?: string;
 };
 
-// Recent activities for the mobile section
-const recentActivities: Activity[] = [
-  {
-    id: 1,
-    type: "post",
-    user: { name: "João", avatar: "JP" },
-    action: "publicou um post no Espaço",
-    target: "Bem-estar Mental",
-    time: "agora",
-    icon: MessageCircle,
-    color: "text-gaming-neon-blue"
-  },
-  {
-    id: 2,
-    type: "quiz",
-    user: { name: "Carla", avatar: "CA" },
-    action: "concluiu o quiz",
-    target: "Introdução ao Mindfulness",
-    time: "1min",
-    icon: Trophy,
-    color: "text-gaming-neon-gold"
-  },
-  {
-    id: 3,
-    type: "comment",
-    user: { name: "Pedro", avatar: "PE" },
-    action: "comentou na publicação de",
-    target: "Marina",
-    time: "3min",
-    icon: Heart,
-    color: "text-red-400"
-  },
-  {
-    id: 4,
-    type: "join",
-    user: { name: "Ana", avatar: "AN" },
-    action: "entrou no Espaço",
-    target: "Web3 Brasil",
-    time: "5min",
-    icon: UserPlus,
-    color: "text-gaming-neon-green"
-  },
-  {
-    id: 5,
-    type: "share",
-    user: { name: "Lucas", avatar: "LU" },
-    action: "compartilhou conteúdo em",
-    target: "AI Revolution",
-    time: "8min",
-    icon: Share2,
-    color: "text-gaming-neon-purple"
-  },
-  {
-    id: 6,
-    type: "achievement",
-    user: { name: "Sofia", avatar: "SO" },
-    action: "desbloqueou conquista",
-    target: "Mentor da Comunidade",
-    time: "12min",
-    icon: Trophy,
-    color: "text-gaming-neon-gold"
-  }
-];
-
 export function MobileActivities() {
-  const [visibleActivities, setVisibleActivities] = useState(recentActivities.slice(0, 3));
+  const { activities, formatTimeAgo } = useActivities();
+  const [visibleActivities, setVisibleActivities] = useState<Activity[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
-  // Auto-rotation effect for activities
+  // Get icon for activity type
+  const getActivityIcon = (type: string) => {
+    switch (type) {
+      case 'post': return MessageCircle;
+      case 'comment': return MessageCircle;
+      case 'like': return Heart;
+      case 'join': return UserPlus;
+      case 'share': return Share2;
+      case 'bookmark': return Bookmark;
+      case 'achievement': return Trophy;
+      default: return ActivityIcon;
+    }
+  };
+
+  // Get color for activity type
+  const getActivityColor = (type: string) => {
+    switch (type) {
+      case 'post': return 'text-gaming-neon-blue';
+      case 'comment': return 'text-gaming-neon-blue';
+      case 'like': return 'text-red-400';
+      case 'join': return 'text-gaming-neon-green';
+      case 'share': return 'text-gaming-neon-purple';
+      case 'bookmark': return 'text-gaming-neon-gold';
+      case 'achievement': return 'text-gaming-neon-gold';
+      default: return 'text-muted-foreground';
+    }
+  };
+
+  // Auto-rotation effect for activities using real data
   useEffect(() => {
+    if (activities.length === 0) return;
+
+    const updateVisibleActivities = () => {
+      const latestActivities = activities.slice(0, 6); // Get latest 6 activities
+      if (latestActivities.length === 0) return;
+
+      const nextIndex = currentIndex % latestActivities.length;
+      const newVisibleActivities = [];
+      
+      for (let i = 0; i < Math.min(3, latestActivities.length); i++) {
+        const activityIndex = (nextIndex + i) % latestActivities.length;
+        const activity = latestActivities[activityIndex];
+        newVisibleActivities.push({
+          id: activity.id,
+          user: { 
+            name: activity.user_name || 'Usuário', 
+            avatar: activity.user_avatar || 'U' 
+          },
+          action: activity.action_text,
+          target: activity.target_text || '',
+          time: formatTimeAgo(activity.created_at),
+          icon: getActivityIcon(activity.activity_type),
+          color: getActivityColor(activity.activity_type),
+          animationKey: `${activity.id}-${Date.now()}-${i}`
+        });
+      }
+      
+      setVisibleActivities(newVisibleActivities);
+    };
+
+    updateVisibleActivities();
+
     const interval = setInterval(() => {
-      setCurrentIndex((prevIndex) => {
-        const nextIndex = (prevIndex + 1) % recentActivities.length;
-        const newVisibleActivities = [];
-        
-        for (let i = 0; i < 3; i++) {
-          const activityIndex = (nextIndex + i) % recentActivities.length;
-          newVisibleActivities.push({
-            ...recentActivities[activityIndex],
-            animationKey: `${recentActivities[activityIndex].id}-${Date.now()}-${i}`
-          });
-        }
-        
-        setVisibleActivities(newVisibleActivities);
-        return nextIndex;
-      });
+      setCurrentIndex(prev => prev + 1);
     }, 4000); // Rotate every 4 seconds
 
     return () => clearInterval(interval);
-  }, []);
+  }, [activities, currentIndex, formatTimeAgo]);
+
+  // Update visible activities when activities change
+  useEffect(() => {
+    if (activities.length > 0) {
+      setCurrentIndex(0); // Reset rotation when new activities arrive
+    }
+  }, [activities]);
 
   return (
     <div className="w-full bg-card border border-border rounded-lg p-4 mb-4">
