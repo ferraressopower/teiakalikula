@@ -1,3 +1,4 @@
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
@@ -11,7 +12,7 @@ interface AchievementCardProps {
 export function AchievementCard({ achievement, isUnlocked = false }: AchievementCardProps) {
   const renderIcon = (iconEmoji: string, iconColor: string) => {
     return (
-      <div className={`text-xl sm:text-2xl ${iconColor} flex items-center justify-center w-8 h-8 flex-shrink-0`}>
+      <div className={`text-lg sm:text-xl lg:text-2xl ${iconColor} flex items-center justify-center w-6 h-6 sm:w-8 sm:h-8 flex-shrink-0`}>
         {iconEmoji}
       </div>
     );
@@ -22,31 +23,31 @@ export function AchievementCard({ achievement, isUnlocked = false }: Achievement
       {isUnlocked && (
         <div className="absolute inset-0 bg-gradient-to-br from-yellow-500/10 to-transparent" />
       )}
-      <CardContent className="p-3 sm:p-4 relative">
+      <CardContent className="p-3 lg:p-4 relative">
         <div className="flex items-start gap-2 sm:gap-3">
           <div className={isUnlocked ? '' : 'grayscale'}>
             {renderIcon(achievement.icon, achievement.iconColor)}
           </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
-              <h3 className="font-semibold text-foreground text-sm sm:text-base truncate">
+          <div className="flex-1 min-w-0 overflow-hidden">
+            <div className="flex flex-col gap-1 mb-1 sm:mb-2">
+              <h3 className="font-semibold text-foreground text-sm lg:text-base leading-tight break-words">
                 {achievement.name}
               </h3>
               <div className="flex flex-wrap gap-1">
-                <Badge variant="secondary" className="text-xs">
+                <Badge variant="secondary" className="text-xs flex-shrink-0">
                   {achievement.category}
                 </Badge>
-                <Badge variant="outline" className="text-xs">
+                <Badge variant="outline" className="text-xs flex-shrink-0">
                   +{achievement.points} pts
                 </Badge>
               </div>
             </div>
-            <p className="text-xs sm:text-sm text-muted-foreground mb-2 leading-relaxed">
+            <p className="text-xs lg:text-sm text-muted-foreground mb-2 leading-relaxed break-words">
               {achievement.description}
             </p>
             
             {isUnlocked ? (
-              <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium">
+              <p className="text-xs text-yellow-600 dark:text-yellow-400 font-medium break-words">
                 Desbloqueado em {achievement.date}
               </p>
             ) : (

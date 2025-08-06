@@ -38,59 +38,59 @@ export default function Achievements() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background overflow-x-hidden">
       <Header />
       
-      <div className="flex">
+      <div className="flex w-full">
         <Sidebar />
         
-        <main className="flex-1 lg:ml-64 px-3 sm:px-4 lg:px-6 py-4 sm:py-6">
-          <div className="container mx-auto max-w-6xl">
-            <div className="mb-6">
-              <h1 className="text-2xl sm:text-3xl font-bold text-foreground flex items-center gap-2">
-                <Trophy className="h-6 w-6 sm:h-8 sm:w-8 text-yellow-500" />
-                Minhas Conquistas
+        <main className="flex-1 lg:ml-64 w-full min-w-0 px-4 sm:px-6 py-4 sm:py-6">
+          <div className="w-full max-w-none lg:max-w-6xl mx-auto">
+            <div className="mb-4 sm:mb-6">
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold text-foreground flex items-center gap-2 flex-wrap">
+                <Trophy className="h-5 w-5 sm:h-6 sm:w-6 lg:h-8 lg:w-8 text-yellow-500 flex-shrink-0" />
+                <span className="break-words">Minhas Conquistas</span>
               </h1>
-              <p className="text-muted-foreground mt-2 text-sm sm:text-base">
+              <p className="text-muted-foreground mt-2 text-xs sm:text-sm lg:text-base leading-relaxed">
                 Acompanhe seu progresso e celebre suas conquistas na comunidade
               </p>
             </div>
 
             {/* Stats Overview */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
-              <Card>
-                <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-yellow-500">{unlockedCount}</div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Conquistas Desbloqueadas</div>
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3 lg:gap-4 mb-4 sm:mb-6 lg:mb-8">
+              <Card className="min-w-0">
+                <CardContent className="p-2 sm:p-3 lg:p-4 text-center">
+                  <div className="text-base sm:text-lg lg:text-2xl font-bold text-yellow-500 truncate">{unlockedCount}</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Conquistas Desbloqueadas</div>
                 </CardContent>
               </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-blue-500">{inProgressCount}</div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Em Progresso</div>
+              <Card className="min-w-0">
+                <CardContent className="p-2 sm:p-3 lg:p-4 text-center">
+                  <div className="text-base sm:text-lg lg:text-2xl font-bold text-blue-500 truncate">{inProgressCount}</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Em Progresso</div>
                 </CardContent>
               </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-green-500">{completionPercentage}%</div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Completude</div>
+              <Card className="min-w-0">
+                <CardContent className="p-2 sm:p-3 lg:p-4 text-center">
+                  <div className="text-base sm:text-lg lg:text-2xl font-bold text-green-500 truncate">{completionPercentage}%</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Completude</div>
                 </CardContent>
               </Card>
-              <Card>
-                <CardContent className="p-3 sm:p-4 text-center">
-                  <div className="text-lg sm:text-2xl font-bold text-purple-500">{totalPoints}</div>
-                  <div className="text-xs sm:text-sm text-muted-foreground">Pontos Totais</div>
+              <Card className="min-w-0">
+                <CardContent className="p-2 sm:p-3 lg:p-4 text-center">
+                  <div className="text-base sm:text-lg lg:text-2xl font-bold text-purple-500 truncate">{totalPoints}</div>
+                  <div className="text-xs sm:text-sm text-muted-foreground leading-tight">Pontos Totais</div>
                 </CardContent>
               </Card>
             </div>
 
             {/* Unlocked Achievements */}
-            <div className="mb-6 sm:mb-8">
-              <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-3 sm:mb-4 flex items-center gap-2">
-                <Star className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500" />
-                Conquistas Desbloqueadas ({unlockedCount})
+            <div className="mb-4 sm:mb-6 lg:mb-8">
+              <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground mb-3 lg:mb-4 flex items-center gap-2 flex-wrap">
+                <Star className="h-4 w-4 sm:h-5 sm:w-5 text-yellow-500 flex-shrink-0" />
+                <span className="break-words">Conquistas Desbloqueadas ({unlockedCount})</span>
               </h2>
-              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 lg:gap-4">
                 {unlockedAchievements.map((achievement) => (
                   <AchievementCard 
                     key={achievement.id} 
@@ -100,19 +100,19 @@ export default function Achievements() {
                 ))}
               </div>
               {unlockedAchievements.length === 0 && (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">Nenhuma conquista desbloqueada ainda. Continue participando!</p>
+                <div className="text-center py-6 sm:py-8">
+                  <p className="text-muted-foreground text-sm sm:text-base">Nenhuma conquista desbloqueada ainda. Continue participando!</p>
                 </div>
               )}
             </div>
 
             {/* In Progress Achievements */}
-            <div>
-              <h2 className="text-lg sm:text-xl font-semibold text-foreground mb-3 sm:mb-4 flex items-center gap-2">
-                <Target className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500" />
-                Em Progresso ({inProgressCount})
+            <div className="mb-4">
+              <h2 className="text-base sm:text-lg lg:text-xl font-semibold text-foreground mb-3 lg:mb-4 flex items-center gap-2 flex-wrap">
+                <Target className="h-4 w-4 sm:h-5 sm:w-5 text-blue-500 flex-shrink-0" />
+                <span className="break-words">Em Progresso ({inProgressCount})</span>
               </h2>
-              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 lg:gap-4">
                 {inProgressAchievements.map((achievement) => (
                   <AchievementCard 
                     key={achievement.id} 
@@ -122,8 +122,8 @@ export default function Achievements() {
                 ))}
               </div>
               {inProgressAchievements.length === 0 && (
-                <div className="text-center py-8">
-                  <p className="text-muted-foreground">Todas as conquistas foram desbloqueadas! 🎉</p>
+                <div className="text-center py-6 sm:py-8">
+                  <p className="text-muted-foreground text-sm sm:text-base">Todas as conquistas foram desbloqueadas! 🎉</p>
                 </div>
               )}
             </div>
