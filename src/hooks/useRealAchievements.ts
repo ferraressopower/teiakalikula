@@ -167,20 +167,33 @@ export function useRealAchievements() {
 
     const fetchUserData = async () => {
       try {
+        console.log('Fetching user achievements data for user:', user.id);
+        
         // Buscar estatísticas do usuário
-        const { data: stats } = await supabase
+        const { data: stats, error: statsError } = await supabase
           .from('user_stats')
           .select('*')
           .eq('user_id', user.id)
           .single();
 
+        if (statsError && statsError.code !== 'PGRST116') {
+          console.error('Error fetching user stats:', statsError);
+        }
+
         // Buscar conquistas desbloqueadas do usuário
-        const { data: unlockedAchievements } = await supabase
+        const { data: unlockedAchievements, error: achievementsError } = await supabase
           .from('user_achievements')
           .select('*')
           .eq('user_id', user.id);
 
-        setUserStats(stats || {
+        if (achievementsError) {
+          console.error('Error fetching user achievements:', achievementsError);
+        }
+
+        console.log('User stats:', stats);
+        console.log('Unlocked achievements:', unlockedAchievements);
+
+        const defaultStats = {
           posts_created: 0,
           posts_commented: 0,
           likes_received: 0,
@@ -191,8 +204,9 @@ export function useRealAchievements() {
           hard_quizzes_completed: 0,
           content_shared: 0,
           member_since: new Date().toISOString()
-        });
+        };
 
+        setUserStats(stats || defaultStats);
         setUserAchievements(unlockedAchievements || []);
 
         // Processar conquistas com base nas estatísticas
@@ -250,14 +264,18 @@ export function useRealAchievements() {
               break;
           }
 
+          // Considerar desbloqueada se está na tabela user_achievements OU se atingiu o critério
+          const isUnlocked = !!unlockedData || unlocked;
+
           return {
             ...achievement,
-            unlocked: unlocked || !!unlockedData,
-            progress,
+            unlocked: isUnlocked,
+            progress: Math.min(progress, achievement.target || progress),
             date: unlockedData?.unlocked_at ? new Date(unlockedData.unlocked_at).toLocaleDateString('pt-BR') : undefined
           };
         });
 
+        console.log('Processed achievements:', processedAchievements);
         setAchievements(processedAchievements);
       } catch (error) {
         console.error('Error fetching user achievements data:', error);
@@ -269,7 +287,13 @@ export function useRealAchievements() {
     fetchUserData();
   }, [user?.id]);
 
-  const totalPoints = userAchievements.reduce((sum, ua) => sum + ua.points_earned, 0);
+  // Calcular total de pontos baseado nas conquistas desbloqueadas
+  const totalPoints = achievements
+    .filter(achievement => achievement.unlocked)
+    .reduce((sum, achievement) => sum + achievement.points, 0);
+
+  console.log('Total points calculated:', totalPoints);
+
   const unlockedCount = achievements.filter(a => a.unlocked).length;
   const inProgressCount = achievements.filter(a => !a.unlocked).length;
   const completionPercentage = achievements.length > 0 ? Math.round((unlockedCount / achievements.length) * 100) : 0;
@@ -286,7 +310,8 @@ export function useRealAchievements() {
       if (user?.id) {
         setLoading(true);
         try {
-          // Fetch fresh data
+          console.log('Refreshing achievements data...');
+          
           const [statsResponse, achievementsResponse] = await Promise.all([
             supabase
               .from('user_stats')
@@ -306,6 +331,74 @@ export function useRealAchievements() {
           if (achievementsResponse.data) {
             setUserAchievements(achievementsResponse.data);
           }
+
+          // Re-processar conquistas após atualizar dados
+          const processedAchievements = achievementsData.map(achievement => {
+            const unlockedData = achievementsResponse.data?.find(ua => ua.achievement_id === achievement.id);
+            
+            let progress = 0;
+            let unlocked = false;
+
+            // ... keep existing code (achievement progress calculation logic)
+            switch (achievement.id) {
+              case 1:
+                progress = statsResponse.data?.posts_created || 0;
+                unlocked = progress >= 1;
+                break;
+              case 2:
+                progress = statsResponse.data?.posts_commented || 0;
+                unlocked = progress >= 10;
+                break;
+              case 3:
+                progress = statsResponse.data?.likes_received || 0;
+                unlocked = progress >= 50;
+                break;
+              case 4:
+                progress = statsResponse.data?.groups_created || 0;
+                unlocked = progress >= 1;
+                break;
+              case 12:
+                progress = statsResponse.data?.visual_posts_created || 0;
+                unlocked = progress >= 5;
+                break;
+              case 14:
+                progress = statsResponse.data?.groups_joined || 0;
+                unlocked = progress >= 10;
+                break;
+              case 8:
+                progress = statsResponse.data?.quizzes_completed || 0;
+                unlocked = progress >= 1;
+                break;
+              case 9:
+                progress = statsResponse.data?.quizzes_completed || 0;
+                unlocked = progress >= 10;
+                break;
+              case 10:
+                progress = statsResponse.data?.hard_quizzes_completed || 0;
+                unlocked = progress >= 3;
+                break;
+              case 11:
+                progress = statsResponse.data?.posts_commented || 0;
+                unlocked = progress >= 25;
+                break;
+              case 13:
+                progress = statsResponse.data?.content_shared || 0;
+                unlocked = progress >= 10;
+                break;
+            }
+
+            const isUnlocked = !!unlockedData || unlocked;
+
+            return {
+              ...achievement,
+              unlocked: isUnlocked,
+              progress: Math.min(progress, achievement.target || progress),
+              date: unlockedData?.unlocked_at ? new Date(unlockedData.unlocked_at).toLocaleDateString('pt-BR') : undefined
+            };
+          });
+
+          setAchievements(processedAchievements);
+          console.log('Data refreshed successfully');
         } catch (error) {
           console.error('Error refreshing achievements data:', error);
         } finally {
