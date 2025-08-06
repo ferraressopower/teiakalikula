@@ -170,7 +170,7 @@ export default function Achievements() {
                   <Card>
                     <CardContent className="p-3 lg:p-4 text-center">
                       <div className="text-lg lg:text-2xl font-bold text-green-500">{completionPercentage}%</div>
-                      <div className="text-xs lg:text-sm text-muted-foreground">Completude</div>
+                      <div className="text-xs lg:text-sm text-muted-foreground">Completo</div>
                     </CardContent>
                   </Card>
                   <Card>
