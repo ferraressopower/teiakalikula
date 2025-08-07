@@ -38,6 +38,14 @@ export function useRealRanking() {
         return;
       }
 
+      // Get quiz XP bonuses
+      const { data: quizBonuses } = await supabase
+        .from('quiz_xp_bonuses')
+        .select(`
+          user_id,
+          bonus_xp
+        `);
+
       // Group by user and calculate totals
       const userStats = new Map<string, {
         user_id: string;
@@ -45,6 +53,7 @@ export function useRealRanking() {
         achievements_count: number;
       }>();
 
+      // Process achievements
       usersWithAchievements?.forEach((achievement) => {
         const userId = achievement.user_id;
         
@@ -61,6 +70,22 @@ export function useRealRanking() {
         userStat.achievements_count += 1;
       });
 
+      // Add quiz XP bonuses
+      quizBonuses?.forEach((bonus) => {
+        const userId = bonus.user_id;
+        
+        if (!userStats.has(userId)) {
+          userStats.set(userId, {
+            user_id: userId,
+            total_points: 0,
+            achievements_count: 0
+          });
+        }
+
+        const userStat = userStats.get(userId)!;
+        userStat.total_points += bonus.bonus_xp;
+      });
+
       // Get profiles for users with achievements
       const userIds = Array.from(userStats.keys());
       const { data: profiles } = await supabase
@@ -72,17 +97,18 @@ export function useRealRanking() {
       const XP_PER_LEVEL = [
         0, 100, 200, 300, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450
       ];
+      const MAX_LEVEL = 20;
 
       const calculateLevel = (totalXP: number): number => {
         let currentLevel = 1;
-        for (let i = 1; i < XP_PER_LEVEL.length; i++) {
+        for (let i = 1; i < XP_PER_LEVEL.length && i < MAX_LEVEL; i++) {
           if (totalXP >= XP_PER_LEVEL[i]) {
             currentLevel = i + 1;
           } else {
             break;
           }
         }
-        return currentLevel;
+        return Math.min(currentLevel, MAX_LEVEL);
       };
 
       // Convert to array and add levels with profile data

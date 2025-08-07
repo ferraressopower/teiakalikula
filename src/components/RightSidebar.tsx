@@ -17,7 +17,6 @@ import { useRealRanking } from "@/hooks/useRealRanking";
 
 // Helper function to get badge based on level
 const getBadgeForLevel = (level: number): string => {
-  if (level < 3) return "Novato";
   if (level < 6) return "Iniciante";
   if (level < 10) return "Experiente";
   if (level < 15) return "Veterano";
@@ -190,19 +189,19 @@ export function RightSidebar() {
   }, [activities]);
 
   const getBadgeForLevel = (level: number) => {
-    if (level >= 20) return "Legend";
+    if (level >= 20) return "Lenda";
     if (level >= 15) return "Expert";
-    if (level >= 10) return "Advanced";
-    if (level >= 5) return "Member";
-    return "Novato";
+    if (level >= 10) return "Veterano";
+    if (level >= 6) return "Experiente";
+    return "Iniciante";
   };
 
   const getBadgeColor = (badge: string) => {
     switch (badge) {
-      case "Legend": return "bg-gaming-neon-gold/20 text-gaming-neon-gold";
+      case "Lenda": return "bg-gaming-neon-gold/20 text-gaming-neon-gold";
       case "Expert": return "bg-gaming-neon-purple/20 text-gaming-neon-purple";
-      case "Advanced": return "bg-gaming-neon-blue/20 text-gaming-neon-blue";
-      case "Member": return "bg-gaming-neon-green/20 text-gaming-neon-green";
+      case "Veterano": return "bg-gaming-neon-blue/20 text-gaming-neon-blue";
+      case "Experiente": return "bg-gaming-neon-green/20 text-gaming-neon-green";
       default: return "bg-muted/20 text-muted-foreground";
     }
   };
@@ -329,15 +328,7 @@ export function RightSidebar() {
                           <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-gaming-neon-green rounded-full border-2 border-background"></div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center space-x-2">
-                            <p className="text-sm font-medium truncate">{user.display_name}</p>
-                            <Badge className="text-xs px-1 py-0 bg-gaming-neon-blue/20 text-gaming-neon-blue">
-                              {user.gamification_level || 1}
-                            </Badge>
-                          </div>
-                          <Badge variant="outline" className={`text-xs mt-1 ${getBadgeColor(badge)}`}>
-                            {badge}
-                          </Badge>
+                          <p className="text-sm font-medium truncate">{user.display_name}</p>
                         </div>
                       </div>
                     );
@@ -404,12 +395,7 @@ export function RightSidebar() {
                         </Avatar>
                         
                         <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <span className="text-sm font-medium truncate">{player.display_name}</span>
-                            <Badge className={`text-xs px-1 py-0 ${getBadgeColor(getBadgeForLevel(player.level))}`}>
-                              {getBadgeForLevel(player.level)}
-                            </Badge>
-                          </div>
+                          <span className="text-sm font-medium truncate">{player.display_name}</span>
                           <div className="flex items-center justify-between">
                             <span className="text-xs text-muted-foreground">
                               Nv. {player.level}

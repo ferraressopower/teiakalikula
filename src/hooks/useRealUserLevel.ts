@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useRealAchievements } from './useRealAchievements';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 
 export interface UserLevel {
   currentLevel: number;
@@ -10,14 +12,14 @@ export interface UserLevel {
   levelTitle: string;
 }
 
-// XP required for each level (progresão simplificada)
+// XP required for each level (limited to level 20)
 const XP_PER_LEVEL = [
   0, 100, 200, 300, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450
 ];
+const MAX_LEVEL = 20;
 
 // Level titles based on level ranges
 const getLevelTitle = (level: number): string => {
-  if (level < 3) return "Novato";
   if (level < 6) return "Iniciante";
   if (level < 10) return "Experiente";
   if (level < 15) return "Veterano";
@@ -27,26 +29,47 @@ const getLevelTitle = (level: number): string => {
 
 export function useRealUserLevel() {
   const { totalPoints, loading } = useRealAchievements();
+  const { user } = useAuth();
   const [userLevel, setUserLevel] = useState<UserLevel>({
     currentLevel: 1,
     currentXP: 0,
     xpForNextLevel: 100,
     totalXP: 0,
     progressPercentage: 0,
-    levelTitle: "Novato"
+    levelTitle: "Iniciante"
   });
+  const [quizXP, setQuizXP] = useState(0);
+
+  // Fetch quiz XP bonuses
+  useEffect(() => {
+    if (!user?.id) return;
+
+    const fetchQuizXP = async () => {
+      const { data, error } = await supabase
+        .from('quiz_xp_bonuses')
+        .select('bonus_xp')
+        .eq('user_id', user.id);
+
+      if (!error && data) {
+        const totalQuizXP = data.reduce((sum, bonus) => sum + bonus.bonus_xp, 0);
+        setQuizXP(totalQuizXP);
+      }
+    };
+
+    fetchQuizXP();
+  }, [user?.id]);
 
   useEffect(() => {
     if (loading) return;
 
-    // Total XP é igual aos pontos das conquistas
-    const totalXP = totalPoints;
+    // Total XP includes achievements + quiz bonuses
+    const totalXP = totalPoints + quizXP;
     
-    // Calculate current level
+    // Calculate current level (cap at level 20)
     let currentLevel = 1;
     let xpUsed = 0;
     
-    for (let i = 1; i < XP_PER_LEVEL.length; i++) {
+    for (let i = 1; i < XP_PER_LEVEL.length && i < MAX_LEVEL; i++) {
       if (totalXP >= XP_PER_LEVEL[i]) {
         currentLevel = i + 1;
         xpUsed = XP_PER_LEVEL[i];
@@ -55,13 +78,20 @@ export function useRealUserLevel() {
       }
     }
     
+    // Cap level at MAX_LEVEL
+    if (currentLevel > MAX_LEVEL) {
+      currentLevel = MAX_LEVEL;
+    }
+    
     // Calculate XP progress within current level
     const xpInCurrentLevel = totalXP - xpUsed;
-    const xpForNextLevel = currentLevel < XP_PER_LEVEL.length 
+    const xpForNextLevel = currentLevel < MAX_LEVEL && currentLevel < XP_PER_LEVEL.length 
       ? XP_PER_LEVEL[currentLevel] - xpUsed 
       : 0;
     
-    const progressPercentage = xpForNextLevel > 0 
+    const progressPercentage = currentLevel >= MAX_LEVEL 
+      ? 100
+      : xpForNextLevel > 0 
       ? Math.round((xpInCurrentLevel / (xpInCurrentLevel + xpForNextLevel)) * 100)
       : 100;
 
@@ -73,7 +103,7 @@ export function useRealUserLevel() {
       progressPercentage,
       levelTitle: getLevelTitle(currentLevel)
     });
-  }, [totalPoints, loading]);
+  }, [totalPoints, quizXP, loading]);
 
   return { ...userLevel, loading };
 }

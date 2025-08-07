@@ -309,6 +309,36 @@ export type Database = {
           },
         ]
       }
+      quiz_xp_bonuses: {
+        Row: {
+          awarded_at: string
+          bonus_xp: number
+          difficulty: string
+          id: string
+          quiz_id: string
+          score: number
+          user_id: string
+        }
+        Insert: {
+          awarded_at?: string
+          bonus_xp: number
+          difficulty: string
+          id?: string
+          quiz_id: string
+          score: number
+          user_id: string
+        }
+        Update: {
+          awarded_at?: string
+          bonus_xp?: number
+          difficulty?: string
+          id?: string
+          quiz_id?: string
+          score?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       quizzes: {
         Row: {
           created_at: string
@@ -446,6 +476,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      award_quiz_xp_bonus: {
+        Args: {
+          p_user_id: string
+          p_quiz_id: string
+          p_score: number
+          p_difficulty: string
+        }
+        Returns: number
+      }
       create_activity: {
         Args: {
           p_user_id: string
