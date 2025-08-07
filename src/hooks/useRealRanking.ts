@@ -25,74 +25,8 @@ export function useRealRanking() {
 
   const fetchRanking = async () => {
     try {
-      // Get user achievements and calculate points and levels
-      const { data: usersWithAchievements, error } = await supabase
-        .from('user_achievements')
-        .select(`
-          user_id,
-          points_earned
-        `);
-
-      if (error) {
-        console.error('Error fetching achievements:', error);
-        return;
-      }
-
-      // Get quiz XP bonuses
-      const { data: quizBonuses } = await supabase
-        .from('quiz_xp_bonuses')
-        .select(`
-          user_id,
-          bonus_xp
-        `);
-
-      // Group by user and calculate totals
-      const userStats = new Map<string, {
-        user_id: string;
-        total_points: number;
-        achievements_count: number;
-      }>();
-
-      // Process achievements
-      usersWithAchievements?.forEach((achievement) => {
-        const userId = achievement.user_id;
-        
-        if (!userStats.has(userId)) {
-          userStats.set(userId, {
-            user_id: userId,
-            total_points: 0,
-            achievements_count: 0
-          });
-        }
-
-        const userStat = userStats.get(userId)!;
-        userStat.total_points += achievement.points_earned;
-        userStat.achievements_count += 1;
-      });
-
-      // Add quiz XP bonuses
-      quizBonuses?.forEach((bonus) => {
-        const userId = bonus.user_id;
-        
-        if (!userStats.has(userId)) {
-          userStats.set(userId, {
-            user_id: userId,
-            total_points: 0,
-            achievements_count: 0
-          });
-        }
-
-        const userStat = userStats.get(userId)!;
-        userStat.total_points += bonus.bonus_xp;
-      });
-
-      // Get profiles for users with achievements
-      const userIds = Array.from(userStats.keys());
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, display_name, avatar_url')
-        .in('user_id', userIds);
-
+      console.log('Fetching ranking data...');
+      
       // Calculate levels based on points (using same logic as useRealUserLevel)
       const XP_PER_LEVEL = [
         0, 100, 200, 300, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450
@@ -111,16 +45,66 @@ export function useRealRanking() {
         return Math.min(currentLevel, MAX_LEVEL);
       };
 
-      // Convert to array and add levels with profile data
-      const usersArray = Array.from(userStats.values()).map(user => {
-        const profile = profiles?.find(p => p.user_id === user.user_id);
+      // Get all profiles
+      const { data: profiles, error: profilesError } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url');
+
+      if (profilesError) {
+        console.error('Error fetching profiles:', profilesError);
+        return;
+      }
+
+      console.log('Profiles data:', profiles);
+
+      // Get user achievements
+      const { data: achievements, error: achievementsError } = await supabase
+        .from('user_achievements')
+        .select('user_id, points_earned');
+
+      if (achievementsError) {
+        console.error('Error fetching achievements:', achievementsError);
+        return;
+      }
+
+      console.log('Achievements data:', achievements);
+
+      // Get quiz XP bonuses
+      const { data: quizBonuses, error: quizError } = await supabase
+        .from('quiz_xp_bonuses')
+        .select('user_id, bonus_xp');
+
+      if (quizError) {
+        console.error('Error fetching quiz bonuses:', quizError);
+        return;
+      }
+
+      console.log('Quiz bonuses data:', quizBonuses);
+
+      // Process the data to calculate points and levels
+      const usersArray = (profiles || []).map(profile => {
+        // Calculate achievement points for this user
+        const userAchievements = (achievements || []).filter(ach => ach.user_id === profile.user_id);
+        const achievementPoints = userAchievements.reduce((sum, ach) => sum + (ach.points_earned || 0), 0);
+        
+        // Calculate quiz bonus XP for this user
+        const userQuizBonuses = (quizBonuses || []).filter(bonus => bonus.user_id === profile.user_id);
+        const quizBonusXP = userQuizBonuses.reduce((sum, bonus) => sum + (bonus.bonus_xp || 0), 0);
+        
+        const totalPoints = achievementPoints + quizBonusXP;
+        const achievementsCount = userAchievements.length;
+        
         return {
-          ...user,
-          display_name: profile?.display_name || 'Usuário',
-          avatar_url: profile?.avatar_url,
-          level: calculateLevel(user.total_points)
+          user_id: profile.user_id,
+          display_name: profile.display_name || 'Usuário',
+          avatar_url: profile.avatar_url,
+          total_points: totalPoints,
+          achievements_count: achievementsCount,
+          level: calculateLevel(totalPoints)
         };
       });
+
+      console.log('Processed users array:', usersArray);
 
       // Sort by total points (descending), then by level (descending), then by achievements count (descending)
       usersArray.sort((a, b) => {
@@ -140,6 +124,8 @@ export function useRealRanking() {
         position: index + 1
       }));
 
+      console.log('Final ranking with positions:', rankingWithPositions);
+
       // Find current user position if user is logged in
       if (user?.id) {
         const currentUserPosition = rankingWithPositions.findIndex(u => u.user_id === user.id);
@@ -148,6 +134,7 @@ export function useRealRanking() {
             position: currentUserPosition + 1,
             total_users: rankingWithPositions.length
           });
+          console.log('Current user position:', currentUserPosition + 1);
         }
       }
 
