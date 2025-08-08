@@ -41,7 +41,7 @@ export function RightSidebar() {
           <div className="flex-1">
             <h3 className="font-semibold text-foreground">{displayName}</h3>
             <Badge variant="outline" className="text-xs">
-              {levelTitle} - Nível {currentLevel}
+              Nível {currentLevel}
             </Badge>
           </div>
         </div>
@@ -95,7 +95,7 @@ export function RightSidebar() {
         
         <div className="space-y-3 max-h-48 overflow-y-auto">
           {onlineUsers.slice(0, 8).map((onlineUser) => (
-            <div key={onlineUser.id} className="flex items-center gap-3">
+            <div key={onlineUser.user_id} className="flex items-center gap-3">
               <div className="relative">
                 <Avatar className="h-8 w-8">
                   {onlineUser.avatar_url ? (
