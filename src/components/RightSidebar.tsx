@@ -1,438 +1,140 @@
-import { Users, UserPlus, Flame, TrendingUp, User, Activity as ActivityIcon, Heart, Share2, Bookmark, Trophy, Zap, MessageCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { ScrollArea } from "@/components/ui/scroll-area";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/components/ui/hover-card";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { useIsMobile } from "@/hooks/use-mobile";
-import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
-import { InviteFriendsModal } from "@/components/modals/InviteFriendsModal";
-import { useActivities } from "@/hooks/useActivities";
+
+import { useAuth } from "@/contexts/AuthContext";
+import { useRealUserLevel } from "@/hooks/useRealUserLevel";
+import { useUserProfile } from "@/hooks/useUserProfile";
 import { useOnlineUsers } from "@/hooks/useOnlineUsers";
-import { useRealRanking } from "@/hooks/useRealRanking";
-
-
-// Helper function to get badge based on level
-const getBadgeForLevel = (level: number): string => {
-  if (level < 6) return "Iniciante";
-  if (level < 10) return "Experiente";
-  if (level < 15) return "Veterano";
-  if (level < 20) return "Expert";
-  return "Lenda";
-};
-
-// Type definition for activities
-type Activity = {
-  id: number;
-  type: string;
-  user: { name: string; avatar: string };
-  action: string;
-  target: string;
-  time: string;
-  icon: any;
-  color: string;
-  animationKey?: string;
-};
-
-// Recent activities for the sidebar - Limited to 6 for auto-rotation
-const recentActivities: Activity[] = [
-  {
-    id: 1,
-    type: "post",
-    user: { name: "João", avatar: "JP" },
-    action: "publicou um post no Espaço",
-    target: "Bem-estar Mental",
-    time: "agora",
-    icon: User,
-    color: "text-gaming-neon-blue"
-  },
-  {
-    id: 2,
-    type: "quiz",
-    user: { name: "Carla", avatar: "CA" },
-    action: "concluiu o quiz",
-    target: "Introdução ao Mindfulness",
-    time: "1min",
-    icon: Trophy,
-    color: "text-gaming-neon-gold"
-  },
-  {
-    id: 3,
-    type: "comment",
-    user: { name: "Pedro", avatar: "PE" },
-    action: "comentou na publicação de",
-    target: "Marina",
-    time: "3min",
-    icon: Heart,
-    color: "text-red-400"
-  },
-  {
-    id: 4,
-    type: "join",
-    user: { name: "Ana", avatar: "AN" },
-    action: "entrou no Espaço",
-    target: "Web3 Brasil",
-    time: "5min",
-    icon: UserPlus,
-    color: "text-gaming-neon-green"
-  },
-  {
-    id: 5,
-    type: "share",
-    user: { name: "Lucas", avatar: "LU" },
-    action: "compartilhou conteúdo em",
-    target: "AI Revolution",
-    time: "8min",
-    icon: Share2,
-    color: "text-gaming-neon-purple"
-  },
-  {
-    id: 6,
-    type: "achievement",
-    user: { name: "Sofia", avatar: "SO" },
-    action: "desbloqueou conquista",
-    target: "Mentor da Comunidade",
-    time: "12min",
-    icon: Trophy,
-    color: "text-gaming-neon-gold"
-  }
-];
-
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Button } from "@/components/ui/button";
+import { 
+  Users, 
+  Trophy,
+  Target,
+  Zap
+} from "lucide-react";
 
 export function RightSidebar() {
-  const isMobile = useIsMobile();
-  const navigate = useNavigate();
-  const [showInviteModal, setShowInviteModal] = useState(false);
-  const { activities, formatTimeAgo } = useActivities();
-  const { onlineUsers, totalOnline, getUserAvatar, isAvatarImage } = useOnlineUsers();
-  const { ranking, loading: rankingLoading, hasUsers } = useRealRanking();
-  const [visibleActivities, setVisibleActivities] = useState<any[]>([]);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const { user } = useAuth();
+  const { currentLevel, currentXP, xpForNextLevel, totalXP, progressPercentage, levelTitle, loading: levelLoading } = useRealUserLevel();
+  const { userProfile } = useUserProfile();
+  const { onlineUsers } = useOnlineUsers();
 
-  // Get icon for activity type
-  const getActivityIcon = (type: string) => {
-    switch (type) {
-      case 'post': return MessageCircle;
-      case 'comment': return MessageCircle;
-      case 'like': return Heart;
-      case 'join': return UserPlus;
-      case 'share': return Share2;
-      case 'bookmark': return Bookmark;
-      case 'achievement': return Trophy;
-      default: return ActivityIcon;
-    }
-  };
+  if (!user) return null;
 
-  // Get color for activity type
-  const getActivityColor = (type: string) => {
-    switch (type) {
-      case 'post': return 'text-gaming-neon-blue';
-      case 'comment': return 'text-gaming-neon-blue';
-      case 'like': return 'text-red-400';
-      case 'join': return 'text-gaming-neon-green';
-      case 'share': return 'text-gaming-neon-purple';
-      case 'bookmark': return 'text-gaming-neon-gold';
-      case 'achievement': return 'text-gaming-neon-gold';
-      default: return 'text-muted-foreground';
-    }
-  };
-
-  // Auto-rotation effect for activities using real data
-  useEffect(() => {
-    if (activities.length === 0) return;
-
-    const updateVisibleActivities = () => {
-      const latestActivities = activities.slice(0, 6); // Get latest 6 activities
-      if (latestActivities.length === 0) return;
-
-      const nextIndex = currentIndex % latestActivities.length;
-      const newVisibleActivities = [];
-      
-      for (let i = 0; i < Math.min(3, latestActivities.length); i++) {
-        const activityIndex = (nextIndex + i) % latestActivities.length;
-        const activity = latestActivities[activityIndex];
-        newVisibleActivities.push({
-          id: activity.id,
-          user: { 
-            name: activity.user_name || 'Usuário', 
-            avatar: activity.user_avatar || 'U' 
-          },
-          action: activity.action_text,
-          target: activity.target_text || '',
-          time: formatTimeAgo(activity.created_at),
-          icon: getActivityIcon(activity.activity_type),
-          color: getActivityColor(activity.activity_type),
-          animationKey: `${activity.id}-${Date.now()}-${i}`
-        });
-      }
-      
-      setVisibleActivities(newVisibleActivities);
-    };
-
-    updateVisibleActivities();
-
-    const interval = setInterval(() => {
-      setCurrentIndex(prev => prev + 1);
-    }, 4000); // Rotate every 4 seconds
-
-    return () => clearInterval(interval);
-  }, [activities, currentIndex, formatTimeAgo]);
-
-  // Update visible activities when activities change
-  useEffect(() => {
-    if (activities.length > 0) {
-      setCurrentIndex(0); // Reset rotation when new activities arrive
-    }
-  }, [activities]);
-
-  const getBadgeForLevel = (level: number) => {
-    if (level >= 20) return "Lenda";
-    if (level >= 15) return "Expert";
-    if (level >= 10) return "Veterano";
-    if (level >= 6) return "Experiente";
-    return "Iniciante";
-  };
-
-  const getBadgeColor = (badge: string) => {
-    switch (badge) {
-      case "Lenda": return "bg-gaming-neon-gold/20 text-gaming-neon-gold";
-      case "Expert": return "bg-gaming-neon-purple/20 text-gaming-neon-purple";
-      case "Veterano": return "bg-gaming-neon-blue/20 text-gaming-neon-blue";
-      case "Experiente": return "bg-gaming-neon-green/20 text-gaming-neon-green";
-      default: return "bg-muted/20 text-muted-foreground";
-    }
-  };
+  const displayName = userProfile?.display_name || user.email?.split('@')[0] || "Usuário";
 
   return (
-    <aside className="w-80 h-screen bg-card border-l border-border overflow-hidden">
-      <ScrollArea className="h-full">
-        <div className="p-4 space-y-6">
-          
-          {/* Activities - Live Alert Style */}
-          <div className="relative h-64">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex items-center gap-2">
-                <Zap className="h-4 w-4 text-gaming-neon-gold animate-pulse" />
-                <h3 className="text-sm font-medium text-foreground">Atividades</h3>
-              </div>
-              <div className="h-1.5 w-1.5 bg-gaming-neon-green rounded-full animate-pulse" />
-            </div>
-            
-            <div className="space-y-2 overflow-hidden absolute inset-0 top-10">
-              {visibleActivities.map((activity, index) => {
-                // Calculate opacity based on position (newest = full opacity, oldest = faded)
-                const opacity = 1 - (index * 0.15);
-                const scale = 1 - (index * 0.02);
-                
-                return (
-                  <div
-                    key={activity.animationKey || activity.id}
-                    className="group relative transform transition-all duration-500 ease-out animate-fade-in"
-                    style={{ 
-                      opacity: Math.max(opacity, 0.3),
-                      transform: `translateY(${index * 2}px) scale(${scale})`,
-                      zIndex: 10 - index
-                    }}
-                  >
-                    {/* Live Alert Card */}
-                    <div className="relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-3 shadow-lg hover:bg-white/8 transition-all duration-300">
-                      {/* Subtle glow effect for newest notification */}
-                      {index === 0 && (
-                        <div className="absolute inset-0 bg-gradient-to-r from-gaming-neon-blue/10 to-gaming-neon-purple/10 rounded-lg blur-sm -z-10" />
-                      )}
-                      
-                      <div className="flex items-start gap-2.5">
-                        {/* Activity Icon */}
-                        <div className="flex-shrink-0 mt-0.5">
-                          <div className={`p-1.5 rounded-md bg-gradient-to-br from-white/10 to-white/5 border border-white/20 ${activity.color}`}>
-                            <activity.icon className="h-3 w-3" />
-                          </div>
-                        </div>
-                        
-                        {/* Content */}
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs leading-relaxed">
-                                <span className="font-medium text-white">
-                                  {activity.user.name}
-                                </span>
-                                <span className="text-white/70 ml-1">
-                                  {activity.action}
-                                </span>
-                              </p>
-                              <p className="text-xs font-medium bg-gradient-to-r from-gaming-neon-blue to-gaming-neon-purple bg-clip-text text-transparent mt-0.5 truncate">
-                                {activity.target}
-                              </p>
-                            </div>
-                            <div className="flex-shrink-0 flex items-center gap-1">
-                              <span className="text-xs text-white/50">
-                                {activity.time}
-                              </span>
-                              {index === 0 && (
-                                <div className="h-1 w-1 bg-gaming-neon-green rounded-full animate-pulse" />
-                              )}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      
-                      {/* Subtle border animation for newest */}
-                      {index === 0 && (
-                        <div className="absolute inset-0 rounded-lg border border-gaming-neon-blue/30 animate-pulse" />
-                      )}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-            
-            {/* Bottom fade overlay */}
-            <div className="absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-card to-transparent pointer-events-none" />
+    <div className="w-80 bg-card border-l border-border p-6 space-y-6 overflow-y-auto">
+      {/* User Level Progress */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-3">
+          <Avatar className="h-12 w-12 border-2 border-gaming-accent">
+            {userProfile?.avatar_url ? (
+              <AvatarImage src={userProfile.avatar_url} alt={displayName} />
+            ) : (
+              <AvatarFallback className="bg-gradient-gaming text-white font-semibold">
+                {displayName.charAt(0).toUpperCase()}
+              </AvatarFallback>
+            )}
+          </Avatar>
+          <div className="flex-1">
+            <h3 className="font-semibold text-foreground">{displayName}</h3>
+            <Badge variant="outline" className="text-xs">
+              {levelTitle} - Nível {currentLevel}
+            </Badge>
           </div>
-
-          {/* Online Members */}
-          <Card className="bg-gaming-surface border-border/50">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center">
-                <Users className="h-5 w-5 mr-2 text-gaming-neon-purple" />
-                Online ({totalOnline})
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {onlineUsers.length === 0 ? (
-                  <div className="text-center py-4">
-                    <p className="text-sm text-muted-foreground">Nenhum usuário online</p>
-                  </div>
-                ) : (
-                  onlineUsers.map((user) => {
-                    const badge = getBadgeForLevel(user.gamification_level || 1);
-                    return (
-                      <div 
-                        key={user.user_id}
-                        className="flex items-center space-x-3 p-2 rounded-lg hover:bg-muted/10 transition-colors"
-                      >
-                        <div className="relative">
-                          <Avatar className="h-10 w-10">
-                            {isAvatarImage(user) ? (
-                              <AvatarImage src={getUserAvatar(user)} alt="User avatar" />
-                            ) : null}
-                            <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-medium">
-                              {getUserAvatar(user)}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-gaming-neon-green rounded-full border-2 border-background"></div>
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{user.display_name}</p>
-                        </div>
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            </CardContent>
-          </Card>
-
-
-          {/* Ranking - Top 3 Players */}
-          <Card className="bg-gaming-surface border-border/50">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-lg flex items-center">
-                <Trophy className="h-5 w-5 mr-2 text-gaming-neon-gold" />
-                Ranking
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              {rankingLoading ? (
-                <div className="space-y-3">
-                  {[1, 2, 3].map((i) => (
-                    <div key={i} className="p-3 rounded-lg border border-border/50">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
-                        <div className="w-8 h-8 rounded-full bg-muted animate-pulse" />
-                        <div className="flex-1">
-                          <div className="h-4 bg-muted rounded animate-pulse mb-2" />
-                          <div className="h-3 bg-muted rounded w-20 animate-pulse" />
-                        </div>
-                        <div className="w-12 h-8 bg-muted rounded animate-pulse" />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ) : !hasUsers ? (
-                <div className="text-center py-6 text-muted-foreground">
-                  <Trophy className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">O ranking será exibido assim que os membros começarem a desbloquear conquistas.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {ranking.slice(0, 3).map((player) => (
-                    <div key={player.position} className="p-3 rounded-lg border border-border/50 hover:border-primary/50 transition-colors cursor-pointer">
-                      <div className="flex items-center gap-3">
-                        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold ${
-                          player.position === 1 
-                            ? "bg-gaming-neon-gold text-gaming-dark" 
-                            : player.position === 2 
-                            ? "bg-gray-400 text-gaming-dark"
-                            : "bg-amber-600 text-gaming-dark"
-                        }`}>
-                          {player.position}
-                        </div>
-                        
-                        <Avatar className="h-8 w-8 border border-gaming-accent">
-                          {player.avatar_url ? (
-                            <AvatarImage src={player.avatar_url} alt={player.display_name} />
-                          ) : (
-                            <AvatarFallback className="bg-gradient-gaming text-white text-xs font-semibold">
-                              {player.display_name.charAt(0).toUpperCase()}
-                            </AvatarFallback>
-                          )}
-                        </Avatar>
-                        
-                        <div className="flex-1 min-w-0">
-                          <span className="text-sm font-medium truncate">{player.display_name}</span>
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs text-muted-foreground">
-                              Nv. {player.level}
-                            </span>
-                            <span className="text-xs font-semibold text-gaming-neon-blue">
-                              {player.total_points} pts
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </CardContent>
-          </Card>
-
-          {/* Quick Actions */}
-          <div className="space-y-2">
-            <Button 
-              variant="gaming" 
-              className="w-full"
-              onClick={() => setShowInviteModal(true)}
-            >
-              <UserPlus className="h-4 w-4 mr-2" />
-              Convidar Amigos
-            </Button>
-          </div>
-
         </div>
-      </ScrollArea>
 
-      {/* Invite Friends Modal */}
-      <InviteFriendsModal 
-        isOpen={showInviteModal} 
-        onClose={() => setShowInviteModal(false)} 
-      />
-    </aside>
+        {!levelLoading && (
+          <div className="space-y-3">
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-muted-foreground">
+                {currentLevel >= 20 ? "Nível Máximo" : `${currentXP}/${currentXP + xpForNextLevel} XP`}
+              </span>
+              <span className="text-gaming-neon-blue font-medium">
+                {totalXP} XP Total
+              </span>
+            </div>
+            <Progress 
+              value={currentLevel >= 20 ? 100 : progressPercentage} 
+              className="h-2 bg-gaming-dark"
+            />
+            {currentLevel < 20 && (
+              <p className="text-xs text-muted-foreground">
+                Faltam {xpForNextLevel} XP para o nível {currentLevel + 1}
+              </p>
+            )}
+            {currentLevel >= 20 && (
+              <p className="text-xs text-gaming-neon-gold">
+                🏆 Você alcançou o nível máximo!
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* Quick Actions */}
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="outline" size="sm" className="flex items-center gap-2">
+          <Trophy className="h-4 w-4" />
+          <span className="text-xs">Conquistas</span>
+        </Button>
+        <Button variant="outline" size="sm" className="flex items-center gap-2">
+          <Target className="h-4 w-4" />
+          <span className="text-xs">Quizzes</span>
+        </Button>
+      </div>
+
+      {/* Online Users */}
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Users className="h-5 w-5 text-gaming-neon-green" />
+          <h4 className="font-semibold">Online ({onlineUsers.length})</h4>
+        </div>
+        
+        <div className="space-y-3 max-h-48 overflow-y-auto">
+          {onlineUsers.slice(0, 8).map((onlineUser) => (
+            <div key={onlineUser.id} className="flex items-center gap-3">
+              <div className="relative">
+                <Avatar className="h-8 w-8">
+                  {onlineUser.avatar_url ? (
+                    <AvatarImage src={onlineUser.avatar_url} alt={onlineUser.display_name} />
+                  ) : (
+                    <AvatarFallback className="bg-gradient-gaming text-white text-xs">
+                      {onlineUser.display_name.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  )}
+                </Avatar>
+                <div className="absolute -bottom-1 -right-1 w-3 h-3 bg-gaming-neon-green rounded-full border-2 border-card" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium truncate">
+                  {onlineUser.display_name}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* Gaming Stats */}
+      <div className="space-y-3 p-4 bg-gaming-surface rounded-lg border border-gaming-accent">
+        <div className="flex items-center gap-2">
+          <Zap className="h-4 w-4 text-gaming-neon-blue" />
+          <span className="text-sm font-medium">Status Gamer</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 text-center">
+          <div className="space-y-1">
+            <div className="text-lg font-bold text-gaming-neon-blue">{totalXP}</div>
+            <div className="text-xs text-muted-foreground">XP Total</div>
+          </div>
+          <div className="space-y-1">
+            <div className="text-lg font-bold text-gaming-neon-purple">{currentLevel}</div>
+            <div className="text-xs text-muted-foreground">Nível</div>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

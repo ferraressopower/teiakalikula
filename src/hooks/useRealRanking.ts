@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -25,9 +26,9 @@ export function useRealRanking() {
 
   const fetchRanking = async () => {
     try {
-      console.log('Fetching ranking data...');
+      console.log('Fetching comprehensive ranking data...');
       
-      // Calculate levels based on points (using same logic as useRealUserLevel)
+      // XP levels configuration (capped at level 20)
       const XP_PER_LEVEL = [
         0, 100, 200, 300, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450
       ];
@@ -45,7 +46,7 @@ export function useRealRanking() {
         return Math.min(currentLevel, MAX_LEVEL);
       };
 
-      // Get all profiles
+      // Fetch all user profiles
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('user_id, display_name, avatar_url');
@@ -55,22 +56,22 @@ export function useRealRanking() {
         return;
       }
 
-      console.log('Profiles data:', profiles);
+      console.log('Profiles fetched:', profiles?.length);
 
-      // Get user achievements
-      const { data: achievements, error: achievementsError } = await supabase
+      // Fetch ALL achievements for ALL users at once
+      const { data: allAchievements, error: achievementsError } = await supabase
         .from('user_achievements')
-        .select('user_id, points_earned');
+        .select('user_id, achievement_id, points_earned');
 
       if (achievementsError) {
         console.error('Error fetching achievements:', achievementsError);
         return;
       }
 
-      console.log('Achievements data:', achievements);
+      console.log('All achievements fetched:', allAchievements?.length);
 
-      // Get quiz XP bonuses
-      const { data: quizBonuses, error: quizError } = await supabase
+      // Fetch ALL quiz XP bonuses for ALL users at once
+      const { data: allQuizBonuses, error: quizError } = await supabase
         .from('quiz_xp_bonuses')
         .select('user_id, bonus_xp');
 
@@ -79,20 +80,24 @@ export function useRealRanking() {
         return;
       }
 
-      console.log('Quiz bonuses data:', quizBonuses);
+      console.log('All quiz bonuses fetched:', allQuizBonuses?.length);
 
-      // Process the data to calculate points and levels
-      const usersArray = (profiles || []).map(profile => {
-        // Calculate achievement points for this user
-        const userAchievements = (achievements || []).filter(ach => ach.user_id === profile.user_id);
+      // Process each user's data
+      const usersWithPoints = (profiles || []).map(profile => {
+        // Calculate achievement points for this specific user
+        const userAchievements = (allAchievements || []).filter(ach => ach.user_id === profile.user_id);
         const achievementPoints = userAchievements.reduce((sum, ach) => sum + (ach.points_earned || 0), 0);
         
-        // Calculate quiz bonus XP for this user
-        const userQuizBonuses = (quizBonuses || []).filter(bonus => bonus.user_id === profile.user_id);
+        // Calculate quiz bonus XP for this specific user
+        const userQuizBonuses = (allQuizBonuses || []).filter(bonus => bonus.user_id === profile.user_id);
         const quizBonusXP = userQuizBonuses.reduce((sum, bonus) => sum + (bonus.bonus_xp || 0), 0);
         
+        // TOTAL POINTS = Achievement Points + Quiz Bonus XP
         const totalPoints = achievementPoints + quizBonusXP;
         const achievementsCount = userAchievements.length;
+        const level = calculateLevel(totalPoints);
+        
+        console.log(`User ${profile.display_name}: ${achievementPoints} achievement pts + ${quizBonusXP} quiz XP = ${totalPoints} total`);
         
         return {
           user_id: profile.user_id,
@@ -100,14 +105,12 @@ export function useRealRanking() {
           avatar_url: profile.avatar_url,
           total_points: totalPoints,
           achievements_count: achievementsCount,
-          level: calculateLevel(totalPoints)
+          level: level
         };
       });
 
-      console.log('Processed users array:', usersArray);
-
-      // Sort by total points (descending), then by level (descending), then by achievements count (descending)
-      usersArray.sort((a, b) => {
+      // Sort by total points (descending), then by level, then by achievements count
+      usersWithPoints.sort((a, b) => {
         if (b.total_points !== a.total_points) {
           return b.total_points - a.total_points;
         }
@@ -117,28 +120,26 @@ export function useRealRanking() {
         return b.achievements_count - a.achievements_count;
       });
 
-
-      // Add positions
-      const rankingWithPositions = usersArray.map((user, index) => ({
+      // Add positions to create final ranking
+      const finalRanking = usersWithPoints.map((user, index) => ({
         ...user,
         position: index + 1
       }));
 
-      console.log('Final ranking with positions:', rankingWithPositions);
+      console.log('Final ranking computed:', finalRanking.map(u => `${u.display_name}: ${u.total_points} pts`));
 
-      // Find current user position if user is logged in
+      // Find current user position
       if (user?.id) {
-        const currentUserPosition = rankingWithPositions.findIndex(u => u.user_id === user.id);
-        if (currentUserPosition !== -1) {
+        const currentUserIndex = finalRanking.findIndex(u => u.user_id === user.id);
+        if (currentUserIndex !== -1) {
           setUserPosition({
-            position: currentUserPosition + 1,
-            total_users: rankingWithPositions.length
+            position: currentUserIndex + 1,
+            total_users: finalRanking.length
           });
-          console.log('Current user position:', currentUserPosition + 1);
         }
       }
 
-      setRanking(rankingWithPositions);
+      setRanking(finalRanking);
     } catch (error) {
       console.error('Error in fetchRanking:', error);
     } finally {
@@ -148,7 +149,7 @@ export function useRealRanking() {
 
   useEffect(() => {
     fetchRanking();
-  }, []); // Removed dependency on user.id to load ranking always
+  }, []);
 
   const refreshRanking = () => {
     setLoading(true);
