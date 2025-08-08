@@ -20,7 +20,6 @@ const MAX_LEVEL = 20;
 
 // Level titles based on level ranges
 const getLevelTitle = (level: number): string => {
-  if (level < 6) return "Iniciante";
   if (level < 10) return "Experiente";
   if (level < 15) return "Veterano";
   if (level < 20) return "Expert";
@@ -36,7 +35,7 @@ export function useRealUserLevel() {
     xpForNextLevel: 100,
     totalXP: 0,
     progressPercentage: 0,
-    levelTitle: "Iniciante"
+    levelTitle: "Experiente"
   });
   const [quizXP, setQuizXP] = useState(0);
 

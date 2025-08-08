@@ -17,7 +17,6 @@ import { useRealRanking } from "@/hooks/useRealRanking";
 
 // Helper function to get badge based on level
 const getBadgeForLevel = (level: number): string => {
-  if (level < 6) return "Iniciante";
   if (level < 10) return "Experiente";
   if (level < 15) return "Veterano";
   if (level < 20) return "Expert";
@@ -192,8 +191,7 @@ export function RightSidebar() {
     if (level >= 20) return "Lenda";
     if (level >= 15) return "Expert";
     if (level >= 10) return "Veterano";
-    if (level >= 6) return "Experiente";
-    return "Iniciante";
+    return "Experiente";
   };
 
   const getBadgeColor = (badge: string) => {

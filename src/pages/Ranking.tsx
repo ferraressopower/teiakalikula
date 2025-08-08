@@ -39,7 +39,6 @@ export default function Ranking() {
   
   // Helper functions
   const getBadgeForLevel = (level: number): string => {
-    if (level < 6) return "Iniciante";
     if (level < 10) return "Experiente";
     if (level < 15) return "Veterano";
     if (level < 20) return "Expert";

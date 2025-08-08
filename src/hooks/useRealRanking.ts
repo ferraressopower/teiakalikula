@@ -25,7 +25,7 @@ export function useRealRanking() {
 
   const fetchRanking = async () => {
     try {
-      console.log('Fetching ranking data...');
+      console.log('=== INÍCIO FETCH RANKING ===');
       
       // Calculate levels based on points (using same logic as useRealUserLevel)
       const XP_PER_LEVEL = [
@@ -42,44 +42,49 @@ export function useRealRanking() {
             break;
           }
         }
-        return Math.min(currentLevel, MAX_LEVEL);
+        const finalLevel = Math.min(currentLevel, MAX_LEVEL);
+        console.log(`Calculando nível: ${totalXP} XP = Nível ${finalLevel}`);
+        return finalLevel;
       };
 
       // Get all profiles
+      console.log('Buscando perfis...');
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
         .select('user_id, display_name, avatar_url');
 
       if (profilesError) {
-        console.error('Error fetching profiles:', profilesError);
+        console.error('❌ Erro ao buscar perfis:', profilesError);
         return;
       }
 
-      console.log('Profiles data:', profiles);
+      console.log(`✅ ${profiles?.length || 0} perfis encontrados`, profiles);
 
       // Get user achievements
+      console.log('Buscando conquistas...');
       const { data: achievements, error: achievementsError } = await supabase
         .from('user_achievements')
         .select('user_id, points_earned');
 
       if (achievementsError) {
-        console.error('Error fetching achievements:', achievementsError);
+        console.error('❌ Erro ao buscar conquistas:', achievementsError);
         return;
       }
 
-      console.log('Achievements data:', achievements);
+      console.log(`✅ ${achievements?.length || 0} conquistas encontradas`, achievements);
 
       // Get quiz XP bonuses
+      console.log('Buscando bônuses de quiz...');
       const { data: quizBonuses, error: quizError } = await supabase
         .from('quiz_xp_bonuses')
         .select('user_id, bonus_xp');
 
       if (quizError) {
-        console.error('Error fetching quiz bonuses:', quizError);
+        console.error('❌ Erro ao buscar bônus de quiz:', quizError);
         return;
       }
 
-      console.log('Quiz bonuses data:', quizBonuses);
+      console.log(`✅ ${quizBonuses?.length || 0} bônus de quiz encontrados`, quizBonuses);
 
       // Process the data to calculate points and levels
       const usersArray = (profiles || []).map(profile => {
@@ -94,6 +99,13 @@ export function useRealRanking() {
         const totalPoints = achievementPoints + quizBonusXP;
         const achievementsCount = userAchievements.length;
         
+        console.log(`📊 Usuário ${profile.display_name}:`, {
+          achievementPoints,
+          quizBonusXP,
+          totalPoints,
+          achievementsCount
+        });
+        
         return {
           user_id: profile.user_id,
           display_name: profile.display_name || 'Usuário',
@@ -104,7 +116,7 @@ export function useRealRanking() {
         };
       });
 
-      console.log('Processed users array:', usersArray);
+      console.log('📈 Ranking processado:', usersArray);
 
       // Sort by total points (descending), then by level (descending), then by achievements count (descending)
       usersArray.sort((a, b) => {
@@ -124,7 +136,7 @@ export function useRealRanking() {
         position: index + 1
       }));
 
-      console.log('Final ranking with positions:', rankingWithPositions);
+      console.log('🏆 Ranking final com posições:', rankingWithPositions);
 
       // Find current user position if user is logged in
       if (user?.id) {
@@ -134,13 +146,14 @@ export function useRealRanking() {
             position: currentUserPosition + 1,
             total_users: rankingWithPositions.length
           });
-          console.log('Current user position:', currentUserPosition + 1);
+          console.log(`👤 Posição do usuário atual: ${currentUserPosition + 1}/${rankingWithPositions.length}`);
         }
       }
 
       setRanking(rankingWithPositions);
+      console.log('=== FIM FETCH RANKING ===');
     } catch (error) {
-      console.error('Error in fetchRanking:', error);
+      console.error('💥 Erro geral no fetchRanking:', error);
     } finally {
       setLoading(false);
     }

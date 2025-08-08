@@ -17,8 +17,7 @@ export function OnlineUsersModal({ open, onOpenChange }: OnlineUsersModalProps) 
     if (level >= 20) return "Legend";
     if (level >= 15) return "Expert";
     if (level >= 10) return "Advanced";
-    if (level >= 5) return "Member";
-    return "Novato";
+    return "Member";
   };
 
   const getBadgeColor = (badge: string) => {
@@ -69,9 +68,6 @@ export function OnlineUsersModal({ open, onOpenChange }: OnlineUsersModalProps) 
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-2">
                         <p className="text-sm font-medium truncate">{user.display_name}</p>
-                        <Badge className="text-xs px-1 py-0 bg-gaming-neon-blue/20 text-gaming-neon-blue">
-                          {user.gamification_level || 1}
-                        </Badge>
                       </div>
                       <Badge variant="outline" className={`text-xs mt-1 ${getBadgeColor(badge)}`}>
                         {badge}
