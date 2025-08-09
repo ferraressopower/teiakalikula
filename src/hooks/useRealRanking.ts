@@ -43,7 +43,6 @@ export function useRealRanking() {
           }
         }
         const finalLevel = Math.min(currentLevel, MAX_LEVEL);
-        console.log(`Calculando nível: ${totalXP} XP = Nível ${finalLevel}`);
         return finalLevel;
       };
 
@@ -60,71 +59,33 @@ export function useRealRanking() {
 
       console.log(`✅ ${profiles?.length || 0} perfis encontrados`);
 
-      // Get user achievements separately to avoid cartesian product  
-      console.log('🏆 Buscando conquistas dos usuários...');
-      const { data: achievements, error: achievementsError } = await supabase
-        .from('user_achievements')
-        .select('user_id, points_earned');
-
-      if (achievementsError) {
-        console.error('❌ Erro ao buscar conquistas:', achievementsError);
-        return;
-      }
-
-      console.log(`✅ ${achievements?.length || 0} conquistas encontradas`);
-
-      // Get quiz XP bonuses separately to avoid cartesian product
-      console.log('🧠 Buscando bônus de quiz...');
-      const { data: quizBonuses, error: quizError } = await supabase
-        .from('quiz_xp_bonuses')
-        .select('user_id, bonus_xp');
-
-      if (quizError) {
-        console.error('❌ Erro ao buscar bônus de quiz:', quizError);
-        return;
-      }
-
-      console.log(`✅ ${quizBonuses?.length || 0} bônus de quiz encontrados`);
-
-      // Create maps for faster lookup
-      const achievementPointsMap = new Map<string, { total: number; count: number }>();
-      const quizBonusMap = new Map<string, number>();
-
-      // Process achievements
-      (achievements || []).forEach(ach => {
-        const userId = ach.user_id;
-        const current = achievementPointsMap.get(userId) || { total: 0, count: 0 };
-        achievementPointsMap.set(userId, {
-          total: current.total + (ach.points_earned || 0),
-          count: current.count + 1
-        });
-      });
-
-      // Process quiz bonuses
-      (quizBonuses || []).forEach(bonus => {
-        const userId = bonus.user_id;
-        const current = quizBonusMap.get(userId) || 0;
-        quizBonusMap.set(userId, current + (bonus.bonus_xp || 0));
-      });
-
-      console.log('📊 Mapas de pontuação criados:', {
-        achievementUsers: achievementPointsMap.size,
-        quizUsers: quizBonusMap.size
-      });
-
-      // Process the data to calculate points and levels
-      const usersArray = (profiles || []).map(profile => {
+      // Use the exact same logic as useRealAchievements for each user
+      const usersArray = await Promise.all((profiles || []).map(async (profile) => {
         const userId = profile.user_id;
-        const achievementData = achievementPointsMap.get(userId) || { total: 0, count: 0 };
-        const quizBonus = quizBonusMap.get(userId) || 0;
         
-        const totalPoints = achievementData.total + quizBonus;
-        const achievementsCount = achievementData.count;
+        // Get user achievements (same as useRealAchievements does)
+        const { data: userAchievements } = await supabase
+          .from('user_achievements')
+          .select('points_earned')
+          .eq('user_id', userId);
+
+        // Get quiz bonuses
+        const { data: quizBonuses } = await supabase
+          .from('quiz_xp_bonuses')
+          .select('bonus_xp')
+          .eq('user_id', userId);
+
+        // Calculate total points exactly like useRealAchievements
+        const achievementPoints = (userAchievements || [])
+          .reduce((sum, achievement) => sum + (achievement.points_earned || 0), 0);
         
-        console.log(`👤 ${profile.display_name} (${userId.substring(0, 8)}...):`);
-        console.log(`   🏆 Conquistas: ${achievementData.total} pts (${achievementsCount} conquistas)`);
-        console.log(`   🧠 Quiz Bônus: ${quizBonus} pts`);
-        console.log(`   📈 TOTAL: ${totalPoints} pts`);
+        const quizBonusPoints = (quizBonuses || [])
+          .reduce((sum, bonus) => sum + (bonus.bonus_xp || 0), 0);
+        
+        const totalPoints = achievementPoints + quizBonusPoints;
+        const achievementsCount = userAchievements?.length || 0;
+        
+        console.log(`👤 ${profile.display_name}: ${achievementPoints} (conquistas) + ${quizBonusPoints} (quiz) = ${totalPoints} pts`);
         
         return {
           user_id: profile.user_id,
@@ -134,7 +95,7 @@ export function useRealRanking() {
           achievements_count: achievementsCount,
           level: calculateLevel(totalPoints)
         };
-      });
+      }));
 
       console.log('📈 Ranking ANTES da ordenação:', usersArray.map(u => `${u.display_name}: ${u.total_points}pts`));
 
