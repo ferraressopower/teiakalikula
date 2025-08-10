@@ -161,9 +161,6 @@ export function Sidebar() {
               <Shield className="h-4 w-4 text-gaming-neon-blue" />
               <span className="text-sm font-medium">Nível {userLevel.currentLevel}</span>
             </div>
-            <Badge className="bg-gaming-neon-purple/20 text-gaming-neon-purple">
-              {userLevel.levelTitle}
-            </Badge>
           </div>
           <div className="w-full bg-gaming-dark rounded-full h-2">
             <div 
