@@ -37,30 +37,12 @@ export default function Ranking() {
   const { ranking, userPosition, loading, hasUsers } = useRealRanking();
   const { user } = useAuth();
   
-  // Function to calculate level using same logic as useRealUserLevel
-  const calculateLevel = (totalXP: number): number => {
-    const XP_PER_LEVEL = [
-      0, 100, 200, 300, 450, 700, 1000, 1350, 1750, 2200, 2700, 3250, 3850, 4500, 5200, 5950, 6750, 7600, 8500, 9450, 10450
-    ];
-    const MAX_LEVEL = 20;
-
-    let currentLevel = 1;
-    let xpUsed = 0;
-
-    for (let i = 1; i < XP_PER_LEVEL.length && i < MAX_LEVEL; i++) {
-      if (totalXP >= XP_PER_LEVEL[i]) {
-        currentLevel = i + 1;
-        xpUsed = XP_PER_LEVEL[i];
-      } else {
-        break;
-      }
-    }
-
-    if (currentLevel > MAX_LEVEL) {
-      currentLevel = MAX_LEVEL;
-    }
-
-    return currentLevel;
+  // Helper functions
+  const getBadgeForLevel = (level: number): string => {
+    if (level < 10) return "Experiente";
+    if (level < 15) return "Veterano";
+    if (level < 20) return "Expert";
+    return "Lenda";
   };
 
   const toggleSidebar = () => {
@@ -173,11 +155,14 @@ export default function Ranking() {
                             
                             <div>
                               <h3 className="font-bold text-lg">{player.display_name}</h3>
+                              <Badge className={getBadgeColor(getBadgeForLevel(player.level))}>
+                                {getBadgeForLevel(player.level)}
+                              </Badge>
                             </div>
                             
                             <div className="space-y-2">
                               <div className="flex justify-between text-sm">
-                                <span>Nível {calculateLevel(player.total_points)}</span>
+                                <span>Nível {player.level}</span>
                                 <span>{player.achievements_count} conquistas</span>
                               </div>
                               <Progress value={(player.total_points % 100)} className="h-2" />
@@ -253,8 +238,11 @@ export default function Ranking() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <h3 className="font-semibold">{player.display_name}</h3>
+                            <Badge className={getBadgeColor(getBadgeForLevel(player.level))}>
+                              {getBadgeForLevel(player.level)}
+                            </Badge>
                             <Badge variant="outline">
-                              Nv. {calculateLevel(player.total_points)}
+                              Nv. {player.level}
                             </Badge>
                             {player.user_id === user?.id && (
                               <Badge className="text-xs bg-gaming-neon-blue/20 text-gaming-neon-blue">
@@ -396,8 +384,11 @@ export default function Ranking() {
                                 {player.display_name}
                               </h3>
                               <p className="text-sm text-muted-foreground">
-                                Nível {calculateLevel(player.total_points)}
+                                Nível {player.level}
                               </p>
+                              <Badge className={`text-xs ${getBadgeColor(getBadgeForLevel(player.level))}`}>
+                                {getBadgeForLevel(player.level)}
+                              </Badge>
                               <p className={`font-bold ${
                                 isFirst ? 'text-gaming-neon-gold text-lg' : 
                                 isSecond ? 'text-gray-400' : 'text-amber-600'
@@ -491,8 +482,8 @@ export default function Ranking() {
                           <div className="flex-1">
                             <div className="flex items-center gap-2 mb-1">
                               <h3 className="font-medium">{player.display_name}</h3>
-                              <Badge variant="outline">
-                                Nv. {calculateLevel(player.total_points)}
+                              <Badge className={`text-xs ${getBadgeColor(getBadgeForLevel(player.level))}`}>
+                                {getBadgeForLevel(player.level)}
                               </Badge>
                               {player.user_id === user?.id && (
                                 <Badge className="text-xs bg-gaming-neon-blue/20 text-gaming-neon-blue">
@@ -501,7 +492,7 @@ export default function Ranking() {
                               )}
                             </div>
                             <p className="text-sm text-muted-foreground">
-                              {player.achievements_count} conquista{player.achievements_count !== 1 ? 's' : ''}
+                              Nível {player.level} • {player.achievements_count} conquista{player.achievements_count !== 1 ? 's' : ''}
                             </p>
                           </div>
                           
