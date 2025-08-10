@@ -7,16 +7,19 @@ import { useGroups } from "@/contexts/GroupContext";
 import { useFavorites } from "@/hooks/useFavorites";
 import { useGroupNotifications } from "@/hooks/useGroupNotifications";
 import { useRealUserLevel } from "@/hooks/useRealUserLevel";
+import { useRealRanking } from "@/hooks/useRealRanking";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMemo, useEffect } from "react";
 
 const navigationItems = [
-  { icon: Home, label: "Início", path: "/", count: null },
-  { icon: Users, label: "Grupos", path: "/groups", count: 12 },
-  { icon: Hash, label: "Trending", path: "/trending", count: 24 },
-  { icon: Zap, label: "Atividade", path: "/activity", count: 5 },
-  { icon: Brain, label: "Aprendizado", path: "/learning", count: 3 },
-  { icon: Trophy, label: "Ranking", path: "/ranking", count: null },
-  { icon: Bookmark, label: "Salvos", path: "/saved", count: 8 },
+  { icon: Home, label: "Início", path: "/" },
+  { icon: Users, label: "Grupos", path: "/groups" },
+  { icon: Hash, label: "Trending", path: "/trending" },
+  { icon: Zap, label: "Atividade", path: "/activity" },
+  { icon: Brain, label: "Aprendizado", path: "/learning" },
+  { icon: Trophy, label: "Ranking", path: "/ranking" },
+  { icon: Bookmark, label: "Salvos", path: "/saved" },
 ];
 
 export function Sidebar() {
@@ -25,6 +28,7 @@ export function Sidebar() {
   const { isFavorite } = useFavorites();
   const { hasUnreadPosts, markGroupAsRead } = useGroupNotifications();
   const userLevel = useRealUserLevel();
+  const { ranking, loading: rankingLoading, hasUsers } = useRealRanking();
 
   // Marcar grupo como lido quando navegado
   useEffect(() => {
@@ -87,11 +91,6 @@ export function Sidebar() {
               <Link to={item.path}>
                 <item.icon className="h-5 w-5 mr-3" />
                 <span className="flex-1 text-left">{item.label}</span>
-                {item.count && (
-                  <Badge variant="secondary" className="ml-auto">
-                    {item.count}
-                  </Badge>
-                )}
               </Link>
             </Button>
           ))}
@@ -172,6 +171,82 @@ export function Sidebar() {
             {userLevel.currentXP}/{userLevel.currentXP + userLevel.xpForNextLevel} XP para próximo nível
           </p>
         </div>
+      </div>
+
+      {/* Ranking - Top 3 Players */}
+      <div className="px-4 pb-4">
+        <Card className="bg-gaming-surface border-border/50">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm flex items-center">
+              <Trophy className="h-4 w-4 mr-2 text-gaming-neon-gold" />
+              Ranking
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {rankingLoading ? (
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <div key={i} className="p-2 rounded-lg border border-border/50">
+                    <div className="flex items-center gap-2">
+                      <div className="w-6 h-6 rounded-full bg-muted animate-pulse" />
+                      <div className="w-6 h-6 rounded-full bg-muted animate-pulse" />
+                      <div className="flex-1">
+                        <div className="h-3 bg-muted rounded animate-pulse mb-1" />
+                        <div className="h-2 bg-muted rounded w-16 animate-pulse" />
+                      </div>
+                      <div className="w-8 h-6 bg-muted rounded animate-pulse" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : !hasUsers ? (
+              <div className="text-center py-4 text-muted-foreground">
+                <Trophy className="h-6 w-6 mx-auto mb-2 opacity-50" />
+                <p className="text-xs">O ranking será exibido assim que os membros começarem a desbloquear conquistas.</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {ranking.slice(0, 3).map((player) => (
+                  <div key={player.position} className="p-2 rounded-lg border border-border/50 hover:border-primary/50 transition-colors cursor-pointer">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
+                        player.position === 1 
+                          ? "bg-gaming-neon-gold text-gaming-dark" 
+                          : player.position === 2 
+                          ? "bg-gray-400 text-gaming-dark"
+                          : "bg-amber-600 text-gaming-dark"
+                      }`}>
+                        {player.position}
+                      </div>
+                      
+                      <Avatar className="h-6 w-6 border border-gaming-accent">
+                        {player.avatar_url ? (
+                          <AvatarImage src={player.avatar_url} alt={player.display_name} />
+                        ) : (
+                          <AvatarFallback className="bg-gradient-gaming text-white text-xs font-semibold">
+                            {player.display_name.charAt(0).toUpperCase()}
+                          </AvatarFallback>
+                        )}
+                      </Avatar>
+                      
+                      <div className="flex-1 min-w-0">
+                        <span className="text-xs font-medium truncate block">{player.display_name}</span>
+                        <div className="flex items-center justify-between">
+                          <span className="text-xs text-muted-foreground">
+                            Nv. {player.level}
+                          </span>
+                          <span className="text-xs font-semibold text-gaming-neon-blue">
+                            {player.total_points}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </aside>
   );
