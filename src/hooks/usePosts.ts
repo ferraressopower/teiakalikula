@@ -109,7 +109,7 @@ export function usePosts() {
       }
 
       // If user is logged in, fetch their group memberships for filtering
-      let userGroupIds: string[] = [];
+      let userGroupIds: number[] = [];
       if (user) {
         const { data: membershipData, error: membershipError } = await supabase
           .from('group_members')
@@ -119,7 +119,8 @@ export function usePosts() {
         if (membershipError) {
           console.error('Error fetching user group memberships:', membershipError);
         } else {
-          userGroupIds = membershipData?.map(m => m.group_id) || [];
+          // Convert string group_ids to numbers for comparison with posts.group_id
+          userGroupIds = membershipData?.map(m => parseInt(m.group_id)) || [];
         }
       }
 
@@ -130,8 +131,11 @@ export function usePosts() {
           // Always show posts from Feed Geral (group_id is null)
           if (!post.group_id) return true;
           
+          // Always show user's own posts
+          if (post.user_id === user.id) return true;
+          
           // Show group posts only if user is a member of that group
-          return userGroupIds.includes(post.group_id.toString());
+          return userGroupIds.includes(post.group_id);
         });
       }
 
