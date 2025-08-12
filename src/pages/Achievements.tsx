@@ -72,9 +72,7 @@ export default function Achievements() {
                   <Trophy className="h-7 w-7 text-yellow-500 flex-shrink-0" />
                   Minhas Conquistas
                 </h1>
-                <p className="text-muted-foreground text-sm">
-                  Acompanhe seu progresso e celebre suas conquistas na comunidade
-                </p>
+                <p className="text-muted-foreground text-sm">Acompanhe seu progresso e celebre suas conquistas na comunidade "Os pontos de conquistas não influeciam no ranking geral da comunidade</p>
               </div>
 
               {/* Stats Overview */}
@@ -148,9 +146,7 @@ export default function Achievements() {
                     <Trophy className="h-6 w-6 lg:h-8 lg:w-8 text-yellow-500 flex-shrink-0" />
                     Minhas Conquistas
                   </h1>
-                  <p className="text-muted-foreground text-sm lg:text-base">
-                    Acompanhe seu progresso e celebre suas conquistas na comunidade
-                  </p>
+                  <p className="text-muted-foreground text-sm lg:text-base">Acompanhe seu progresso e celebre suas conquistas na comunidade,, os "Pontos de Conquistas" não ifluenciam no Ranking geral da comunidade</p>
                 </div>
 
                 {/* Stats Overview */}
@@ -176,7 +172,7 @@ export default function Achievements() {
                   <Card>
                     <CardContent className="p-3 lg:p-4 text-center">
                       <div className="text-lg lg:text-2xl font-bold text-purple-500">{totalPoints}</div>
-                      <div className="text-xs lg:text-sm text-muted-foreground">Pontos Totais</div>
+                      <div className="text-xs lg:text-sm text-muted-foreground">Pontos de Conquistas</div>
                     </CardContent>
                   </Card>
                 </div>
