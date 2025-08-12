@@ -131,7 +131,7 @@ export default function Ranking() {
                             <div className="space-y-2">
                               <div className="flex justify-between text-sm">
                                 <span>Nível {player.level}</span>
-                                <span>{player.achievements_count} conquistas</span>
+                                
                               </div>
                               <Progress value={player.total_points % 100} className="h-2" />
                             </div>
@@ -185,9 +185,7 @@ export default function Ranking() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2">
                             <h3 className="font-semibold">{player.display_name}</h3>
-                            <Badge className={getBadgeColor(getBadgeForLevel(player.level))}>
-                              {getBadgeForLevel(player.level)}
-                            </Badge>
+                            
                             <Badge variant="outline">
                               Nv. {player.level}
                             </Badge>
@@ -195,9 +193,7 @@ export default function Ranking() {
                                 Você
                               </Badge>}
                           </div>
-                          <p className="text-sm text-muted-foreground">
-                            {player.achievements_count} conquista{player.achievements_count !== 1 ? 's' : ''}
-                          </p>
+                          
                         </div>
                         
                         <div className="text-right">
