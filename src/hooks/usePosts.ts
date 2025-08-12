@@ -108,8 +108,35 @@ export function usePosts() {
         return;
       }
 
-      // Get unique user IDs from posts
-      const userIds = [...new Set(postsData.map(post => post.user_id))];
+      // If user is logged in, fetch their group memberships for filtering
+      let userGroupIds: string[] = [];
+      if (user) {
+        const { data: membershipData, error: membershipError } = await supabase
+          .from('group_members')
+          .select('group_id')
+          .eq('user_id', user.id);
+
+        if (membershipError) {
+          console.error('Error fetching user group memberships:', membershipError);
+        } else {
+          userGroupIds = membershipData?.map(m => m.group_id) || [];
+        }
+      }
+
+      // Filter posts based on group membership
+      let filteredPosts = postsData;
+      if (user) {
+        filteredPosts = postsData.filter(post => {
+          // Always show posts from Feed Geral (group_id is null)
+          if (!post.group_id) return true;
+          
+          // Show group posts only if user is a member of that group
+          return userGroupIds.includes(post.group_id.toString());
+        });
+      }
+
+      // Get unique user IDs from filtered posts
+      const userIds = [...new Set(filteredPosts.map(post => post.user_id))];
       
       // Fetch profiles for these users
       const { data: profilesData, error: profilesError } = await supabase
@@ -128,7 +155,7 @@ export function usePosts() {
       );
 
       // Convert posts with profile data
-      const convertedPosts = postsData.map(post => {
+      const convertedPosts = filteredPosts.map(post => {
         const profile = profilesMap.get(post.user_id);
         return convertDbPostToPost({ ...post, profiles: profile });
       });
