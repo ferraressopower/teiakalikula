@@ -22,7 +22,7 @@ export interface DbPost {
   content_embed_url: string | null;
   content_poll: any;
   content_link: any;
-  group_id: number | null;
+  group_id: string | null; // Changed from number to string (UUID)
   group_name: string | null;
   is_featured: boolean;
   is_pinned: boolean;
@@ -109,7 +109,7 @@ export function usePosts() {
       }
 
       // If user is logged in, fetch their group memberships for filtering
-      let userGroupIds: number[] = [];
+      let userGroupIds: string[] = [];
       if (user) {
         const { data: membershipData, error: membershipError } = await supabase
           .from('group_members')
@@ -119,8 +119,7 @@ export function usePosts() {
         if (membershipError) {
           console.error('Error fetching user group memberships:', membershipError);
         } else {
-          // Convert string group_ids to numbers for comparison with posts.group_id
-          userGroupIds = membershipData?.map(m => parseInt(m.group_id)) || [];
+          userGroupIds = membershipData?.map(m => m.group_id) || [];
         }
       }
 
@@ -199,7 +198,7 @@ export function usePosts() {
 
       const { data, error } = await supabase
         .from('posts')
-        .insert([insertData])
+        .insert(insertData)
         .select()
         .single();
 
@@ -244,7 +243,7 @@ export function usePosts() {
   };
 
   // Buscar posts por grupo
-  const getPostsByGroup = (groupId: number | null): Post[] => {
+  const getPostsByGroup = (groupId: string | null): Post[] => {
     return posts.filter(post => post.groupId === groupId);
   };
 
