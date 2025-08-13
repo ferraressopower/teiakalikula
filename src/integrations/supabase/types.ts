@@ -175,7 +175,7 @@ export type Database = {
           content_video: string | null
           content_video_url: string | null
           created_at: string
-          group_id: number | null
+          group_id: string | null
           group_name: string | null
           id: string
           is_featured: boolean | null
@@ -196,7 +196,7 @@ export type Database = {
           content_video?: string | null
           content_video_url?: string | null
           created_at?: string
-          group_id?: number | null
+          group_id?: string | null
           group_name?: string | null
           id?: string
           is_featured?: boolean | null
@@ -217,7 +217,7 @@ export type Database = {
           content_video?: string | null
           content_video_url?: string | null
           created_at?: string
-          group_id?: number | null
+          group_id?: string | null
           group_name?: string | null
           id?: string
           is_featured?: boolean | null
