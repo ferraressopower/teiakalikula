@@ -197,12 +197,6 @@ export function usePosts() {
         is_pinned: postData.isPinned || false,
       };
 
-      console.log('Creating post with data:', {
-        ...insertData,
-        groupId: postData.groupId,
-        group: postData.group
-      });
-
       const { data, error } = await supabase
         .from('posts')
         .insert(insertData as any) // Cast to avoid type issues with UUID string
