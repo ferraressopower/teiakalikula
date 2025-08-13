@@ -45,7 +45,7 @@ export function useTrendingPosts() {
       },
       timestamp: formatTimestamp(dbPost.created_at),
       group: dbPost.group_name || 'Feed Geral',
-      groupId: dbPost.group_id ? dbPost.group_id.toString() : null,
+      groupId: dbPost.group_id || null,
       featured: dbPost.is_featured,
       isPinned: dbPost.is_pinned,
     };
@@ -127,18 +127,19 @@ export function useTrendingPosts() {
       // Adicionar perfis aos posts e calcular engajamento
       const postsWithProfiles = postsData.map(post => ({
         ...post,
+        group_id: post.group_id as unknown as string | null, // Cast to match DbPost interface
         profiles: profilesMap.get(post.user_id),
-        engagementScore: calculateEngagementScore(post)
+        engagementScore: calculateEngagementScore(post as unknown as DbPost)
       }));
 
       // Ordenar por engajamento
       const sortedByEngagement = [...postsWithProfiles].sort((a, b) => b.engagementScore - a.engagementScore);
 
       // Top 3 posts mais engajados
-      const top3 = sortedByEngagement.slice(0, 3).map(post => convertDbPostToPost(post));
+      const top3 = sortedByEngagement.slice(0, 3).map(post => convertDbPostToPost(post as unknown as DbPost));
       
       // Outros posts trending (excluindo os top 3)
-      const remaining = sortedByEngagement.slice(3).map(post => convertDbPostToPost(post));
+      const remaining = sortedByEngagement.slice(3).map(post => convertDbPostToPost(post as unknown as DbPost));
 
       setTopPosts(top3);
       setTrendingPosts(remaining);
