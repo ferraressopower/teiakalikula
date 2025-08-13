@@ -114,12 +114,12 @@ export default function GroupDetail() {
   const { getPostsByGroup, createPost } = usePosts();
 
   // Buscar o grupo baseado no ID da URL
-  const currentGroup = getGroupById(parseInt(id || "1"));
+  const currentGroup = getGroupById(id || "1");
   const [groupData, setGroupData] = useState(currentGroup);
   const displayGroup = groupData || currentGroup;
   
   // Buscar posts específicos do grupo
-  const groupPosts = getPostsByGroup(parseInt(id || "1"));
+  const groupPosts = getPostsByGroup(id || "1");
 
   if (!displayGroup) {
     navigate('/groups');

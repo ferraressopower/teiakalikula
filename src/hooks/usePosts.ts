@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,7 +23,7 @@ export interface DbPost {
   content_embed_url: string | null;
   content_poll: any;
   content_link: any;
-  group_id: number | null;
+  group_id: number | null; // Keep as number to match database
   group_name: string | null;
   is_featured: boolean;
   is_pinned: boolean;
@@ -70,7 +71,7 @@ export function usePosts() {
       },
       timestamp: formatTimestamp(dbPost.created_at),
       group: dbPost.group_name || 'Feed Geral',
-      groupId: dbPost.group_id,
+      groupId: dbPost.group_id ? dbPost.group_id.toString() : null, // Convert to string for frontend
       featured: dbPost.is_featured,
       isPinned: dbPost.is_pinned,
     };
@@ -108,8 +109,38 @@ export function usePosts() {
         return;
       }
 
-      // Get unique user IDs from posts
-      const userIds = [...new Set(postsData.map(post => post.user_id))];
+      // If user is logged in, fetch their group memberships for filtering
+      let userGroupIds: number[] = [];
+      if (user) {
+        const { data: membershipData, error: membershipError } = await supabase
+          .from('group_members')
+          .select('group_id')
+          .eq('user_id', user.id);
+
+        if (membershipError) {
+          console.error('Error fetching user group memberships:', membershipError);
+        } else {
+          userGroupIds = membershipData?.map(m => m.group_id) || [];
+        }
+      }
+
+      // Filter posts based on group membership
+      let filteredPosts = postsData;
+      if (user) {
+        filteredPosts = postsData.filter(post => {
+          // Always show posts from Feed Geral (group_id is null)
+          if (!post.group_id) return true;
+          
+          // Always show user's own posts
+          if (post.user_id === user.id) return true;
+          
+          // Show group posts only if user is a member of that group
+          return userGroupIds.includes(post.group_id);
+        });
+      }
+
+      // Get unique user IDs from filtered posts
+      const userIds = [...new Set(filteredPosts.map(post => post.user_id))];
       
       // Fetch profiles for these users
       const { data: profilesData, error: profilesError } = await supabase
@@ -128,7 +159,7 @@ export function usePosts() {
       );
 
       // Convert posts with profile data
-      const convertedPosts = postsData.map(post => {
+      const convertedPosts = filteredPosts.map(post => {
         const profile = profilesMap.get(post.user_id);
         return convertDbPostToPost({ ...post, profiles: profile });
       });
@@ -160,7 +191,7 @@ export function usePosts() {
         content_embed_url: postData.content.embedUrl,
         content_poll: postData.content.poll,
         content_link: postData.content.link,
-        group_id: postData.groupId,
+        group_id: postData.groupId ? parseInt(postData.groupId) : null, // Convert string to number for database
         group_name: postData.group !== 'Feed Geral' ? postData.group : null,
         is_featured: postData.featured || false,
         is_pinned: postData.isPinned || false,
@@ -168,7 +199,7 @@ export function usePosts() {
 
       const { data, error } = await supabase
         .from('posts')
-        .insert([insertData])
+        .insert(insertData)
         .select()
         .single();
 
@@ -213,7 +244,7 @@ export function usePosts() {
   };
 
   // Buscar posts por grupo
-  const getPostsByGroup = (groupId: number | null): Post[] => {
+  const getPostsByGroup = (groupId: string | null): Post[] => {
     return posts.filter(post => post.groupId === groupId);
   };
 

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { usePosts } from '@/hooks/usePosts';
 
 interface GroupNotification {
-  groupId: number | null;
+  groupId: string | null;
   hasUnread: boolean;
   lastVisited: number;
 }
@@ -42,7 +42,7 @@ export const useGroupNotifications = () => {
 
       if (!groupNotifications[groupKey]) {
         groupNotifications[groupKey] = {
-          groupId: post.groupId,
+          groupId: post.groupId || null,
           hasUnread: false,
           lastVisited
         };
@@ -56,7 +56,7 @@ export const useGroupNotifications = () => {
     setNotifications(Object.values(groupNotifications));
   }, [posts, lastVisitedGroups]);
 
-  const markGroupAsRead = (groupId: number | null) => {
+  const markGroupAsRead = (groupId: string | null) => {
     const groupKey = groupId?.toString() || 'general';
     const now = Date.now();
     
@@ -66,7 +66,7 @@ export const useGroupNotifications = () => {
     }));
   };
 
-  const hasUnreadPosts = (groupId: number | null): boolean => {
+  const hasUnreadPosts = (groupId: string | null): boolean => {
     return notifications.find(n => n.groupId === groupId)?.hasUnread || false;
   };
 
