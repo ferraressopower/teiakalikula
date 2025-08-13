@@ -127,7 +127,7 @@ export default function GroupDetail() {
   }
 
   const handleLeaveGroup = () => {
-    const groupId = parseInt(id || "1");
+    const groupId = id || "1";
     leaveGroup(groupId);
     
     toast(`Você saiu do grupo ${displayGroup.name}`, {
@@ -396,7 +396,7 @@ export default function GroupDetail() {
           {/* Create Post */}
           <CreatePost 
             onPostCreated={handlePostCreated} 
-            groupId={displayGroup?.id}
+            groupId={displayGroup?.id?.toString()}
             groupName={displayGroup?.name}
           />
 

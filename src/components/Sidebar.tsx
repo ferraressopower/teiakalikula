@@ -65,7 +65,7 @@ export function Sidebar() {
     const groupMatch = currentPath.match(/^\/groups\/(\d+)$/);
     if (groupMatch) {
       const groupId = parseInt(groupMatch[1]);
-      markGroupAsRead(groupId);
+      markGroupAsRead(groupId.toString());
     } else if (currentPath === '/') {
       // Marcar feed geral como lido na página inicial
       markGroupAsRead(null);
@@ -80,9 +80,9 @@ export function Sidebar() {
       name: group.name,
       members: group.members,
       level: group.isPrivate ? "premium" : "basic",
-      new: group.id === 5 || group.id === 1,
+      new: group.id === "5" || group.id === "1",
       // Manter alguns como "novo"
-      isFavorite: isFavorite(group.id),
+      isFavorite: isFavorite(parseInt(group.id)),
       isJoined: group.isJoined
     }));
 

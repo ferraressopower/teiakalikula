@@ -63,10 +63,10 @@ export default function Groups() {
       });
     }
 
-    // Ordenar grupos com favoritos primeiro
+  // Ordenar grupos com favoritos primeiro
     return filtered.sort((a, b) => {
-      const aIsFavorite = isFavorite(a.id);
-      const bIsFavorite = isFavorite(b.id);
+      const aIsFavorite = isFavorite(parseInt(a.id));
+      const bIsFavorite = isFavorite(parseInt(b.id));
       
       if (aIsFavorite && !bIsFavorite) return -1;
       if (!aIsFavorite && bIsFavorite) return 1;
@@ -78,13 +78,13 @@ export default function Groups() {
     setGroups(prev => [newGroup, ...prev]);
   };
 
-  const handleJoinGroup = (groupId: number) => {
+  const handleJoinGroup = (groupId: string) => {
     joinGroup(groupId);
   };
 
-  const handleFavoriteToggle = (groupId: number) => {
-    toggleFavorite(groupId);
-    const isNowFavorite = isFavorite(groupId);
+  const handleFavoriteToggle = (groupId: string) => {
+    toggleFavorite(parseInt(groupId));
+    const isNowFavorite = isFavorite(parseInt(groupId));
     toast(isNowFavorite 
       ? "Grupo removido dos favoritos" 
       : "Grupo adicionado aos favoritos!"
@@ -235,7 +235,7 @@ export default function Groups() {
                           size="icon" 
                           variant="ghost" 
                           className={`transition-all duration-300 ${
-                            isFavorite(group.id) 
+                            isFavorite(parseInt(group.id))
                               ? 'text-yellow-400 hover:text-yellow-300' 
                               : 'text-muted-foreground hover:text-yellow-400'
                           }`}
@@ -243,7 +243,7 @@ export default function Groups() {
                         >
                           <Star 
                             className={`h-4 w-4 transition-all duration-300 ${
-                              isFavorite(group.id) ? 'fill-current' : ''
+                              isFavorite(parseInt(group.id)) ? 'fill-current' : ''
                             }`} 
                           />
                         </Button>
@@ -409,7 +409,7 @@ export default function Groups() {
                         size="icon" 
                         variant="ghost" 
                         className={`transition-all duration-300 ${
-                          isFavorite(group.id) 
+                          isFavorite(parseInt(group.id))
                             ? 'text-yellow-400 hover:text-yellow-300' 
                             : 'text-muted-foreground hover:text-yellow-400'
                         }`}
@@ -417,7 +417,7 @@ export default function Groups() {
                       >
                         <Star 
                           className={`h-4 w-4 transition-all duration-300 ${
-                            isFavorite(group.id) ? 'fill-current' : ''
+                            isFavorite(parseInt(group.id)) ? 'fill-current' : ''
                           }`} 
                         />
                       </Button>

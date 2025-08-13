@@ -14,7 +14,7 @@ interface GroupImageUploadModalProps {
   currentImage?: string;
   onSave: (imageFile: File | null) => void;
   groupName: string;
-  groupId: number;
+  groupId: string;
 }
 
 export function GroupImageUploadModal({ 

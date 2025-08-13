@@ -120,7 +120,7 @@ export function usePosts() {
         if (membershipError) {
           console.error('Error fetching user group memberships:', membershipError);
         } else {
-          userGroupIds = membershipData?.map(m => m.group_id) || [];
+          userGroupIds = membershipData?.map(m => parseInt(m.group_id.toString())) || [];
         }
       }
 

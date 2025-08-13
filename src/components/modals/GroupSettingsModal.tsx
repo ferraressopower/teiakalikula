@@ -372,7 +372,7 @@ export function GroupSettingsModal({ isOpen, onClose, group, onSave }: GroupSett
           currentImage={groupThumbnail}
           onSave={handleImageSave}
           groupName={groupName}
-          groupId={group.id}
+          groupId={group.id.toString()}
         />
       </DialogContent>
     </Dialog>

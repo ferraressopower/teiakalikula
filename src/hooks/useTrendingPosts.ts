@@ -45,7 +45,7 @@ export function useTrendingPosts() {
       },
       timestamp: formatTimestamp(dbPost.created_at),
       group: dbPost.group_name || 'Feed Geral',
-      groupId: dbPost.group_id,
+      groupId: dbPost.group_id ? dbPost.group_id.toString() : null,
       featured: dbPost.is_featured,
       isPinned: dbPost.is_pinned,
     };
