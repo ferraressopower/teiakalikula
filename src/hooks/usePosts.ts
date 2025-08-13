@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -22,7 +23,7 @@ export interface DbPost {
   content_embed_url: string | null;
   content_poll: any;
   content_link: any;
-  group_id: string | null; // Changed from number to string (UUID)
+  group_id: number | null; // Keep as number to match database
   group_name: string | null;
   is_featured: boolean;
   is_pinned: boolean;
@@ -70,7 +71,7 @@ export function usePosts() {
       },
       timestamp: formatTimestamp(dbPost.created_at),
       group: dbPost.group_name || 'Feed Geral',
-      groupId: dbPost.group_id,
+      groupId: dbPost.group_id ? dbPost.group_id.toString() : null, // Convert to string for frontend
       featured: dbPost.is_featured,
       isPinned: dbPost.is_pinned,
     };
@@ -109,7 +110,7 @@ export function usePosts() {
       }
 
       // If user is logged in, fetch their group memberships for filtering
-      let userGroupIds: string[] = [];
+      let userGroupIds: number[] = [];
       if (user) {
         const { data: membershipData, error: membershipError } = await supabase
           .from('group_members')
@@ -190,7 +191,7 @@ export function usePosts() {
         content_embed_url: postData.content.embedUrl,
         content_poll: postData.content.poll,
         content_link: postData.content.link,
-        group_id: postData.groupId,
+        group_id: postData.groupId ? parseInt(postData.groupId) : null, // Convert string to number for database
         group_name: postData.group !== 'Feed Geral' ? postData.group : null,
         is_featured: postData.featured || false,
         is_pinned: postData.isPinned || false,

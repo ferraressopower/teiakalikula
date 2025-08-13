@@ -1,3 +1,4 @@
+
 import { Image, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -23,13 +24,13 @@ import { useNavigate } from "react-router-dom";
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
-  groupId?: number;
+  groupId?: string;
   groupName?: string;
 }
 
 export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProps) {
   const [content, setContent] = useState("");
-  const [selectedGroup, setSelectedGroup] = useState<number | null>(groupId || null);
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(groupId || null);
   const [imageModalOpen, setImageModalOpen] = useState(false);
   
   const [pollModalOpen, setPollModalOpen] = useState(false);
