@@ -36,7 +36,7 @@ export interface Post {
   };
   timestamp: string;
   group: string;
-  groupId?: string | null;
+  groupId?: number | null;
   featured?: boolean;
   isPinned?: boolean;
 }
@@ -44,7 +44,7 @@ export interface Post {
 interface PostContextType {
   posts: Post[];
   addPost: (post: Post) => void;
-  getPostsByGroup: (groupId: string | null) => Post[];
+  getPostsByGroup: (groupId: number | null) => Post[];
   getAllPosts: () => Post[];
 }
 
@@ -73,7 +73,7 @@ const initialPosts: Post[] = [
     },
     timestamp: "2h",
     group: "🚀 Web3 Brasil",
-    groupId: "1",
+    groupId: 1,
     featured: true
   },
   {
@@ -97,7 +97,7 @@ const initialPosts: Post[] = [
     },
     timestamp: "4h",
     group: "💻 Desenvolvedores",
-    groupId: "3"
+    groupId: 3
   },
   {
     id: "3",
@@ -121,7 +121,7 @@ const initialPosts: Post[] = [
     },
     timestamp: "6h",
     group: "🎨 Design Premium",
-    groupId: "4"
+    groupId: 4
   },
   {
     id: "4",
@@ -158,7 +158,7 @@ export const PostProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     setPosts(prev => [postWithId, ...prev]);
   };
 
-  const getPostsByGroup = (groupId: string | null): Post[] => {
+  const getPostsByGroup = (groupId: number | null): Post[] => {
     return posts.filter(post => post.groupId === groupId);
   };
 

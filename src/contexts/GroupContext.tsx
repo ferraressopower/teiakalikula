@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { generateThumbnail, generateFallbackThumbnail } from '@/utils/imageUtils';
 
 interface Group {
-  id: string;
+  id: number;
   name: string;
   description: string;
   members: number;
@@ -16,17 +16,17 @@ interface Group {
 interface GroupContextType {
   groups: Group[];
   setGroups: React.Dispatch<React.SetStateAction<Group[]>>;
-  joinGroup: (groupId: string) => void;
-  leaveGroup: (groupId: string) => void;
-  getGroupById: (id: string) => Group | undefined;
-  updateGroupCoverImage: (groupId: string, imageFile: File | null) => Promise<void>;
+  joinGroup: (groupId: number) => void;
+  leaveGroup: (groupId: number) => void;
+  getGroupById: (id: number) => Group | undefined;
+  updateGroupCoverImage: (groupId: number, imageFile: File | null) => Promise<void>;
 }
 
 const GroupContext = createContext<GroupContextType | undefined>(undefined);
 
 const mockGroups: Group[] = [
   {
-    id: "1",
+    id: 1,
     name: "🚀 Web3 Brasil",
     description: "Comunidade brasileira focada em blockchain, criptomoedas e tecnologias descentralizadas",
     members: 1243,
@@ -37,7 +37,7 @@ const mockGroups: Group[] = [
     isAdmin: false
   },
   {
-    id: "2",
+    id: 2,
     name: "🎮 Gamers United",
     description: "Para amantes de games de todos os tipos. Reviews, dicas e discussões sobre os últimos lançamentos",
     members: 2156,
@@ -48,7 +48,7 @@ const mockGroups: Group[] = [
     isAdmin: false
   },
   {
-    id: "3",
+    id: 3,
     name: "💻 Desenvolvedores",
     description: "Espaço para devs compartilharem código, projetos e conhecimento em programação",
     members: 892,
@@ -59,7 +59,7 @@ const mockGroups: Group[] = [
     isAdmin: false
   },
   {
-    id: "4",
+    id: 4,
     name: "🎨 Design Premium",
     description: "Grupo exclusivo para designers experientes. Portfolio reviews e projetos colaborativos",
     members: 234,
@@ -70,7 +70,7 @@ const mockGroups: Group[] = [
     isAdmin: false
   },
   {
-    id: "5",
+    id: 5,
     name: "📱 Mobile Dev",
     description: "Desenvolvimento mobile: React Native, Flutter, Swift, Kotlin e muito mais",
     members: 567,
@@ -81,7 +81,7 @@ const mockGroups: Group[] = [
     isAdmin: false
   },
   {
-    id: "6",
+    id: 6,
     name: "🤖 AI & Machine Learning",
     description: "Inteligência artificial, ML, redes neurais e o futuro da tecnologia",
     members: 445,
@@ -104,7 +104,7 @@ export const GroupProvider: React.FC<{ children: ReactNode }> = ({ children }) =
 
   const [groups, setGroups] = useState<Group[]>(initializeGroups());
 
-  const joinGroup = (groupId: string) => {
+  const joinGroup = (groupId: number) => {
     setGroups(prev => prev.map(group => 
       group.id === groupId 
         ? { ...group, isJoined: true, members: group.members + 1 }
@@ -112,7 +112,7 @@ export const GroupProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     ));
   };
 
-  const leaveGroup = (groupId: string) => {
+  const leaveGroup = (groupId: number) => {
     setGroups(prev => prev.map(group => 
       group.id === groupId 
         ? { ...group, isJoined: false, members: group.members - 1 }
@@ -120,11 +120,11 @@ export const GroupProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     ));
   };
 
-  const getGroupById = (id: string): Group | undefined => {
+  const getGroupById = (id: number): Group | undefined => {
     return groups.find(group => group.id === id);
   };
 
-  const updateGroupCoverImage = async (groupId: string, imageFile: File | null) => {
+  const updateGroupCoverImage = async (groupId: number, imageFile: File | null) => {
     const group = groups.find(g => g.id === groupId);
     if (!group) return;
 
