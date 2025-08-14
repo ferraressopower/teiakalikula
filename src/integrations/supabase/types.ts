@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.12 (cd3cf9e)"
@@ -478,21 +478,21 @@ export type Database = {
     Functions: {
       award_quiz_xp_bonus: {
         Args: {
-          p_user_id: string
+          p_difficulty: string
           p_quiz_id: string
           p_score: number
-          p_difficulty: string
+          p_user_id: string
         }
         Returns: number
       }
       create_activity: {
         Args: {
-          p_user_id: string
-          p_activity_type: string
           p_action_text: string
-          p_target_text?: string
+          p_activity_type: string
           p_target_id?: string
+          p_target_text?: string
           p_target_type?: string
+          p_user_id: string
         }
         Returns: string
       }
