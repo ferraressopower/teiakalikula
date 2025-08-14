@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 
 export interface UserPermissions {
   canCreateGroups: boolean;
@@ -23,7 +24,7 @@ export function useUserPermissions() {
 
   useEffect(() => {
     // Carrega permissões baseadas no usuário autenticado
-    const loadPermissions = () => {
+    const loadPermissions = async () => {
       if (!user) {
         setPermissions({
           canCreateGroups: false,
@@ -36,19 +37,36 @@ export function useUserPermissions() {
         return;
       }
 
-      // Check if user is admin based on email
-      const isAdmin = user.email === 'powermembros@gmail.com';
-      
-      const newPermissions: UserPermissions = {
-        isAdmin,
-        isModerator: isAdmin, // Only admin for now
-        canCreateGroups: isAdmin,
-        canModerateGroups: isAdmin,
-        canManageUsers: isAdmin,
-      };
+      try {
+        // Get user profile with role from Supabase
+        const { data: profile, error } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('user_id', user.id)
+          .single();
 
-      setPermissions(newPermissions);
-      setLoading(false);
+        if (error) {
+          console.error('Error fetching user profile:', error);
+          setLoading(false);
+          return;
+        }
+
+        const isAdmin = profile?.role === 'admin';
+        
+        const newPermissions: UserPermissions = {
+          isAdmin,
+          isModerator: isAdmin, // Only admin for now
+          canCreateGroups: isAdmin,
+          canModerateGroups: isAdmin,
+          canManageUsers: isAdmin,
+        };
+
+        setPermissions(newPermissions);
+      } catch (error) {
+        console.error('Error loading permissions:', error);
+      } finally {
+        setLoading(false);
+      }
     };
 
     loadPermissions();

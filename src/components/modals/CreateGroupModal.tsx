@@ -7,7 +7,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Upload, X } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/contexts/AuthContext";
 
 interface CreateGroupModalProps {
   open: boolean;
@@ -16,6 +18,7 @@ interface CreateGroupModalProps {
 }
 
 export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateGroupModalProps) {
+  const { user } = useAuth();
   const [formData, setFormData] = useState({
     name: "",
     description: "",
@@ -24,7 +27,6 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
     thumbnail: "",
   });
   const [isLoading, setIsLoading] = useState(false);
-  const { toast } = useToast();
 
   const categories = ["Tecnologia", "Gaming", "Design", "Startups", "Marketing", "Educação"];
 
@@ -32,37 +34,52 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
     e.preventDefault();
     
     if (!formData.name.trim() || !formData.description.trim() || !formData.category) {
-      toast({
-        title: "Campos obrigatórios",
-        description: "Por favor, preencha todos os campos obrigatórios.",
-        variant: "destructive",
-      });
+      toast.error("Por favor, preencha todos os campos obrigatórios.");
+      return;
+    }
+
+    if (!user) {
+      toast.error("Você precisa estar logado para criar um grupo.");
       return;
     }
 
     setIsLoading(true);
 
     try {
-      // Simula criação do grupo (aqui integraria com a API)
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
-      const newGroup = {
-        id: Date.now(),
-        name: formData.name,
-        description: formData.description,
-        category: formData.category,
-        isPrivate: formData.isPrivate,
-        thumbnail: formData.thumbnail || "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=300&fit=crop",
+      // Create group in Supabase
+      const { data: newGroup, error } = await supabase
+        .from('groups')
+        .insert([
+          {
+            name: formData.name,
+            description: formData.description,
+            cover_image: formData.thumbnail || null,
+            created_by: user.id,
+          }
+        ])
+        .select()
+        .single();
+
+      if (error) {
+        throw error;
+      }
+
+      // Convert to frontend format for the callback
+      const groupForCallback = {
+        id: newGroup.id,
+        name: newGroup.name,
+        description: newGroup.description || '',
         members: 1,
-        isJoined: true,
+        category: formData.category,
+        thumbnail: newGroup.cover_image || "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&h=400&fit=crop",
+        isPrivate: formData.isPrivate,
+        isJoined: true, // Creator automatically joins
+        isAdmin: true, // Creator is admin
       };
 
-      onGroupCreated?.(newGroup);
+      onGroupCreated?.(groupForCallback);
       
-      toast({
-        title: "Grupo criado com sucesso!",
-        description: `O grupo "${formData.name}" foi criado e está disponível na comunidade.`,
-      });
+      toast.success(`O grupo "${formData.name}" foi criado com sucesso!`);
 
       // Reset form
       setFormData({
@@ -75,11 +92,8 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
       
       onOpenChange(false);
     } catch (error) {
-      toast({
-        title: "Erro ao criar grupo",
-        description: "Ocorreu um erro ao criar o grupo. Tente novamente.",
-        variant: "destructive",
-      });
+      console.error('Error creating group:', error);
+      toast.error("Erro ao criar grupo. Verifique suas permissões.");
     } finally {
       setIsLoading(false);
     }
@@ -90,10 +104,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
     const mockImageUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=300&fit=crop";
     setFormData(prev => ({ ...prev, thumbnail: mockImageUrl }));
     
-    toast({
-      title: "Imagem carregada",
-      description: "A imagem de capa foi definida com sucesso.",
-    });
+    toast("A imagem de capa foi definida com sucesso.");
   };
 
   return (

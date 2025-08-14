@@ -10,11 +10,12 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Users, Search, Star, Plus } from "lucide-react";
+import { Users, Search, Star, Plus, Settings } from "lucide-react";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useFavorites } from "@/hooks/useFavorites";
 import { CreateGroupModal } from "@/components/modals/CreateGroupModal";
-import { useGroups } from "@/contexts/GroupContext";
+import { EditGroupModal } from "@/components/modals/EditGroupModal";
+import { useGroups, Group } from "@/contexts/GroupContext";
 import { toast } from "@/components/ui/sonner";
 
 
@@ -34,6 +35,8 @@ export default function Groups() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const { permissions, loading: permissionsLoading } = useUserPermissions();
   const { groups, setGroups, joinGroup } = useGroups();
   const { toggleFavorite, isFavorite } = useFavorites();
@@ -76,6 +79,17 @@ export default function Groups() {
 
   const handleGroupCreated = (newGroup: any) => {
     setGroups(prev => [newGroup, ...prev]);
+  };
+
+  const handleGroupUpdated = (updatedGroup: Group) => {
+    setGroups(prev => prev.map(group => 
+      group.id === updatedGroup.id ? updatedGroup : group
+    ));
+  };
+
+  const handleEditGroup = (group: Group) => {
+    setSelectedGroup(group);
+    setEditModalOpen(true);
   };
 
   const handleJoinGroup = (groupId: string) => {
@@ -215,39 +229,51 @@ export default function Groups() {
                           </Badge>
                         </div>
                         
-                        <div className="flex gap-2">
-                          {group.isJoined ? (
-                            <Button asChild variant="gaming" className="flex-1">
-                              <Link to={`/groups/${group.id}`}>
-                                Ver Grupo
-                              </Link>
-                            </Button>
-                          ) : (
-                          <Button 
-                            variant="gaming" 
-                            className="flex-1"
-                            onClick={() => handleJoinGroup(group.id)}
-                          >
-                            Entrar
-                          </Button>
-                        )}
-                        <Button 
-                          size="icon" 
-                          variant="ghost" 
-                          className={`transition-all duration-300 ${
-                            isFavorite(parseInt(group.id))
-                              ? 'text-yellow-400 hover:text-yellow-300' 
-                              : 'text-muted-foreground hover:text-yellow-400'
-                          }`}
-                          onClick={() => handleFavoriteToggle(group.id)}
-                        >
-                          <Star 
-                            className={`h-4 w-4 transition-all duration-300 ${
-                              isFavorite(parseInt(group.id)) ? 'fill-current' : ''
-                            }`} 
-                          />
-                        </Button>
-                        </div>
+                         <div className="flex gap-2">
+                           {/* Admin Edit Button */}
+                           {!permissionsLoading && permissions.isAdmin && (
+                             <Button 
+                               size="icon" 
+                               variant="ghost" 
+                               className="text-muted-foreground hover:text-gaming-neon-blue"
+                               onClick={() => handleEditGroup(group)}
+                             >
+                               <Settings className="h-4 w-4" />
+                             </Button>
+                           )}
+                           
+                           {group.isJoined ? (
+                             <Button asChild variant="gaming" className="flex-1">
+                               <Link to={`/groups/${group.id}`}>
+                                 Ver Grupo
+                               </Link>
+                             </Button>
+                           ) : (
+                           <Button 
+                             variant="gaming" 
+                             className="flex-1"
+                             onClick={() => handleJoinGroup(group.id)}
+                           >
+                             Entrar
+                           </Button>
+                         )}
+                         <Button 
+                           size="icon" 
+                           variant="ghost" 
+                           className={`transition-all duration-300 ${
+                             isFavorite(parseInt(group.id))
+                               ? 'text-yellow-400 hover:text-yellow-300' 
+                               : 'text-muted-foreground hover:text-yellow-400'
+                           }`}
+                           onClick={() => handleFavoriteToggle(group.id)}
+                         >
+                           <Star 
+                             className={`h-4 w-4 transition-all duration-300 ${
+                               isFavorite(parseInt(group.id)) ? 'fill-current' : ''
+                             }`} 
+                           />
+                         </Button>
+                         </div>
                       </CardContent>
                     </Card>
                      ))}
@@ -389,39 +415,51 @@ export default function Groups() {
                         </Badge>
                       </div>
                       
-                      <div className="flex gap-2">
-                        {group.isJoined ? (
-                          <Button asChild variant="gaming" className="flex-1">
-                            <Link to={`/groups/${group.id}`}>
-                              Ver Grupo
-                            </Link>
-                          </Button>
-                        ) : (
-                        <Button 
-                          variant="gaming" 
-                          className="flex-1"
-                          onClick={() => handleJoinGroup(group.id)}
-                        >
-                          Entrar
-                        </Button>
-                      )}
-                      <Button 
-                        size="icon" 
-                        variant="ghost" 
-                        className={`transition-all duration-300 ${
-                          isFavorite(parseInt(group.id))
-                            ? 'text-yellow-400 hover:text-yellow-300' 
-                            : 'text-muted-foreground hover:text-yellow-400'
-                        }`}
-                        onClick={() => handleFavoriteToggle(group.id)}
-                      >
-                        <Star 
-                          className={`h-4 w-4 transition-all duration-300 ${
-                            isFavorite(parseInt(group.id)) ? 'fill-current' : ''
-                          }`} 
-                        />
-                      </Button>
-                      </div>
+                       <div className="flex gap-2">
+                         {/* Admin Edit Button */}
+                         {!permissionsLoading && permissions.isAdmin && (
+                           <Button 
+                             size="icon" 
+                             variant="ghost" 
+                             className="text-muted-foreground hover:text-gaming-neon-blue"
+                             onClick={() => handleEditGroup(group)}
+                           >
+                             <Settings className="h-4 w-4" />
+                           </Button>
+                         )}
+                         
+                         {group.isJoined ? (
+                           <Button asChild variant="gaming" className="flex-1">
+                             <Link to={`/groups/${group.id}`}>
+                               Ver Grupo
+                             </Link>
+                           </Button>
+                         ) : (
+                         <Button 
+                           variant="gaming" 
+                           className="flex-1"
+                           onClick={() => handleJoinGroup(group.id)}
+                         >
+                           Entrar
+                         </Button>
+                       )}
+                       <Button 
+                         size="icon" 
+                         variant="ghost" 
+                         className={`transition-all duration-300 ${
+                           isFavorite(parseInt(group.id))
+                             ? 'text-yellow-400 hover:text-yellow-300' 
+                             : 'text-muted-foreground hover:text-yellow-400'
+                         }`}
+                         onClick={() => handleFavoriteToggle(group.id)}
+                       >
+                         <Star 
+                           className={`h-4 w-4 transition-all duration-300 ${
+                             isFavorite(parseInt(group.id)) ? 'fill-current' : ''
+                           }`} 
+                         />
+                       </Button>
+                       </div>
                     </CardContent>
                   </Card>
                    ))}
@@ -469,6 +507,14 @@ export default function Groups() {
         open={createModalOpen}
         onOpenChange={setCreateModalOpen}
         onGroupCreated={handleGroupCreated}
+      />
+
+      {/* Modal de Edição de Grupo */}
+      <EditGroupModal
+        open={editModalOpen}
+        onOpenChange={setEditModalOpen}
+        group={selectedGroup}
+        onGroupUpdated={handleGroupUpdated}
       />
     </div>
   );
