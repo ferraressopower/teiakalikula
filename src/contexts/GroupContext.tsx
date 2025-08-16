@@ -83,10 +83,10 @@ export function GroupProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Fetch groups when component mounts or user changes
+  // Fetch groups when component mounts, user changes, or member counts change
   useEffect(() => {
     fetchGroups();
-  }, [user]);
+  }, [user, getMemberCount]);
 
   const joinGroup = (groupId: string) => {
     if (!user) {
@@ -162,15 +162,15 @@ export function GroupProvider({ children }: { children: ReactNode }) {
         // Upload to Supabase Storage
         const fileName = `${groupId}-${Date.now()}.${imageFile.name.split('.').pop()}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('avatars')
-          .upload(`groups/${fileName}`, imageFile);
+          .from('groups')
+          .upload(`covers/${fileName}`, imageFile);
 
         if (uploadError) throw uploadError;
 
         // Get public URL
         const { data: urlData } = supabase.storage
-          .from('avatars')
-          .getPublicUrl(`groups/${fileName}`);
+          .from('groups')
+          .getPublicUrl(`covers/${fileName}`);
         
         coverImageUrl = urlData.publicUrl;
       }

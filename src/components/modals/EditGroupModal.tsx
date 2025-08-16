@@ -69,15 +69,15 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
       if (formData.imageFile) {
         const fileName = `group-${group.id}-${Date.now()}-${formData.imageFile.name}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
-          .from('avatars')
-          .upload(`groups/${fileName}`, formData.imageFile);
+          .from('groups')
+          .upload(`covers/${fileName}`, formData.imageFile);
 
         if (uploadError) throw uploadError;
 
         // Get public URL
         const { data: urlData } = supabase.storage
-          .from('avatars')
-          .getPublicUrl(`groups/${fileName}`);
+          .from('groups')
+          .getPublicUrl(`covers/${fileName}`);
         
         coverImageUrl = urlData.publicUrl;
       }
