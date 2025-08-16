@@ -27,6 +27,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
     category: group?.category || "",
     isPrivate: group?.isPrivate || false,
     thumbnail: group?.thumbnail || "",
+    imageFile: null as File | null,
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -41,6 +42,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
         category: group.category,
         isPrivate: group.isPrivate,
         thumbnail: group.thumbnail,
+        imageFile: null,
       });
     }
   }, [group]);
@@ -61,13 +63,32 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
     setIsLoading(true);
 
     try {
+      let coverImageUrl = formData.thumbnail;
+      
+      // Upload new image if selected
+      if (formData.imageFile) {
+        const fileName = `group-${group.id}-${Date.now()}-${formData.imageFile.name}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(`groups/${fileName}`, formData.imageFile);
+
+        if (uploadError) throw uploadError;
+
+        // Get public URL
+        const { data: urlData } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(`groups/${fileName}`);
+        
+        coverImageUrl = urlData.publicUrl;
+      }
+
       // Update group in Supabase
       const { data: updatedGroup, error } = await supabase
         .from('groups')
         .update({
           name: formData.name,
           description: formData.description,
-          cover_image: formData.thumbnail || null,
+          cover_image: coverImageUrl || null,
         })
         .eq('id', group.id)
         .select()
@@ -83,7 +104,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
         name: updatedGroup.name,
         description: updatedGroup.description || '',
         category: formData.category,
-        thumbnail: updatedGroup.cover_image || group.thumbnail,
+        thumbnail: coverImageUrl,
         isPrivate: formData.isPrivate,
       };
 
@@ -101,11 +122,32 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
   };
 
   const handleImageUpload = () => {
-    // Simulação de upload de imagem
-    const mockImageUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=300&fit=crop";
-    setFormData(prev => ({ ...prev, thumbnail: mockImageUrl }));
-    
-    toast.success("A imagem de capa foi definida com sucesso.");
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+          toast.error("A imagem deve ter no máximo 5MB");
+          return;
+        }
+        
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+          toast.error("Por favor, selecione apenas arquivos de imagem");
+          return;
+        }
+        
+        // Create preview URL
+        const previewUrl = URL.createObjectURL(file);
+        setFormData(prev => ({ ...prev, thumbnail: previewUrl, imageFile: file }));
+        
+        toast.success("Imagem selecionada com sucesso!");
+      }
+    };
+    input.click();
   };
 
   if (!group) return null;
@@ -194,7 +236,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
                       size="icon"
                       variant="destructive"
                       className="absolute -top-2 -right-2 h-6 w-6"
-                      onClick={() => setFormData(prev => ({ ...prev, thumbnail: "" }))}
+                      onClick={() => setFormData(prev => ({ ...prev, thumbnail: group?.thumbnail || "", imageFile: null }))}
                     >
                       <X className="h-3 w-3" />
                     </Button>

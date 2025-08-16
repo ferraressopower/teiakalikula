@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { generateThumbnail, generateFallbackThumbnail } from '@/utils/imageUtils';
+import { useGroupMembers } from '@/hooks/useGroupMembers';
 
 interface Group {
   id: string;
@@ -30,6 +31,7 @@ const GroupContext = createContext<GroupContextType | undefined>(undefined);
 export function GroupProvider({ children }: { children: ReactNode }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const { user } = useAuth();
+  const { getMemberCount } = useGroupMembers();
 
   // Fetch groups from Supabase
   const fetchGroups = async () => {
@@ -66,7 +68,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
         id: group.id,
         name: group.name,
         description: group.description || '',
-        members: 1243, // Default member count - you can add real count later
+        members: getMemberCount(group.id),
         category: 'Tecnologia', // Default category - you can add real category later
         thumbnail: group.cover_image || "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&h=400&fit=crop",
         isPrivate: false, // Default - you can add real privacy setting later
@@ -109,7 +111,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           // Update local state
           setGroups(prev => prev.map(group => 
             group.id === groupId 
-              ? { ...group, isJoined: true }
+              ? { ...group, isJoined: true, members: group.members + 1 }
               : group
           ));
         }
@@ -137,7 +139,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           // Update local state
           setGroups(prev => prev.map(group => 
             group.id === groupId 
-              ? { ...group, isJoined: false }
+              ? { ...group, isJoined: false, members: Math.max(0, group.members - 1) }
               : group
           ));
         }

@@ -25,6 +25,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
     category: "",
     isPrivate: false,
     thumbnail: "",
+    imageFile: null as File | null,
   });
   const [isLoading, setIsLoading] = useState(false);
 
@@ -46,6 +47,25 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
     setIsLoading(true);
 
     try {
+      let coverImageUrl = null;
+      
+      // Upload image if selected
+      if (formData.imageFile) {
+        const fileName = `group-${Date.now()}-${formData.imageFile.name}`;
+        const { data: uploadData, error: uploadError } = await supabase.storage
+          .from('avatars')
+          .upload(`groups/${fileName}`, formData.imageFile);
+
+        if (uploadError) throw uploadError;
+
+        // Get public URL
+        const { data: urlData } = supabase.storage
+          .from('avatars')
+          .getPublicUrl(`groups/${fileName}`);
+        
+        coverImageUrl = urlData.publicUrl;
+      }
+
       // Create group in Supabase
       const { data: newGroup, error } = await supabase
         .from('groups')
@@ -53,7 +73,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
           {
             name: formData.name,
             description: formData.description,
-            cover_image: formData.thumbnail || null,
+            cover_image: coverImageUrl,
             created_by: user.id,
           }
         ])
@@ -88,6 +108,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
         category: "",
         isPrivate: false,
         thumbnail: "",
+        imageFile: null,
       });
       
       onOpenChange(false);
@@ -100,11 +121,32 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
   };
 
   const handleImageUpload = () => {
-    // Simulação de upload de imagem
-    const mockImageUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=400&h=300&fit=crop";
-    setFormData(prev => ({ ...prev, thumbnail: mockImageUrl }));
-    
-    toast("A imagem de capa foi definida com sucesso.");
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (file) {
+        // Validate file size (max 5MB)
+        if (file.size > 5 * 1024 * 1024) {
+          toast.error("A imagem deve ter no máximo 5MB");
+          return;
+        }
+        
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+          toast.error("Por favor, selecione apenas arquivos de imagem");
+          return;
+        }
+        
+        // Create preview URL
+        const previewUrl = URL.createObjectURL(file);
+        setFormData(prev => ({ ...prev, thumbnail: previewUrl, imageFile: file }));
+        
+        toast.success("Imagem selecionada com sucesso!");
+      }
+    };
+    input.click();
   };
 
   return (
@@ -190,7 +232,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
                       size="icon"
                       variant="destructive"
                       className="absolute -top-2 -right-2 h-6 w-6"
-                      onClick={() => setFormData(prev => ({ ...prev, thumbnail: "" }))}
+                      onClick={() => setFormData(prev => ({ ...prev, thumbnail: "", imageFile: null }))}
                     >
                       <X className="h-3 w-3" />
                     </Button>
