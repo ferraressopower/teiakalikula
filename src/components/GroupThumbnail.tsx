@@ -46,15 +46,17 @@ export function GroupThumbnail({
           "object-cover transition-all duration-300",
           className
         )}
+        onLoad={() => onLoad?.()} // Garantir que onLoad seja chamado mesmo para fallback
       />
     );
   }
 
   return (
-    <div className="relative">
+    <>
+      {/* Loading placeholder que é mostrado apenas no carregamento inicial */}
       {isLoading && (
         <div className={cn(
-          "absolute inset-0 bg-gaming-surface animate-pulse rounded",
+          "absolute inset-0 bg-gaming-surface animate-pulse rounded z-10",
           "flex items-center justify-center",
           className
         )}>
@@ -68,10 +70,11 @@ export function GroupThumbnail({
         onError={handleError}
         className={cn(
           "object-cover transition-all duration-300",
-          isLoading && "opacity-0",
+          !isLoading && "opacity-100", // Sempre visível quando não está carregando
           className
         )}
+        style={{ opacity: isLoading ? 0 : 1 }} // Controle direto da opacidade
       />
-    </div>
+    </>
   );
 }

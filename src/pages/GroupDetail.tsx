@@ -121,7 +121,14 @@ export default function GroupDetail() {
   // Buscar posts específicos do grupo
   const groupPosts = getPostsByGroup(id || "1");
 
+  // Verificar se o grupo existe e se o usuário é membro
   if (!displayGroup) {
+    navigate('/groups');
+    return null;
+  }
+
+  // Se o grupo existe mas o usuário não é membro, redirecionar para a página geral de grupos
+  if (!displayGroup.isJoined) {
     navigate('/groups');
     return null;
   }

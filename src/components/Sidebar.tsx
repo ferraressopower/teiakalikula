@@ -129,7 +129,7 @@ export function Sidebar() {
           <ScrollArea className="h-full">
             <div className="space-y-2 pr-2">
               {sidebarGroups.map(group => <Button key={group.id} variant="ghost" className="w-full justify-start h-auto p-3 hover:bg-gaming-surface hover:border-gaming-neon-blue/30 transition-all duration-300 border border-border/30" asChild>
-                  <Link to={`/groups/${group.id}`}>
+                  <Link to={group.isJoined ? `/groups/${group.id}` : '/groups'}>
                     <div className="flex items-center w-full">
                       <div className="flex-1 text-left">
                         <div className="flex items-center space-x-2">
