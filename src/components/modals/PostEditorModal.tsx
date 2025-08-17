@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ImageUploadModal } from "./ImageUploadModal";
-
+import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { PollModal } from "./PollModal";
 import {
   Plus,
@@ -57,8 +57,9 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
   
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
   
-  const [isPollModalOpen, setIsPollModalOpen] = useState(false);
+const [isPollModalOpen, setIsPollModalOpen] = useState(false);
 
+const { getUserAvatar, isAvatarImage, getDisplayName } = useUserProfileContext();
   const handleImageSubmit = (data: { text: string; image: File | null }) => {
     if (data.image) {
       setSelectedImage(data.image);
@@ -134,11 +135,14 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
             {/* User Avatar */}
             <div className="flex items-center space-x-3">
               <Avatar>
-                <AvatarImage src="https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=40&h=40&fit=crop&crop=face" />
-                <AvatarFallback>U</AvatarFallback>
+                {isAvatarImage() ? (
+                  <AvatarImage src={getUserAvatar()} alt="Foto do usuário" draggable={false} />
+                ) : (
+                  <AvatarFallback>{getUserAvatar()}</AvatarFallback>
+                )}
               </Avatar>
               <div>
-                <p className="font-medium text-foreground">Seu Nome</p>
+                <p className="font-medium text-foreground">{getDisplayName()}</p>
                 <p className="text-sm text-muted-foreground">Publicando no grupo</p>
               </div>
             </div>
