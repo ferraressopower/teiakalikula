@@ -146,7 +146,7 @@ export default function Achievements() {
                     <Trophy className="h-6 w-6 lg:h-8 lg:w-8 text-yellow-500 flex-shrink-0" />
                     Minhas Conquistas
                   </h1>
-                  <p className="text-muted-foreground text-sm lg:text-base">Acompanhe seu progresso e celebre suas conquistas na comunidade,, os "Pontos de Conquistas" não ifluenciam no Ranking geral da comunidade</p>
+                  <p className="text-muted-foreground text-sm lg:text-base">Acompanhe seu progresso e celebre suas conquistas na comunidade, os "Pontos de Conquistas" não ifluenciam no Ranking geral da comunidade</p>
                 </div>
 
                 {/* Stats Overview */}
