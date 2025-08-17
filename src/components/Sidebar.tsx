@@ -120,9 +120,7 @@ export function Sidebar() {
       <div className="flex-1 px-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-muted-foreground">GRUPOS</h3>
-          <Button size="icon" variant="ghost" className="h-6 w-6">
-            <Plus className="h-4 w-4" />
-          </Button>
+          
         </div>
         
         <div className="relative h-32 overflow-hidden">
