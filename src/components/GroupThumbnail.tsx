@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { generateFallbackThumbnail } from "@/utils/imageUtils";
 
@@ -22,57 +22,40 @@ export function GroupThumbnail({
   onError
 }: GroupThumbnailProps) {
   const [imageError, setImageError] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
+  const fallbackImage = useMemo(() => generateFallbackThumbnail(groupName, category), [groupName, category]);
 
   const handleError = () => {
     setImageError(true);
-    setIsLoading(false);
     onError?.();
-  };
-
-  const handleLoad = () => {
-    setIsLoading(false);
-    onLoad?.();
   };
 
   // Se houve erro na imagem ou se a imagem está faltando, usar fallback
   if (imageError || !src) {
-    const fallbackImage = generateFallbackThumbnail(groupName, category);
     return (
       <img
         src={fallbackImage}
         alt={alt}
-        loading="eager"
-        decoding="async"
-        fetchPriority="high"
         className={cn(
-          "object-cover transition-opacity duration-300",
+          "object-cover",
           className
         )}
-        onLoad={() => onLoad?.()} // Garantir que onLoad seja chamado mesmo para fallback
+        onLoad={() => onLoad?.()}
+        draggable={false}
       />
     );
   }
 
   return (
-    <>
-      
-
-      <img
-        src={src}
-        alt={alt}
-        loading="eager"
-        decoding="async"
-        fetchPriority="high"
-        onLoad={handleLoad}
-        onError={handleError}
-        className={cn(
-          "object-cover transition-opacity duration-300",
-          !isLoading && "opacity-100", // Sempre visível quando não está carregando
-          className
-        )}
-        style={{ opacity: isLoading ? 0 : 1 }} // Controle direto da opacidade
-      />
-    </>
+    <img
+      src={src}
+      alt={alt}
+      onError={handleError}
+      onLoad={() => onLoad?.()}
+      className={cn(
+        "object-cover",
+        className
+      )}
+      draggable={false}
+    />
   );
 }
