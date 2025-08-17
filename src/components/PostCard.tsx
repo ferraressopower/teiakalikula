@@ -234,7 +234,9 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
                 <img 
                   src={author.avatar} 
                   alt={author.name}
-                  className="h-12 w-12 rounded-full object-cover"
+                  className="h-12 w-12 rounded-full object-cover transition-opacity duration-300"
+                  loading="lazy"
+                  decoding="async"
                 />
               ) : (
                 <div className="h-12 w-12 rounded-full bg-gradient-primary flex items-center justify-center">

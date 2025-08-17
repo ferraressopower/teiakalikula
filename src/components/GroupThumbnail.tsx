@@ -42,8 +42,11 @@ export function GroupThumbnail({
       <img
         src={fallbackImage}
         alt={alt}
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
         className={cn(
-          "object-cover transition-all duration-300",
+          "object-cover transition-opacity duration-300",
           className
         )}
         onLoad={() => onLoad?.()} // Garantir que onLoad seja chamado mesmo para fallback
@@ -53,23 +56,18 @@ export function GroupThumbnail({
 
   return (
     <>
-      {/* Loading placeholder que é mostrado apenas no carregamento inicial */}
-      {isLoading && (
-        <div className={cn(
-          "absolute inset-0 bg-gaming-surface animate-pulse rounded z-10",
-          "flex items-center justify-center",
-          className
-        )}>
-          <div className="w-8 h-8 border-2 border-gaming-neon-blue border-t-transparent rounded-full animate-spin" />
-        </div>
-      )}
+      
+
       <img
         src={src}
         alt={alt}
+        loading="eager"
+        decoding="async"
+        fetchPriority="high"
         onLoad={handleLoad}
         onError={handleError}
         className={cn(
-          "object-cover transition-all duration-300",
+          "object-cover transition-opacity duration-300",
           !isLoading && "opacity-100", // Sempre visível quando não está carregando
           className
         )}
