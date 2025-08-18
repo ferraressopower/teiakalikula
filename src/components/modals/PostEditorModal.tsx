@@ -132,7 +132,7 @@ const avatarFallbackText = useMemo(() => (!isAvatarImage() ? getUserAvatar() : "
 
   return (
     <>
-      <Dialog open={isOpen} onOpenChange={handleClose}>
+      <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleClose(); }}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto bg-gaming-surface border-gaming-accent">
           <DialogHeader>
             <DialogTitle className="text-xl font-bold text-foreground">
