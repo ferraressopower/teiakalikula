@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Dialog,
   DialogContent,
@@ -59,7 +59,10 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
   
 const [isPollModalOpen, setIsPollModalOpen] = useState(false);
 
-const { getUserAvatar, isAvatarImage, getDisplayName } = useUserProfileContext();
+const { userProfile, getUserAvatar, isAvatarImage, getDisplayName } = useUserProfileContext();
+const avatarIsImage = useMemo(() => isAvatarImage(), [userProfile?.avatar_url]);
+const avatarSrc = useMemo(() => (avatarIsImage ? getUserAvatar() : null), [avatarIsImage, userProfile?.avatar_url]);
+const avatarFallbackText = useMemo(() => (!avatarIsImage ? getUserAvatar() : ""), [avatarIsImage, userProfile?.avatar_url]);
   const handleImageSubmit = (data: { text: string; image: File | null }) => {
     if (data.image) {
       setSelectedImage(data.image);
@@ -135,10 +138,10 @@ const { getUserAvatar, isAvatarImage, getDisplayName } = useUserProfileContext()
             {/* User Avatar */}
             <div className="flex items-center space-x-3">
               <Avatar>
-                {isAvatarImage() ? (
-                  <AvatarImage src={getUserAvatar()} alt="Foto do usuário" draggable={false} />
+                {avatarIsImage && avatarSrc ? (
+                  <AvatarImage src={avatarSrc} alt="Foto do usuário" />
                 ) : null}
-                <AvatarFallback>{getUserAvatar()}</AvatarFallback>
+                <AvatarFallback>{avatarFallbackText || getUserAvatar()}</AvatarFallback>
               </Avatar>
               <div>
                 <p className="font-medium text-foreground">{getDisplayName()}</p>
