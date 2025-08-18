@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -60,9 +60,18 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
 const [isPollModalOpen, setIsPollModalOpen] = useState(false);
 
 const { userProfile, getUserAvatar, isAvatarImage, getDisplayName } = useUserProfileContext();
-const avatarIsImage = useMemo(() => isAvatarImage(), [userProfile?.avatar_url]);
-const avatarSrc = useMemo(() => (avatarIsImage ? getUserAvatar() : null), [avatarIsImage, userProfile?.avatar_url]);
-const avatarFallbackText = useMemo(() => (!avatarIsImage ? getUserAvatar() : ""), [avatarIsImage, userProfile?.avatar_url]);
+const [stableAvatarUrl, setStableAvatarUrl] = useState<string | null>(null);
+const [avatarError, setAvatarError] = useState(false);
+
+useEffect(() => {
+  if (isOpen) {
+    const hasImage = isAvatarImage();
+    setStableAvatarUrl(hasImage ? getUserAvatar() : null);
+    setAvatarError(false);
+  }
+}, [isOpen, userProfile?.avatar_url]);
+
+const avatarFallbackText = useMemo(() => (!isAvatarImage() ? getUserAvatar() : ""), [userProfile?.avatar_url]);
   const handleImageSubmit = (data: { text: string; image: File | null }) => {
     if (data.image) {
       setSelectedImage(data.image);
@@ -138,8 +147,12 @@ const avatarFallbackText = useMemo(() => (!avatarIsImage ? getUserAvatar() : "")
             {/* User Avatar */}
             <div className="flex items-center space-x-3">
               <Avatar>
-                {avatarIsImage && avatarSrc ? (
-                  <AvatarImage src={avatarSrc} alt="Foto do usuário" />
+                {stableAvatarUrl && !avatarError ? (
+                  <AvatarImage 
+                    src={stableAvatarUrl} 
+                    alt="Foto do usuário" 
+                    onError={() => setAvatarError(true)}
+                  />
                 ) : null}
                 <AvatarFallback>{avatarFallbackText || getUserAvatar()}</AvatarFallback>
               </Avatar>
