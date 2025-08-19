@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 
-// Cache to remember which image URLs have finished loading to avoid re-flashing
+// Simple in-memory cache to remember URLs that already loaded
 const loadedCache = new Set<string>();
 
 interface StableUserAvatarProps {
@@ -10,19 +10,19 @@ interface StableUserAvatarProps {
   alt?: string;
 }
 
+// Reusable avatar component used everywhere to ensure consistent behavior
 export function StableUserAvatar({ className, alt = "Foto do usuário" }: StableUserAvatarProps) {
-  const { userProfile, getDisplayName } = useUserProfileContext();
+  const { getUserAvatar, isAvatarImage } = useUserProfileContext();
 
-  // Take a stable snapshot of the current avatar URL while the component is mounted
-  const currentUrl = userProfile?.avatar_url || null;
-  const stableUrlRef = useRef<string | null>(null);
+  // Use the same logic as feed composer: getUserAvatar() + isAvatarImage()
+  const currentUrl = isAvatarImage() ? getUserAvatar() : null;
 
-  // Only update the stable URL if the actual URL value changes
+  // Keep a stable URL snapshot for this component's lifecycle to avoid src toggling
+  const stableUrlRef = useRef<string | null>(currentUrl);
   useEffect(() => {
     if (currentUrl && stableUrlRef.current !== currentUrl) {
       stableUrlRef.current = currentUrl;
     }
-    // If the avatar is removed, keep last good image for this session to avoid flicker
     if (!currentUrl && !stableUrlRef.current) {
       stableUrlRef.current = null;
     }
@@ -30,7 +30,7 @@ export function StableUserAvatar({ className, alt = "Foto do usuário" }: Stable
 
   const [loaded, setLoaded] = useState<boolean>(() => (currentUrl ? loadedCache.has(currentUrl) : false));
 
-  // Preload and remember loaded state per-URL to prevent fallback flashing on re-renders
+  // Preload image and cache its loaded state to prevent fallback flashing
   useEffect(() => {
     const url = stableUrlRef.current;
     if (!url) return;
@@ -61,7 +61,8 @@ export function StableUserAvatar({ className, alt = "Foto do usuário" }: Stable
     };
   }, [currentUrl]);
 
-  const fallbackText = useMemo(() => getDisplayName().slice(0, 2).toUpperCase(), [getDisplayName]);
+  // Feed uses getUserAvatar() also for fallback initials
+  const fallbackText = useMemo(() => getUserAvatar(), [getUserAvatar]);
 
   return (
     <Avatar className={className}>
@@ -72,6 +73,7 @@ export function StableUserAvatar({ className, alt = "Foto do usuário" }: Stable
           className={`transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
           decoding="async"
           loading="eager"
+          fetchPriority="high"
           referrerPolicy="no-referrer"
         />
       ) : null}
