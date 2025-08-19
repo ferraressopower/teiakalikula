@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { useSavedPosts } from "@/hooks/useSavedPosts";
 import { 
   Bookmark, 
   MessageCircle, 
@@ -20,100 +21,13 @@ import {
   ExternalLink
 } from "lucide-react";
 
-const savedPosts = [
-  {
-    author: {
-      name: "Ana Silva",
-      avatar: "AS",
-      level: 22,
-      badge: "VIP"
-    },
-    content: {
-      text: "🚀 Acabei de lançar meu primeiro projeto Web3! Depois de meses de desenvolvimento, finalmente consegui criar uma DApp que conecta gamers e permite trocas de itens entre diferentes jogos.",
-      type: "text" as const,
-      image: "https://images.unsplash.com/photo-1640161704729-cbe966a08476?w=600&h=400&fit=crop&crop=center"
-    },
-    engagement: {
-      likes: 234,
-      comments: 56,
-      shares: 23,
-      isLiked: true,
-      isBookmarked: true
-    },
-    timestamp: "2d",
-    group: "🚀 Web3 Brasil",
-    savedAt: "Há 2 dias"
-  },
-  {
-    author: {
-      name: "Carlos Mendes",
-      avatar: "CM",
-      level: 15,
-      badge: "Moderador"
-    },
-    content: {
-      text: "Tutorial completo: Como construir uma API GraphQL performática com Node.js e TypeScript. Incluí exemplos práticos de otimização e cache.",
-      type: "text" as const
-    },
-    engagement: {
-      likes: 189,
-      comments: 34,
-      shares: 18,
-      isLiked: false,
-      isBookmarked: true
-    },
-    timestamp: "1w",
-    group: "💻 Desenvolvedores",
-    savedAt: "Há 1 semana"
-  }
-];
+const savedPosts: any[] = [];
 
-const savedComments = [
-  {
-    id: 1,
-    author: { name: "Lisa Wang", avatar: "LW" },
-    content: "Excelente explicação sobre hooks customizados! Salvei para estudar depois.",
-    post: "Tutorial: React Hooks Avançados",
-    savedAt: "Há 3 dias"
-  },
-  {
-    id: 2,
-    author: { name: "Mike Torres", avatar: "MT" },
-    content: "Esse approach para gerenciamento de estado é genial. Vou implementar no meu projeto.",
-    post: "Zustand vs Redux: Comparação",
-    savedAt: "Há 5 dias"
-  }
-];
+const savedComments: any[] = [];
 
-const savedGroups = [
-  {
-    id: 1,
-    name: "🚀 Web3 Brasil",
-    members: 1243,
-    savedAt: "Há 1 semana"
-  },
-  {
-    id: 2,
-    name: "🎨 Design Systems",
-    members: 567,
-    savedAt: "Há 2 semanas"
-  }
-];
+const savedGroups: any[] = [];
 
-const savedLinks = [
-  {
-    id: 1,
-    title: "The Complete Guide to React Performance",
-    url: "https://react-performance.guide",
-    savedAt: "Há 4 dias"
-  },
-  {
-    id: 2,
-    title: "TypeScript Best Practices 2024",
-    url: "https://typescript-guide.dev",
-    savedAt: "Há 1 semana"
-  }
-];
+const savedLinks: any[] = [];
 
 const categories = [
   { label: "Todos", value: "all", icon: Bookmark, count: 12 },
@@ -133,11 +47,43 @@ export default function Saved() {
   const [groups, setGroups] = useState(savedGroups);
   const [links, setLinks] = useState(savedLinks);
 
-  const handleClearAll = () => {
-    setPosts([]);
-    setComments([]);
-    setGroups([]);
-    setLinks([]);
+  // Real data: saved posts from Supabase
+  const { items, loading, unsave } = useSavedPosts();
+
+  const mappedPosts = useMemo(() => items.map((it) => ({
+    id: it.post?.id,
+    authorUserId: it.post?.user_id,
+    author: {
+      name: it.author?.display_name || "Usuário",
+      avatar: it.author?.avatar_url || (it.author?.display_name?.charAt(0).toUpperCase() || "U"),
+      level: it.author?.gamification_level || 1,
+    },
+    content: {
+      text: it.post?.content_text || "",
+      image: it.post?.content_image || undefined,
+      videoUrl: it.post?.content_video_url || undefined,
+      embedUrl: it.post?.content_embed_url || undefined,
+      type: (it.post?.content_type as any) || "text",
+    },
+    engagement: {
+      likes: it.post?.likes_count || 0,
+      comments: it.post?.comments_count || 0,
+      shares: it.post?.shares_count || 0,
+      isLiked: false,
+      isBookmarked: true,
+    },
+    timestamp: new Date(it.post?.created_at || Date.now()).toISOString(),
+    group: it.post?.group_name || undefined,
+    savedAt: new Date(it.saved_at).toLocaleDateString('pt-BR')
+  })), [items]);
+
+  useEffect(() => {
+    setPosts(mappedPosts as any);
+  }, [mappedPosts]);
+
+  const handleClearAll = async () => {
+    const ids = items.map((i) => i.post_id);
+    await Promise.all(ids.map((id) => unsave(id)));
     toast({
       title: "Conteúdo removido",
       description: "Todos os itens salvos foram removidos com sucesso.",

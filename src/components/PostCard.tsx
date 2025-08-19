@@ -16,6 +16,7 @@ import { usePostInteractions } from "@/hooks/usePostInteractions";
 import { usePosts } from "@/hooks/usePosts";
 import { ImageViewModal } from "@/components/modals/ImageViewModal";
 import { LinkPreview } from "@/components/LinkPreview";
+import { useSavedPosts } from "@/hooks/useSavedPosts";
 
 interface PostCardProps {
   id?: string | number;
