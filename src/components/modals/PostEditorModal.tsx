@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { StableUserAvatar } from "@/components/StableUserAvatar";
 import { ImageUploadModal } from "./ImageUploadModal";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { PollModal } from "./PollModal";
@@ -59,19 +59,7 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
   
 const [isPollModalOpen, setIsPollModalOpen] = useState(false);
 
-const { userProfile, getUserAvatar, isAvatarImage, getDisplayName } = useUserProfileContext();
-const [stableAvatarUrl, setStableAvatarUrl] = useState<string | null>(null);
-const [avatarError, setAvatarError] = useState(false);
-
-useEffect(() => {
-  if (isOpen) {
-    const hasImage = isAvatarImage();
-    setStableAvatarUrl(hasImage ? getUserAvatar() : null);
-    setAvatarError(false);
-  }
-}, [isOpen, userProfile?.avatar_url]);
-
-const avatarFallbackText = useMemo(() => (!isAvatarImage() ? getUserAvatar() : ""), [userProfile?.avatar_url]);
+const { getDisplayName } = useUserProfileContext();
   const handleImageSubmit = (data: { text: string; image: File | null }) => {
     if (data.image) {
       setSelectedImage(data.image);
@@ -146,16 +134,7 @@ const avatarFallbackText = useMemo(() => (!isAvatarImage() ? getUserAvatar() : "
           <div className="space-y-6">
             {/* User Avatar */}
             <div className="flex items-center space-x-3">
-              <Avatar>
-                {stableAvatarUrl && !avatarError ? (
-                  <AvatarImage 
-                    src={stableAvatarUrl} 
-                    alt="Foto do usuário" 
-                    onError={() => setAvatarError(true)}
-                  />
-                ) : null}
-                <AvatarFallback>{avatarFallbackText || getUserAvatar()}</AvatarFallback>
-              </Avatar>
+              <StableUserAvatar className="h-10 w-10" />
               <div>
                 <p className="font-medium text-foreground">{getDisplayName()}</p>
                 <p className="text-sm text-muted-foreground">Publicando no grupo</p>
