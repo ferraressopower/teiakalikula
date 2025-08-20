@@ -90,8 +90,12 @@ export default function Saved() {
     });
   };
 
-  const handleRemovePost = (index: number) => {
-    setPosts(posts.filter((_, i) => i !== index));
+  const handleRemovePost = async (postId: string | undefined, index: number) => {
+    if (postId) {
+      await unsave(postId);
+    }
+    // Optimistic UI update
+    setPosts((prev) => prev.filter((_, i) => i !== index));
     toast({
       title: "Post removido",
       description: "O post foi removido dos seus salvos.",
@@ -248,7 +252,7 @@ export default function Saved() {
                             variant="ghost" 
                             size="icon" 
                             className="h-8 w-8 bg-gaming-surface/80 hover:bg-gaming-surface"
-                            onClick={() => window.open(`/post/${index}`, '_blank')}
+                            onClick={() => post.id && window.open(`/post/${post.id}`, '_blank')}
                           >
                             <ExternalLink className="h-4 w-4" />
                           </Button>
@@ -262,7 +266,7 @@ export default function Saved() {
                             variant="ghost" 
                             size="sm" 
                             className="text-gaming-neon-red hover:text-red-400"
-                            onClick={() => handleRemovePost(index)}
+                            onClick={() => handleRemovePost(post.id, index)}
                           >
                             <Trash2 className="h-3 w-3 mr-1" />
                             Remover
@@ -446,7 +450,271 @@ export default function Saved() {
         <div className="flex w-full">
           <Sidebar />
           <main className="flex-1 max-w-4xl mx-auto p-6">
-            {/* ... keep existing code (all saved content) */}
+            <div className="space-y-6">
+              {/* Header Section */}
+              <div className="flex items-center justify-between">
+                <div>
+                  <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent flex items-center gap-3">
+                    <Bookmark className="h-8 w-8 text-gaming-neon-purple" />
+                    Conteúdo Salvo
+                  </h1>
+                  <p className="text-muted-foreground mt-2">
+                    Todos os seus posts, comentários e links favoritos
+                  </p>
+                </div>
+                {hasAnyContent && (
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-red">
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Limpar Tudo
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent className="bg-gaming-surface border-gaming-accent">
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>Confirmar limpeza</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Tem certeza de que deseja remover todos os itens salvos? Esta ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction onClick={handleClearAll} className="bg-destructive hover:bg-destructive/90">
+                          Limpar Tudo
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                )}
+              </div>
+
+              {hasAnyContent ? (
+                <>
+                  {/* Category Filters */}
+                  <div className="overflow-x-auto">
+                    <div className="flex gap-2 pb-2 min-w-fit">
+                      {updatedCategories.map((category) => (
+                        <Button
+                          key={category.value}
+                          variant={category.value === activeFilter ? "default" : "outline"}
+                          className={
+                            category.value === activeFilter 
+                              ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple"
+                              : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"
+                          }
+                          size="sm"
+                          onClick={() => setActiveFilter(category.value)}
+                        >
+                          <category.icon className="h-4 w-4 mr-2" />
+                          {category.label}
+                          <Badge variant="secondary" className="ml-2">
+                            {category.count}
+                          </Badge>
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Saved Posts */}
+                  {shouldShowSection("posts") && posts.length > 0 && (
+                    <div className="space-y-6">
+                      <h3 className="text-lg font-semibold flex items-center gap-2">
+                        <MessageCircle className="h-5 w-5 text-gaming-neon-blue" />
+                        Posts Salvos
+                      </h3>
+                      {posts.map((post, index) => (
+                        <div key={index} className="relative">
+                          <div className="absolute top-4 right-4 z-10">
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 bg-gaming-surface/80 hover:bg-gaming-surface"
+                              onClick={() => post.id && window.open(`/post/${post.id}`, '_blank')}
+                            >
+                              <ExternalLink className="h-4 w-4" />
+                            </Button>
+                          </div>
+                          <PostCard {...post} />
+                          <div className="flex items-center justify-between mt-2 px-4 py-2 bg-gaming-dark/30 rounded-b-lg">
+                            <Badge variant="outline" className="text-xs">
+                              Salvo {post.savedAt}
+                            </Badge>
+                            <Button 
+                              variant="ghost" 
+                              size="sm" 
+                              className="text-gaming-neon-red hover:text-red-400"
+                              onClick={() => handleRemovePost(post.id, index)}
+                            >
+                              <Trash2 className="h-3 w-3 mr-1" />
+                              Remover
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Saved Comments */}
+                  {shouldShowSection("comments") && comments.length > 0 && (
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold flex items-center gap-2">
+                        <MessageCircle className="h-5 w-5 text-gaming-neon-green" />
+                        Comentários Salvos
+                      </h3>
+                      {comments.map((comment) => (
+                        <Card key={comment.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
+                          <CardContent className="p-4">
+                            <div className="flex items-start justify-between gap-4">
+                              <div className="flex-1">
+                                <div className="flex items-center gap-2 mb-2">
+                                  <span className="font-semibold text-gaming-neon-blue">{comment.author.name}</span>
+                                  <span className="text-sm text-muted-foreground">comentou em</span>
+                                  <Button 
+                                    variant="link" 
+                                    className="p-0 h-auto font-medium text-foreground hover:text-gaming-neon-blue"
+                                    onClick={() => window.open(`/post/${comment.id}`, '_blank')}
+                                  >
+                                    {comment.post}
+                                  </Button>
+                                </div>
+                                <p className="text-sm">{comment.content}</p>
+                                <div className="flex items-center justify-between mt-3">
+                                  <Badge variant="outline" className="text-xs">
+                                    Salvo {comment.savedAt}
+                                  </Badge>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="text-gaming-neon-red hover:text-red-400"
+                                    onClick={() => handleRemoveComment(comment.id)}
+                                  >
+                                    <Trash2 className="h-3 w-3 mr-1" />
+                                    Remover
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Saved Groups & Links Grid */}
+                  {(shouldShowSection("groups") || shouldShowSection("links")) && (groups.length > 0 || links.length > 0) && (
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                      {/* Saved Groups */}
+                      {shouldShowSection("groups") && groups.length > 0 && (
+                        <div className="space-y-4">
+                          <h3 className="text-lg font-semibold flex items-center gap-2">
+                            <Users className="h-5 w-5 text-gaming-neon-purple" />
+                            Grupos Favoritos
+                          </h3>
+                          {groups.map((group) => (
+                            <Card key={group.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
+                              <CardContent className="p-4">
+                                <div className="flex items-center justify-between">
+                                  <div className="flex-1">
+                                    <Button 
+                                      variant="link" 
+                                      className="p-0 h-auto font-semibold text-foreground hover:text-gaming-neon-purple"
+                                      onClick={() => window.open(`/groups/${group.id}`, '_blank')}
+                                    >
+                                      {group.name}
+                                    </Button>
+                                    <p className="text-sm text-muted-foreground">
+                                      {group.members.toLocaleString()} membros
+                                    </p>
+                                    <Badge variant="outline" className="text-xs mt-1">
+                                      Salvo {group.savedAt}
+                                    </Badge>
+                                  </div>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="text-gaming-neon-red hover:text-red-400"
+                                    onClick={() => handleRemoveGroup(group.id)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Saved Links */}
+                      {shouldShowSection("links") && links.length > 0 && (
+                        <div className="space-y-4">
+                          <h3 className="text-lg font-semibold flex items-center gap-2">
+                            <Link className="h-5 w-5 text-gaming-neon-gold" />
+                            Links Salvos
+                          </h3>
+                          {links.map((link) => (
+                            <Card key={link.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
+                              <CardContent className="p-4">
+                                <div className="flex items-center justify-between">
+                                  <div className="min-w-0 flex-1">
+                                    <Button 
+                                      variant="link" 
+                                      className="p-0 h-auto font-semibold text-foreground hover:text-gaming-neon-gold truncate"
+                                      onClick={() => window.open(link.url, '_blank')}
+                                    >
+                                      {link.title}
+                                    </Button>
+                                    <p className="text-sm text-gaming-neon-blue truncate">
+                                      {link.url}
+                                    </p>
+                                    <Badge variant="outline" className="text-xs mt-1">
+                                      Salvo {link.savedAt}
+                                    </Badge>
+                                  </div>
+                                  <Button 
+                                    variant="ghost" 
+                                    size="sm" 
+                                    className="text-gaming-neon-red hover:text-red-400 ml-2"
+                                    onClick={() => handleRemoveLink(link.id)}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                </div>
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Load More */}
+                  {hasAnyContent && (
+                    <div className="flex justify-center pt-8">
+                      <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
+                        <Bookmark className="h-4 w-4 mr-2" />
+                        Carregar Mais Conteúdo
+                      </Button>
+                    </div>
+                  )}
+                </>
+              ) : (
+                /* Empty State */
+                <div className="text-center py-16">
+                  <div className="flex flex-col items-center gap-4">
+                    <Bookmark className="h-16 w-16 text-muted-foreground/50" />
+                    <div>
+                      <h3 className="text-xl font-semibold mb-2">Você não possui itens salvos no momento</h3>
+                      <p className="text-muted-foreground">
+                        Comece salvando posts, comentários, grupos e links que considera importantes
+                      </p>
+                    </div>
+                    <Button variant="outline" className="mt-4 bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
+                      Explorar Conteúdo
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </main>
           <RightSidebar />
         </div>
