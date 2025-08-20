@@ -1,4 +1,3 @@
-
 import { Image, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -14,7 +13,7 @@ import { useGroups } from "@/contexts/GroupContext";
 import { Post } from "@/contexts/PostContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
+import { StableUserAvatar } from "@/components/StableUserAvatar";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
 import { PollModal } from "./modals/PollModal";
 import { LinkModal } from "./modals/LinkModal";
@@ -38,7 +37,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   
   const { groups } = useGroups();
   const { user } = useAuth();
-  const { getUserAvatar, isAvatarImage } = useUserProfileContext();
   const { toast } = useToast();
   const navigate = useNavigate();
   
@@ -61,15 +59,8 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
     <Card className="bg-gaming-surface border-border/50 mb-6">
       <CardContent className="p-4 md:p-6">
         <div className="flex space-x-3 md:space-x-4">
-          {/* User Avatar */}
-          <Avatar className="h-10 w-10 md:h-12 md:w-12 flex-shrink-0">
-            {isAvatarImage() ? (
-              <AvatarImage src={getUserAvatar()} alt="User avatar" />
-            ) : null}
-            <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm md:text-base font-medium">
-              {getUserAvatar()}
-            </AvatarFallback>
-          </Avatar>
+          {/* User Avatar - Using StableUserAvatar to prevent flickering */}
+          <StableUserAvatar className="h-10 w-10 md:h-12 md:w-12 flex-shrink-0" />
           
           {/* Content */}
           <div className="flex-1 min-w-0 space-y-4">
@@ -278,7 +269,6 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
           setImageModalOpen(false);
         }}
       />
-
 
       <PollModal
         isOpen={pollModalOpen}
