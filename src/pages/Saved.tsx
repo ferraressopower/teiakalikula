@@ -195,10 +195,7 @@ export default function Saved() {
               </div>
               {hasAnyContent && <AlertDialog>
                   <AlertDialogTrigger asChild>
-                    <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-red">
-                      <Trash2 className="h-4 w-4 mr-2" />
-                      Limpar Tudo
-                    </Button>
+                    
                   </AlertDialogTrigger>
                   <AlertDialogContent className="bg-gaming-surface border-gaming-accent">
                     <AlertDialogHeader>
