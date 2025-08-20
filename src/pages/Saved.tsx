@@ -21,12 +21,9 @@ import {
   ExternalLink
 } from "lucide-react";
 
-const savedPosts: any[] = [];
-
+// Empty arrays - we now use real data from useSavedPosts
 const savedComments: any[] = [];
-
 const savedGroups: any[] = [];
-
 const savedLinks: any[] = [];
 
 const categories = [
@@ -42,7 +39,7 @@ export default function Saved() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const { toast } = useToast();
   const [activeFilter, setActiveFilter] = useState<string>("all");
-  const [posts, setPosts] = useState(savedPosts);
+  const [posts, setPosts] = useState<any[]>([]);
   const [comments, setComments] = useState(savedComments);
   const [groups, setGroups] = useState(savedGroups);
   const [links, setLinks] = useState(savedLinks);

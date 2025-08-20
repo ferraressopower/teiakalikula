@@ -88,6 +88,9 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
     loading: interactionsLoading
   } = usePostInteractions(postId);
   
+  // Use real saved posts functionality
+  const { isSaved, toggleSave } = useSavedPosts();
+  
   // Check if current user is the author
   const isAuthor = user && authorUserId ? user.id === authorUserId : false;
   
@@ -96,9 +99,11 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
   const [hasVoted, setHasVoted] = useState(false);
   const [pollData, setPollData] = useState(content.poll);
 
-  // Other interaction states
-  const [isBookmarked, setIsBookmarked] = useState(engagement.isBookmarked);
+  // Other interaction states  
   const [sharesCount, setSharesCount] = useState(engagement.shares);
+  
+  // Check if post is saved (real-time)
+  const isPostCurrentlySaved = isSaved(postId);
   
   // Comments states
   const [showComments, setShowComments] = useState(false);
@@ -110,7 +115,6 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [showReportModal, setShowReportModal] = useState(false);
   const [reportReason, setReportReason] = useState("");
-  const [isPostSaved, setIsPostSaved] = useState(false);
   
   // Image viewer modal
   const [showImageModal, setShowImageModal] = useState(false);
@@ -138,11 +142,13 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
     await toggleLike();
   };
 
-  const handleBookmark = () => {
-    setIsBookmarked(!isBookmarked);
-    toast({
-      description: isBookmarked ? "Post removido dos salvos" : "Post salvo com sucesso",
-    });
+  const handleBookmark = async () => {
+    const success = await toggleSave(postId);
+    if (success) {
+      toast({
+        description: isPostCurrentlySaved ? "Post removido dos salvos" : "Post salvo com sucesso",
+      });
+    }
   };
 
   const handleShare = (type: 'copy' | 'external') => {
@@ -209,11 +215,13 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
     }
   };
 
-  const handleSavePost = () => {
-    setIsPostSaved(!isPostSaved);
-    toast({ 
-      description: isPostSaved ? "Post removido dos salvos" : "Post salvo nos seus favoritos" 
-    });
+  const handleSavePost = async () => {
+    const success = await toggleSave(postId);
+    if (success) {
+      toast({ 
+        description: isPostCurrentlySaved ? "Post removido dos salvos" : "Post salvo nos seus favoritos" 
+      });
+    }
   };
 
   const handleReportPost = () => {
@@ -309,7 +317,7 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
                       onClick={handleSavePost}
                       className="w-full justify-start text-sm"
                     >
-                      {isPostSaved ? (
+                      {isPostCurrentlySaved ? (
                         <>
                           <Check className="h-4 w-4 mr-2 text-gaming-neon-green" />
                           <span className="text-gaming-neon-green">Salvo ✓</span>
@@ -330,7 +338,7 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
                       onClick={handleSavePost}
                       className="w-full justify-start text-sm"
                     >
-                      {isPostSaved ? (
+                      {isPostCurrentlySaved ? (
                         <>
                           <Check className="h-4 w-4 mr-2 text-gaming-neon-green" />
                           <span className="text-gaming-neon-green">Salvo ✓</span>
@@ -560,9 +568,9 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
             variant="ghost" 
             size="icon"
             onClick={handleBookmark}
-            className={`h-8 w-8 transition-colors ${isBookmarked ? 'text-gaming-neon-purple' : 'hover:text-gaming-neon-purple'}`}
+            className={`h-8 w-8 transition-colors ${isPostCurrentlySaved ? 'text-gaming-neon-purple' : 'hover:text-gaming-neon-purple'}`}
           >
-            <Bookmark className={`h-4 w-4 ${isBookmarked ? 'fill-current' : ''}`} />
+            <Bookmark className={`h-4 w-4 ${isPostCurrentlySaved ? 'fill-current' : ''}`} />
           </Button>
         </div>
 
