@@ -31,7 +31,7 @@ export function GlobalSearchModal({ open, onOpenChange }: GlobalSearchModalProps
   const [activeFilter, setActiveFilter] = useState('all');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const navigate = useNavigate();
-  const { user } = useUserProfileContext();
+  const { userProfile } = useUserProfileContext();
 
   const { results, isLoading } = useGlobalSearch(debouncedSearchTerm, open);
 
@@ -104,7 +104,7 @@ export function GlobalSearchModal({ open, onOpenChange }: GlobalSearchModalProps
 
   const renderUserAvatar = (result: SearchResult) => {
     // If it's the current user, use StableUserAvatar
-    if (result.user_id === user?.id) {
+    if (result.user_id === userProfile?.user_id) {
       return <StableUserAvatar className="w-10 h-10" />;
     }
 
