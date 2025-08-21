@@ -1,8 +1,10 @@
+
 import { Search, Settings, Menu, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserAvatarDropdown } from "./UserAvatarDropdown";
 import { OnlineUsersModal } from "./modals/OnlineUsersModal";
+import { GlobalSearchModal } from "./GlobalSearchModal";
 
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
@@ -18,9 +20,14 @@ export function Header({ onMenuToggle }: HeaderProps) {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [showOnlineUsersModal, setShowOnlineUsersModal] = useState(false);
+  const [showSearchModal, setShowSearchModal] = useState(false);
 
   const handleAdminSettings = () => {
     navigate('/admin');
+  };
+
+  const handleSearchClick = () => {
+    setShowSearchModal(true);
   };
 
   return (
@@ -50,15 +57,28 @@ export function Header({ onMenuToggle }: HeaderProps) {
         </div>
 
         {/* Search Bar */}
-        {!isMobile && (
+        {!isMobile ? (
           <div className="flex-1 max-w-md mx-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
                 placeholder="Buscar posts, grupos, membros..." 
-                className="pl-10 bg-gaming-surface border-border/50 focus:border-primary"
+                className="pl-10 bg-gaming-surface border-border/50 focus:border-primary cursor-pointer"
+                onClick={handleSearchClick}
+                readOnly
               />
             </div>
+          </div>
+        ) : (
+          /* Mobile Search Icon */
+          <div className="flex items-center space-x-2">
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleSearchClick}
+            >
+              <Search className="h-5 w-5" />
+            </Button>
           </div>
         )}
 
@@ -90,6 +110,12 @@ export function Header({ onMenuToggle }: HeaderProps) {
       <OnlineUsersModal 
         open={showOnlineUsersModal} 
         onOpenChange={setShowOnlineUsersModal} 
+      />
+
+      {/* Global Search Modal */}
+      <GlobalSearchModal 
+        open={showSearchModal} 
+        onOpenChange={setShowSearchModal} 
       />
     </header>
   );

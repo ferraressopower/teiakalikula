@@ -532,6 +532,20 @@ export type Database = {
         Args: { user_uuid: string }
         Returns: Database["public"]["Enums"]["user_role"]
       }
+      global_search: {
+        Args: { search_term: string }
+        Returns: {
+          avatar_url: string
+          content: string
+          created_at: string
+          display_name: string
+          group_id: string
+          id: string
+          title: string
+          type: string
+          user_id: string
+        }[]
+      }
     }
     Enums: {
       user_role: "admin" | "user"
