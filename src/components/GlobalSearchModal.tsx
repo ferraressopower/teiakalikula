@@ -7,9 +7,11 @@ import { Badge } from '@/components/ui/badge';
 import { Search, User, MessageSquare, Users, FileText, X } from 'lucide-react';
 import { useGlobalSearch, SearchResult } from '@/hooks/useGlobalSearch';
 import { StableUserAvatar } from './StableUserAvatar';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useNavigate } from 'react-router-dom';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { useUserProfileContext } from '@/contexts/UserProfileContext';
 
 interface GlobalSearchModalProps {
   open: boolean;
@@ -29,6 +31,7 @@ export function GlobalSearchModal({ open, onOpenChange }: GlobalSearchModalProps
   const [activeFilter, setActiveFilter] = useState('all');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const navigate = useNavigate();
+  const { user } = useUserProfileContext();
 
   const { results, isLoading } = useGlobalSearch(debouncedSearchTerm, open);
 
@@ -97,6 +100,28 @@ export function GlobalSearchModal({ open, onOpenChange }: GlobalSearchModalProps
   const truncateText = (text: string, maxLength: number) => {
     if (text.length <= maxLength) return text;
     return text.slice(0, maxLength) + '...';
+  };
+
+  const renderUserAvatar = (result: SearchResult) => {
+    // If it's the current user, use StableUserAvatar
+    if (result.user_id === user?.id) {
+      return <StableUserAvatar className="w-10 h-10" />;
+    }
+
+    // For other users, use regular Avatar
+    return (
+      <Avatar className="w-10 h-10">
+        {result.avatar_url && (
+          <AvatarImage 
+            src={result.avatar_url} 
+            alt={result.display_name}
+          />
+        )}
+        <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-medium">
+          {result.display_name?.charAt(0)?.toUpperCase() || 'U'}
+        </AvatarFallback>
+      </Avatar>
+    );
   };
 
   return (
@@ -195,12 +220,7 @@ export function GlobalSearchModal({ open, onOpenChange }: GlobalSearchModalProps
                     )}
                   </div>
                 ) : (
-                  <StableUserAvatar 
-                    userId={result.user_id}
-                    displayName={result.display_name}
-                    avatarUrl={result.avatar_url}
-                    size="sm"
-                  />
+                  renderUserAvatar(result)
                 )}
               </div>
 
