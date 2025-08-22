@@ -25,6 +25,8 @@ const Destaque = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showParticipantsModal, setShowParticipantsModal] = useState(false);
 
+  console.log('Destaque page loaded with slug:', slug);
+
   const { 
     event, 
     participants, 
@@ -32,6 +34,8 @@ const Destaque = () => {
     registerForEvent, 
     unregisterFromEvent 
   } = useEventDetails(slug || '');
+
+  console.log('Event state:', { event, participants, eventLoading });
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);

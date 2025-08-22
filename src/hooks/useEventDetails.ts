@@ -11,12 +11,16 @@ export function useEventDetails(slug: string) {
 
   const fetchEventDetails = async () => {
     try {
+      console.log('Fetching event details for slug:', slug);
+      
       // Fetch event details
       const { data: eventData, error: eventError } = await supabase
         .from('events')
         .select('*')
         .eq('slug', slug)
         .single();
+
+      console.log('Event query result:', { eventData, eventError });
 
       if (eventError) throw eventError;
 
