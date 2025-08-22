@@ -105,21 +105,22 @@ export function MainFeed() {
                   </div>
                 )}
 
-                {/* Events Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {eventsLoading ? (
-                    <div className="col-span-2 flex justify-center py-8">
-                      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                    </div>
-                  ) : events.length === 0 ? (
-                    <div className="col-span-2 text-center py-8 text-muted-foreground">
-                      <p>Nenhum evento disponível no momento.</p>
-                      {permissions.isAdmin && (
-                        <p className="text-sm mt-2">Crie o primeiro evento da comunidade!</p>
-                      )}
-                    </div>
-                  ) : (
-                    events.slice(0, 4).map((event) => (
+                {/* Events Display */}
+                {eventsLoading ? (
+                  <div className="flex justify-center py-8">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
+                  </div>
+                ) : events.length === 0 ? (
+                  <div className="text-center py-8 text-muted-foreground">
+                    <p>Nenhum evento disponível no momento.</p>
+                    {permissions.isAdmin && (
+                      <p className="text-sm mt-2">Crie o primeiro evento da comunidade!</p>
+                    )}
+                  </div>
+                ) : events.length <= 3 ? (
+                  // Grid layout for 3 or fewer events
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {events.map((event) => (
                       <div 
                         key={event.id} 
                         className="p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
@@ -139,21 +140,44 @@ export function MainFeed() {
                           {event.max_participants && ` / ${event.max_participants}`}
                         </p>
                       </div>
-                    ))
-                  )}
-                </div>
-
-                {events.length > 4 && (
-                  <div className="text-center">
-                    <Button
-                      variant="outline"
-                      onClick={() => navigate('/eventos')}
-                      className="border-gaming-neon-blue/50 text-gaming-neon-blue hover:bg-gaming-neon-blue/10"
-                    >
-                      Ver todos os eventos
-                    </Button>
+                    ))}
+                  </div>
+                ) : (
+                  // Horizontal scroll layout for more than 3 events
+                  <div className="relative">
+                    <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-2 snap-x snap-mandatory">
+                      {events.map((event) => (
+                        <div 
+                          key={event.id} 
+                          className="flex-none w-64 p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group snap-start"
+                          onClick={() => navigate(`/destaque/${event.slug}`)}
+                        >
+                          <div className="flex items-center justify-between mb-2">
+                            <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30">
+                              Evento
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">
+                              {format(new Date(event.date_time), "dd MMM", { locale: ptBR })}
+                            </span>
+                          </div>
+                          <h4 className="font-semibold mb-1 truncate">{event.title}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            {event.participants_count} participante{event.participants_count !== 1 ? 's' : ''}
+                            {event.max_participants && ` / ${event.max_participants}`}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                    {events.length > 3 && (
+                      <div className="text-center mt-4">
+                        <p className="text-xs text-muted-foreground">
+                          Deslize para ver mais eventos →
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
+
               </div>
             </TabsContent>
             
