@@ -25,7 +25,8 @@ const Destaque = () => {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [showParticipantsModal, setShowParticipantsModal] = useState(false);
 
-  console.log('Destaque page loaded with slug:', slug);
+  const normalizedSlug = slug ? decodeURIComponent(slug) : '';
+  console.log('Destaque page loaded with slug:', normalizedSlug);
 
   const { 
     event, 
@@ -33,7 +34,7 @@ const Destaque = () => {
     loading: eventLoading, 
     registerForEvent, 
     unregisterFromEvent 
-  } = useEventDetails(slug || '');
+  } = useEventDetails(normalizedSlug);
 
   console.log('Event state:', { event, participants, eventLoading });
 

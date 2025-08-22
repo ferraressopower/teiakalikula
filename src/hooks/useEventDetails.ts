@@ -18,11 +18,17 @@ export function useEventDetails(slug: string) {
         .from('events')
         .select('*')
         .eq('slug', slug)
-        .single();
+        .maybeSingle();
 
       console.log('Event query result:', { eventData, eventError });
 
       if (eventError) throw eventError;
+      if (!eventData) {
+        // Event not found
+        setEvent(null);
+        setParticipants([]);
+        return;
+      }
 
       // Fetch participants
       const { data: participantsData, error: participantsError } = await supabase

@@ -120,12 +120,12 @@ export function MainFeed() {
                 ) : events.length <= 3 ? (
                   // Grid layout for 3 or fewer events
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {events.map((event) => (
-                      <div 
-                        key={event.id} 
-                        className="p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
-                        onClick={() => navigate(`/destaque/${event.slug}`)}
-                      >
+                      {events.map((event) => (
+                        <div 
+                          key={event.id} 
+                          className="p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
+                          onClick={() => navigate(`/destaque/${encodeURIComponent(event.slug)}`)}
+                        >
                         <div className="flex items-center justify-between mb-2">
                           <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30">
                             Evento
@@ -150,7 +150,7 @@ export function MainFeed() {
                         <div 
                           key={event.id} 
                           className="flex-none w-64 p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group snap-start"
-                          onClick={() => navigate(`/destaque/${event.slug}`)}
+                          onClick={() => navigate(`/destaque/${encodeURIComponent(event.slug)}`)}
                         >
                           <div className="flex items-center justify-between mb-2">
                             <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30">
