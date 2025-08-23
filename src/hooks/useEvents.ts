@@ -52,7 +52,7 @@ export function useEvents() {
     }
   };
 
-  const createEvent = async (eventData: Omit<Event, 'id' | 'created_by' | 'created_at' | 'updated_at'>) => {
+  const createEvent = async (eventData: Omit<Event, 'id' | 'created_by' | 'created_at' | 'updated_at'>): Promise<Event> => {
     if (!user) throw new Error('User must be authenticated');
 
     try {
@@ -68,7 +68,7 @@ export function useEvents() {
       if (error) throw error;
 
       await fetchEvents(); // Refresh the events list
-      return data;
+      return data as Event;
     } catch (err) {
       console.error('Error creating event:', err);
       throw err;
@@ -140,7 +140,7 @@ export function useEventRegistrations(eventId?: string) {
     if (!user || !eventId) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('event_registrations')
         .insert({
           event_id: eventId,
@@ -160,7 +160,7 @@ export function useEventRegistrations(eventId?: string) {
     if (!user || !eventId) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('event_registrations')
         .delete()
         .eq('event_id', eventId)
