@@ -1,6 +1,7 @@
 import { PostCard } from "./PostCard";
 import { CreatePost } from "./CreatePost";
 import { QuizGallery } from "./QuizGallery";
+import { EventsGallery } from "./EventsGallery";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,20 +10,13 @@ import { Flame, TrendingUp, Calendar, Brain, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Post } from "@/contexts/PostContext";
 import { usePosts } from "@/hooks/usePosts";
-import { useNavigate } from "react-router-dom";
 
 
-const highlights = [
-  { title: "Meetup React SP", type: "event", date: "15 Dez", participants: 45 },
-  { title: "Hackathon Web3", type: "competition", date: "20 Dez", prize: "R$ 10k" },
-  { title: "Workshop Design", type: "learning", date: "22 Dez", spots: 12 },
-];
 
 export function MainFeed() {
   const { posts: allPosts, createPost, loading } = usePosts();
   const [activeFilter, setActiveFilter] = useState("recent");
   const [postsToShow, setPostsToShow] = useState(15);
-  const navigate = useNavigate();
 
   const handlePostCreated = async (newPost: Post) => {
     await createPost({
@@ -88,27 +82,7 @@ export function MainFeed() {
             </TabsList>
             
             <TabsContent value="highlights" className="mt-6">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {highlights.filter(h => h.type !== "learning").map((highlight) => (
-                  <div 
-                    key={highlight.title} 
-                    className="p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
-                    onClick={() => navigate(`/destaque/${highlight.title.toLowerCase().replace(/\s+/g, '-')}`)}
-                  >
-                    <div className="flex items-center justify-between mb-2">
-                      <Badge className={highlight.type === "event" ? "bg-gaming-neon-blue/20 text-gaming-neon-blue" : "bg-gaming-neon-purple/20 text-gaming-neon-purple"}>
-                        {highlight.type === "event" ? "Evento" : "Competição"}
-                      </Badge>
-                      <span className="text-xs text-muted-foreground">{highlight.date}</span>
-                    </div>
-                    <h4 className="font-semibold mb-1">{highlight.title}</h4>
-                    <p className="text-sm text-muted-foreground">
-                      {"participants" in highlight && `${highlight.participants} participantes`}
-                      {"prize" in highlight && `Prêmio: ${highlight.prize}`}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <EventsGallery />
             </TabsContent>
             
             <TabsContent value="learning" className="mt-6">
