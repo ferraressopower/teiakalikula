@@ -377,14 +377,14 @@ const Destaque = () => {
                   </CardHeader>
                   <CardContent>
                     <p className="text-muted-foreground leading-relaxed mb-4">
-                      {destaque.description}
+                      {event.description}
                     </p>
                     
-                    {destaque.details && (
+                    {event.details && Array.isArray(event.details) && (
                       <div>
                         <h4 className="font-semibold mb-3">Programação:</h4>
                         <ul className="space-y-2">
-                          {destaque.details.map((detail, index) => (
+                          {event.details.map((detail: string, index: number) => (
                             <li key={index} className="flex items-start">
                               <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
                               <span className="text-sm text-muted-foreground">{detail}</span>
@@ -397,27 +397,23 @@ const Destaque = () => {
                 </Card>
 
                 {/* Additional Info */}
-                {(('speaker' in destaque && destaque.speaker) || ('instructor' in destaque && destaque.instructor) || destaque.requirements) && (
+                {(event.speaker || event.requirements) && (
                   <Card className="bg-gaming-surface border-border/50">
                     <CardHeader>
                       <CardTitle>Informações adicionais</CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
-                      {(('speaker' in destaque && destaque.speaker) || ('instructor' in destaque && destaque.instructor)) && (
+                      {event.speaker && (
                         <div>
-                          <span className="font-medium">
-                            {destaque.type === 'learning' ? 'Instrutor: ' : 'Palestrante: '}
-                          </span>
-                          <span className="text-muted-foreground">
-                            {'speaker' in destaque ? destaque.speaker : 'instructor' in destaque ? destaque.instructor : ''}
-                          </span>
+                          <span className="font-medium">Palestrante: </span>
+                          <span className="text-muted-foreground">{event.speaker}</span>
                         </div>
                       )}
                       
-                      {destaque.requirements && (
+                      {event.requirements && (
                         <div>
                           <span className="font-medium">Pré-requisitos: </span>
-                          <span className="text-muted-foreground">{destaque.requirements}</span>
+                          <span className="text-muted-foreground">{event.requirements}</span>
                         </div>
                       )}
                     </CardContent>
@@ -432,50 +428,31 @@ const Destaque = () => {
                 <Card className="bg-gaming-surface border-border/50">
                   <CardContent className="p-6 space-y-4">
                     
-                    {destaque.time && (
-                      <div className="flex items-center space-x-3">
-                        <Clock className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Horário</p>
-                          <p className="text-sm text-muted-foreground">{destaque.time}</p>
-                        </div>
+                    <div className="flex items-center space-x-3">
+                      <Clock className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="font-medium">Horário</p>
+                        <p className="text-sm text-muted-foreground">{formatEventTime(event.date_time)}</p>
                       </div>
-                    )}
+                    </div>
 
-                    {destaque.location && (
-                      <div className="flex items-center space-x-3">
-                        <MapPin className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Local</p>
-                          <p className="text-sm text-muted-foreground">{destaque.location}</p>
-                        </div>
+                    <div className="flex items-center space-x-3">
+                      <MapPin className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="font-medium">Local</p>
+                        <p className="text-sm text-muted-foreground">{event.location}</p>
                       </div>
-                    )}
+                    </div>
 
-                      <div className="flex items-center space-x-3">
-                        <Users className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">
-                            {'spots' in destaque && destaque.spots ? 'Vagas' : 'Participantes'}
-                          </p>
-                          <p className="text-sm text-muted-foreground">
-                            {'spots' in destaque && destaque.spots 
-                              ? `${destaque.spots} restantes`
-                              : `${destaque.participants}${destaque.maxParticipants ? `/${destaque.maxParticipants}` : ''}`
-                            }
-                          </p>
-                        </div>
+                    <div className="flex items-center space-x-3">
+                      <Users className="h-5 w-5 text-primary" />
+                      <div>
+                        <p className="font-medium">Participantes</p>
+                        <p className="text-sm text-muted-foreground">
+                          {registrations.length}{event.max_participants ? `/${event.max_participants}` : ''}
+                        </p>
                       </div>
-
-                    {'prize' in destaque && destaque.prize && (
-                      <div className="flex items-center space-x-3">
-                        <Trophy className="h-5 w-5 text-primary" />
-                        <div>
-                          <p className="font-medium">Prêmio</p>
-                          <p className="text-sm text-muted-foreground">{destaque.prize}</p>
-                        </div>
-                      </div>
-                    )}
+                    </div>
                   </CardContent>
                 </Card>
 
@@ -485,7 +462,7 @@ const Destaque = () => {
                     className={`w-full relative transition-all duration-300 ${
                       isRegistered ? 'hover:scale-100' : ''
                     }`}
-                    variant={isRegistered ? "secondary" : "gaming"}
+                    variant={isRegistered ? "secondary" : isEventPast() ? "outline" : "gaming"}
                     disabled={isButtonDisabled()}
                     onClick={handleRegistration}
                   >
@@ -494,7 +471,7 @@ const Destaque = () => {
                         <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                         Processando...
                       </>
-                    ) : isRegistered ? (
+                    ) : isRegistered && !isEventPast() ? (
                       <>
                         <Check className="h-4 w-4 mr-2" />
                         {getButtonText()}

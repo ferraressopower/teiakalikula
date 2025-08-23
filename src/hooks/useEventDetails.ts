@@ -18,7 +18,7 @@ export function useEventDetails(slug: string) {
         setLoading(true);
         setError(null);
 
-        const { data, error } = await supabase
+        const { data, error } = await (supabase as any)
           .from('events')
           .select('*')
           .eq('slug', slug)
@@ -26,7 +26,7 @@ export function useEventDetails(slug: string) {
 
         if (error) throw error;
 
-        setEvent(data);
+        setEvent(data as Event);
       } catch (err) {
         console.error('Error fetching event:', err);
         setError(err instanceof Error ? err.message : 'Failed to fetch event');

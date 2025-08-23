@@ -35,14 +35,15 @@ export function useEvents() {
   const fetchEvents = async () => {
     try {
       setLoading(true);
-      const { data, error } = await supabase
+        ;
+      const { data, error } = await (supabase as any)
         .from('events')
         .select('*')
         .order('date_time', { ascending: true });
 
       if (error) throw error;
 
-      setEvents(data || []);
+      setEvents((data || []) as Event[]);
     } catch (err) {
       console.error('Error fetching events:', err);
       setError(err instanceof Error ? err.message : 'Failed to fetch events');
@@ -55,7 +56,7 @@ export function useEvents() {
     if (!user) throw new Error('User must be authenticated');
 
     try {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('events')
         .insert({
           ...eventData,
@@ -76,7 +77,7 @@ export function useEvents() {
 
   const deleteEvent = async (eventId: string) => {
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('events')
         .delete()
         .eq('id', eventId);
@@ -115,14 +116,14 @@ export function useEventRegistrations(eventId?: string) {
 
     try {
       setLoading(true);
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from('event_registrations')
         .select('*')
         .eq('event_id', eventId);
 
       if (error) throw error;
 
-      setRegistrations(data || []);
+      setRegistrations((data || []) as EventRegistration[]);
       
       if (user) {
         const userRegistration = data?.find(reg => reg.user_id === user.id);
