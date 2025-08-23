@@ -5,25 +5,23 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Flame, TrendingUp, Calendar, Brain, ChevronDown, Plus } from "lucide-react";
+import { Flame, TrendingUp, Calendar, Brain, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Post } from "@/contexts/PostContext";
 import { usePosts } from "@/hooks/usePosts";
 import { useNavigate } from "react-router-dom";
-import { useEvents } from "@/hooks/useEvents";
-import { useUserPermissions } from "@/hooks/useUserPermissions";
-import { CreateEventModal } from "./modals/CreateEventModal";
-import { format } from "date-fns";
-import { ptBR } from "date-fns/locale";
 
+
+const highlights = [
+  { title: "Meetup React SP", type: "event", date: "15 Dez", participants: 45 },
+  { title: "Hackathon Web3", type: "competition", date: "20 Dez", prize: "R$ 10k" },
+  { title: "Workshop Design", type: "learning", date: "22 Dez", spots: 12 },
+];
 
 export function MainFeed() {
   const { posts: allPosts, createPost, loading } = usePosts();
-  const { events, loading: eventsLoading } = useEvents();
-  const { permissions } = useUserPermissions();
   const [activeFilter, setActiveFilter] = useState("recent");
   const [postsToShow, setPostsToShow] = useState(15);
-  const [showCreateEventModal, setShowCreateEventModal] = useState(false);
   const navigate = useNavigate();
 
   const handlePostCreated = async (newPost: Post) => {
@@ -81,7 +79,7 @@ export function MainFeed() {
             <TabsList className="grid w-full grid-cols-2 bg-gaming-surface/50">
               <TabsTrigger value="highlights" className="data-[state=active]:bg-gaming-neon-blue/20 data-[state=active]:text-gaming-neon-blue">
                 <Flame className="h-4 w-4 mr-2" />
-                Eventos
+                Eventos & Competições
               </TabsTrigger>
               <TabsTrigger value="learning" className="data-[state=active]:bg-gaming-neon-green/20 data-[state=active]:text-gaming-neon-green">
                 <Brain className="h-4 w-4 mr-2" />
@@ -90,94 +88,26 @@ export function MainFeed() {
             </TabsList>
             
             <TabsContent value="highlights" className="mt-6">
-              <div className="space-y-4">
-                {/* Admin Create Event Button */}
-                {permissions.isAdmin && (
-                  <div className="flex justify-end">
-                    <Button
-                      onClick={() => setShowCreateEventModal(true)}
-                      className="bg-gaming-neon-blue/20 hover:bg-gaming-neon-blue/30 text-gaming-neon-blue border border-gaming-neon-blue/30"
-                      size="sm"
-                    >
-                      <Plus className="h-4 w-4 mr-2" />
-                      Criar Evento
-                    </Button>
-                  </div>
-                )}
-
-                {/* Events Display */}
-                {eventsLoading ? (
-                  <div className="flex justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-                  </div>
-                ) : events.length === 0 ? (
-                  <div className="text-center py-8 text-muted-foreground">
-                    <p>Nenhum evento disponível no momento.</p>
-                    {permissions.isAdmin && (
-                      <p className="text-sm mt-2">Crie o primeiro evento da comunidade!</p>
-                    )}
-                  </div>
-                ) : events.length <= 3 ? (
-                  // Grid layout for 3 or fewer events
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {events.map((event) => (
-                        <div 
-                          key={event.id} 
-                          className="p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
-                          onClick={() => navigate(`/destaque/${encodeURIComponent(event.slug)}`)}
-                        >
-                        <div className="flex items-center justify-between mb-2">
-                          <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30">
-                            Evento
-                          </Badge>
-                          <span className="text-xs text-muted-foreground">
-                            {format(new Date(event.date_time), "dd MMM", { locale: ptBR })}
-                          </span>
-                        </div>
-                        <h4 className="font-semibold mb-1 truncate">{event.title}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {event.participants_count} participante{event.participants_count !== 1 ? 's' : ''}
-                          {event.max_participants && ` / ${event.max_participants}`}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  // Horizontal scroll layout for more than 3 events
-                  <div className="relative">
-                    <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-2 snap-x snap-mandatory">
-                      {events.map((event) => (
-                        <div 
-                          key={event.id} 
-                          className="flex-none w-64 p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group snap-start"
-                          onClick={() => navigate(`/destaque/${encodeURIComponent(event.slug)}`)}
-                        >
-                          <div className="flex items-center justify-between mb-2">
-                            <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30">
-                              Evento
-                            </Badge>
-                            <span className="text-xs text-muted-foreground">
-                              {format(new Date(event.date_time), "dd MMM", { locale: ptBR })}
-                            </span>
-                          </div>
-                          <h4 className="font-semibold mb-1 truncate">{event.title}</h4>
-                          <p className="text-sm text-muted-foreground">
-                            {event.participants_count} participante{event.participants_count !== 1 ? 's' : ''}
-                            {event.max_participants && ` / ${event.max_participants}`}
-                          </p>
-                        </div>
-                      ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {highlights.filter(h => h.type !== "learning").map((highlight) => (
+                  <div 
+                    key={highlight.title} 
+                    className="p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
+                    onClick={() => navigate(`/destaque/${highlight.title.toLowerCase().replace(/\s+/g, '-')}`)}
+                  >
+                    <div className="flex items-center justify-between mb-2">
+                      <Badge className={highlight.type === "event" ? "bg-gaming-neon-blue/20 text-gaming-neon-blue" : "bg-gaming-neon-purple/20 text-gaming-neon-purple"}>
+                        {highlight.type === "event" ? "Evento" : "Competição"}
+                      </Badge>
+                      <span className="text-xs text-muted-foreground">{highlight.date}</span>
                     </div>
-                    {events.length > 3 && (
-                      <div className="text-center mt-4">
-                        <p className="text-xs text-muted-foreground">
-                          Deslize para ver mais eventos →
-                        </p>
-                      </div>
-                    )}
+                    <h4 className="font-semibold mb-1">{highlight.title}</h4>
+                    <p className="text-sm text-muted-foreground">
+                      {"participants" in highlight && `${highlight.participants} participantes`}
+                      {"prize" in highlight && `Prêmio: ${highlight.prize}`}
+                    </p>
                   </div>
-                )}
-
+                ))}
               </div>
             </TabsContent>
             
@@ -251,15 +181,6 @@ export function MainFeed() {
           </div>
         </div>
       )}
-
-      {/* Create Event Modal */}
-      <CreateEventModal
-        isOpen={showCreateEventModal}
-        onClose={() => setShowCreateEventModal(false)}
-        onEventCreated={() => {
-          // Refresh events list automatically via real-time subscription
-        }}
-      />
     </div>
   );
 }
