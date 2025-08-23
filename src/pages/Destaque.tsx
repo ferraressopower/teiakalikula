@@ -11,6 +11,8 @@ import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Calendar, Users, Trophy, MapPin, Clock, Check, Loader2 } from "lucide-react";
 import { useEventDetails } from "@/hooks/useEventDetails";
 import { useEventRegistrations } from "@/hooks/useEvents";
+import { useEventRegisteredUsers } from "@/hooks/useEventRegisteredUsers";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { format, isBefore } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
@@ -29,7 +31,8 @@ const Destaque = () => {
   };
   
   const { event, loading: eventLoading } = useEventDetails(slug || '');
-  const { registrations, isRegistered, registerForEvent, unregisterFromEvent } = useEventRegistrations(event?.id);
+  const { registrations, isRegistered, registerForEvent, unregisterFromEvent, refetch: refetchRegistrations } = useEventRegistrations(event?.id);
+  const { registeredUsers, loading: usersLoading, refetch: refetchUsers } = useEventRegisteredUsers(event?.id);
   
   if (eventLoading) {
     return (
@@ -126,7 +129,7 @@ const Destaque = () => {
   };
 
   const handleRegistration = async () => {
-    if (isLoading || isRegistered || isEventPast()) return;
+    if (isLoading || isEventPast()) return;
     
     setIsLoading(true);
     
@@ -145,6 +148,10 @@ const Destaque = () => {
           className: "bg-gaming-surface border-gaming-neon-green/30 text-foreground",
         });
       }
+      
+      // Refresh both registrations and user list
+      await refetchRegistrations();
+      await refetchUsers();
     } catch (error) {
       toast({
         title: "Erro na inscrição",
@@ -290,19 +297,36 @@ const Destaque = () => {
                     {event.description}
                   </p>
                   
-                  {event.details && Array.isArray(event.details) && (
-                    <div>
-                      <h4 className="font-semibold mb-3">Programação:</h4>
-                      <ul className="space-y-2">
-                        {event.details.map((detail: string, index: number) => (
-                          <li key={index} className="flex items-start">
-                            <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                            <span className="text-sm text-muted-foreground">{detail}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
+                    {event.details && Array.isArray(event.details) && (
+                      <div>
+                        <h4 className="font-semibold mb-3">Programação:</h4>
+                        <ul className="space-y-2">
+                          {event.details.map((detail: string, index: number) => (
+                            <li key={index} className="flex items-start">
+                              <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                              <span className="text-sm text-muted-foreground">{detail}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    
+                    {/* Registered Users */}
+                    {registeredUsers.length > 0 && (
+                      <div className="pt-4 border-t border-border/30">
+                        <h4 className="font-semibold mb-3">Participantes inscritos</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {registeredUsers.map((user) => (
+                            <Avatar key={user.user_id} className="h-8 w-8">
+                              <AvatarImage src={user.avatar_url || undefined} />
+                              <AvatarFallback className="text-xs">
+                                {user.display_name.charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                 </CardContent>
               </Card>
 
@@ -391,6 +415,23 @@ const Destaque = () => {
                             </li>
                           ))}
                         </ul>
+                      </div>
+                    )}
+                    
+                    {/* Registered Users */}
+                    {registeredUsers.length > 0 && (
+                      <div className="pt-4 border-t border-border/30">
+                        <h4 className="font-semibold mb-3">Participantes inscritos</h4>
+                        <div className="flex flex-wrap gap-2">
+                          {registeredUsers.map((user) => (
+                            <Avatar key={user.user_id} className="h-8 w-8">
+                              <AvatarImage src={user.avatar_url || undefined} />
+                              <AvatarFallback className="text-xs">
+                                {user.display_name.charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                          ))}
+                        </div>
                       </div>
                     )}
                   </CardContent>

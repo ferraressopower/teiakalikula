@@ -1,8 +1,8 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Users, Plus, Trash2 } from "lucide-react";
+import { Calendar, MapPin, Users, Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEvents } from "@/hooks/useEvents";
 import { useEventRegistrations } from "@/hooks/useEvents";
@@ -15,9 +15,11 @@ import { ptBR } from "date-fns/locale";
 export function EventsGallery() {
   const { events, loading, createEvent, deleteEvent } = useEvents();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [showArrows, setShowArrows] = useState(false);
   const { permissions } = useUserPermissions();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
 
   const handleCreateEvent = async (newEvent: any) => {
     try {
@@ -80,8 +82,26 @@ export function EventsGallery() {
     }
   };
 
-  // Show horizontal scroll if more than 3 events
-  const shouldUseHorizontalScroll = events.length > 3;
+  // Show navigation arrows if more than 3 events
+  const shouldUseNavigation = events.length > 3;
+
+  const scrollLeft = () => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollBy({
+        left: -320, // card width + gap
+        behavior: 'smooth'
+      });
+    }
+  };
+
+  const scrollRight = () => {
+    if (scrollContainerRef.current) {
+      scrollContainerRef.current.scrollBy({
+        left: 320, // card width + gap
+        behavior: 'smooth'
+      });
+    }
+  };
 
   return (
     <>
@@ -122,18 +142,51 @@ export function EventsGallery() {
             ))}
           </div>
         ) : events.length > 0 ? (
-          <div className={shouldUseHorizontalScroll ? "relative" : ""}>
-            <div className={shouldUseHorizontalScroll ? 
-              "flex gap-4 overflow-x-auto scrollbar-hide pb-2" : 
-              "grid grid-cols-1 md:grid-cols-2 gap-4"
-            }>
+          <div 
+            className={shouldUseNavigation ? "relative group" : ""}
+            onMouseEnter={() => setShowArrows(true)}
+            onMouseLeave={() => setShowArrows(false)}
+          >
+            {/* Navigation Arrows */}
+            {shouldUseNavigation && showArrows && (
+              <>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={scrollLeft}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white h-10 w-10 p-0 rounded-full opacity-80 hover:opacity-100 transition-all duration-300"
+                >
+                  <ChevronLeft className="h-5 w-5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={scrollRight}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-black/50 hover:bg-black/70 text-white h-10 w-10 p-0 rounded-full opacity-80 hover:opacity-100 transition-all duration-300"
+                >
+                  <ChevronRight className="h-5 w-5" />
+                </Button>
+              </>
+            )}
+            
+            <div 
+              ref={scrollContainerRef}
+              className={shouldUseNavigation ? 
+                "flex gap-4 overflow-x-auto scrollbar-hide pb-2 scroll-smooth" : 
+                "grid grid-cols-1 md:grid-cols-2 gap-4"
+              }
+              style={shouldUseNavigation ? { 
+                scrollbarWidth: 'none', 
+                msOverflowStyle: 'none'
+              } : undefined}
+            >
               {events.map((event) => {
                 const isPast = isEventPast(event.date_time);
                 
                 return (
                   <div 
                     key={event.id} 
-                    className={`${shouldUseHorizontalScroll ? 'flex-shrink-0 w-80' : ''} p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group relative`}
+                    className={`${shouldUseNavigation ? 'flex-shrink-0 w-80' : ''} p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group relative`}
                     onClick={() => navigate(`/destaque/${event.slug}`)}
                   >
                     <div className="flex items-center justify-between mb-2">
