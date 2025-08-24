@@ -35,7 +35,7 @@ export function useEvents() {
   const fetchEvents = async () => {
     try {
       setLoading(true);
-        ;
+      
       const { data, error } = await (supabase as any)
         .from('events')
         .select('*')
@@ -75,6 +75,27 @@ export function useEvents() {
     }
   };
 
+  const updateEvent = async (eventId: string, eventData: Omit<Event, 'id' | 'created_by' | 'created_at' | 'updated_at'>): Promise<Event> => {
+    if (!user) throw new Error('User must be authenticated');
+
+    try {
+      const { data, error } = await (supabase as any)
+        .from('events')
+        .update(eventData)
+        .eq('id', eventId)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      await fetchEvents(); // Refresh the events list
+      return data as Event;
+    } catch (err) {
+      console.error('Error updating event:', err);
+      throw err;
+    }
+  };
+
   const deleteEvent = async (eventId: string) => {
     try {
       const { error } = await (supabase as any)
@@ -100,6 +121,7 @@ export function useEvents() {
     loading,
     error,
     createEvent,
+    updateEvent,
     deleteEvent,
     refetch: fetchEvents,
   };

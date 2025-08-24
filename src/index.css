@@ -168,4 +168,29 @@ All colors MUST be HSL.
   .scrollbar-hide::-webkit-scrollbar {
     display: none;  /* Chrome, Safari and Opera */
   }
+
+  /* Event card hover effects with proper overflow handling */
+  .event-card {
+    /* Allow overflow for hover effects */
+    overflow: visible;
+    /* Ensure proper stacking during hover */
+    position: relative;
+    z-index: 1;
+  }
+
+  .event-card:hover {
+    z-index: 10;
+  }
+
+  /* Mobile touch support for event cards */
+  @media (hover: none) and (pointer: coarse) {
+    .event-card:active .group {
+      transform: scale(1.02);
+      transition: transform 0.1s ease-out;
+    }
+    
+    .event-card:active .group-hover\:opacity-100 {
+      opacity: 1;
+    }
+  }
 }

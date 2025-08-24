@@ -2,7 +2,7 @@ import { useState, useRef } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Calendar, MapPin, Users, Plus, Trash2, ChevronLeft, ChevronRight } from "lucide-react";
+import { Calendar, MapPin, Users, Plus, Trash2, ChevronLeft, ChevronRight, Edit3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useEvents } from "@/hooks/useEvents";
 import { useEventRegistrations } from "@/hooks/useEvents";
@@ -13,8 +13,10 @@ import { format, isBefore } from "date-fns";
 import { ptBR } from "date-fns/locale";
 
 export function EventsGallery() {
-  const { events, loading, createEvent, deleteEvent } = useEvents();
+  const { events, loading, createEvent, updateEvent, deleteEvent } = useEvents();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<any>(null);
   const [showArrows, setShowArrows] = useState(false);
   const { permissions } = useUserPermissions();
   const { toast } = useToast();
@@ -59,6 +61,33 @@ export function EventsGallery() {
       toast({
         title: "Erro ao excluir evento",
         description: "Ocorreu um erro ao excluir o evento. Tente novamente.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleEditEvent = (event: any) => {
+    setEditingEvent(event);
+    setIsEditModalOpen(true);
+  };
+
+  const handleUpdateEvent = async (updatedEvent: any) => {
+    if (!editingEvent) return;
+    
+    try {
+      await updateEvent(editingEvent.id, updatedEvent);
+      setIsEditModalOpen(false);
+      setEditingEvent(null);
+      
+      toast({
+        title: "Evento atualizado",
+        description: `O evento "${updatedEvent.title}" foi atualizado com sucesso.`,
+      });
+    } catch (error) {
+      console.error('Erro ao atualizar evento:', error);
+      toast({
+        title: "Erro ao atualizar evento",
+        description: "Ocorreu um erro ao atualizar o evento. Tente novamente.",
         variant: "destructive",
       });
     }
@@ -172,8 +201,8 @@ export function EventsGallery() {
             <div 
               ref={scrollContainerRef}
               className={shouldUseNavigation ? 
-                "flex gap-4 overflow-x-auto scrollbar-hide pb-2 scroll-smooth" : 
-                "grid grid-cols-1 md:grid-cols-2 gap-4"
+                "flex gap-6 overflow-x-auto scrollbar-hide py-4 px-2 scroll-smooth" : 
+                "grid grid-cols-1 md:grid-cols-2 gap-6 py-4"
               }
               style={shouldUseNavigation ? { 
                 scrollbarWidth: 'none', 
@@ -186,18 +215,26 @@ export function EventsGallery() {
                 return (
                   <div 
                     key={event.id} 
-                    className={`${shouldUseNavigation ? 'flex-shrink-0 w-80' : ''} p-4 rounded-lg bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group relative`}
-                    onClick={() => navigate(`/destaque/${event.slug}`)}
+                    className={`${shouldUseNavigation ? 'flex-shrink-0 w-80' : ''} event-card relative`}
                   >
-                    <div className="flex items-center justify-between mb-2">
-                      <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue">
-                        Evento
-                      </Badge>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground">
-                          {formatEventDate(event.date_time)}
-                        </span>
-                        {isPast && permissions.isAdmin && (
+                    <Card 
+                      className="bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon transition-all duration-300 cursor-pointer group relative overflow-visible hover:scale-105 hover:z-10"
+                      onClick={() => navigate(`/destaque/${event.slug}`)}
+                    >
+                      {/* Admin Controls */}
+                      {permissions.isAdmin && (
+                        <div className="absolute -top-2 -right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-all duration-200 z-20">
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleEditEvent(event);
+                            }}
+                            className="h-6 w-6 p-0 text-primary hover:text-primary hover:bg-primary/10 bg-background border border-primary/20 rounded-full"
+                          >
+                            <Edit3 className="h-3 w-3" />
+                          </Button>
                           <Button
                             size="sm"
                             variant="ghost"
@@ -205,27 +242,38 @@ export function EventsGallery() {
                               e.stopPropagation();
                               handleDeleteEvent(event.id, event.title);
                             }}
-                            className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
+                            className="h-6 w-6 p-0 text-destructive hover:text-destructive hover:bg-destructive/10 bg-background border border-destructive/20 rounded-full"
                           >
                             <Trash2 className="h-3 w-3" />
                           </Button>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <h4 className="font-semibold mb-1 line-clamp-1">{event.title}</h4>
-                    
-                    <div className="space-y-1 text-sm text-muted-foreground">
-                      <div className="flex items-center">
-                        <MapPin className="h-3 w-3 mr-1" />
-                        <span className="line-clamp-1">{event.location}</span>
-                      </div>
-                      {isPast && (
-                        <div className="text-xs text-muted-foreground/60 font-medium">
-                          Evento finalizado
                         </div>
                       )}
-                    </div>
+
+                      <CardContent className="p-4">
+                        <div className="flex items-center justify-between mb-2">
+                          <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue">
+                            Evento
+                          </Badge>
+                          <span className="text-xs text-muted-foreground">
+                            {formatEventDate(event.date_time)}
+                          </span>
+                        </div>
+                        
+                        <h4 className="font-semibold mb-1 line-clamp-1">{event.title}</h4>
+                        
+                        <div className="space-y-1 text-sm text-muted-foreground">
+                          <div className="flex items-center">
+                            <MapPin className="h-3 w-3 mr-1" />
+                            <span className="line-clamp-1">{event.location}</span>
+                          </div>
+                          {isPast && (
+                            <div className="text-xs text-muted-foreground/60 font-medium">
+                              Evento finalizado
+                            </div>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
                 );
               })}
@@ -251,11 +299,22 @@ export function EventsGallery() {
         )}
       </div>
 
-      {/* Modal */}
+      {/* Modals */}
       <CreateEventModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSave={handleCreateEvent}
+      />
+      
+      <CreateEventModal
+        isOpen={isEditModalOpen}
+        onClose={() => {
+          setIsEditModalOpen(false);
+          setEditingEvent(null);
+        }}
+        onSave={handleUpdateEvent}
+        initialData={editingEvent}
+        isEditing={true}
       />
     </>
   );

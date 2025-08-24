@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,9 +11,11 @@ interface CreateEventModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSave: (event: Omit<Event, 'id' | 'created_by' | 'created_at' | 'updated_at'>) => Promise<void>;
+  initialData?: Event | null;
+  isEditing?: boolean;
 }
 
-export function CreateEventModal({ isOpen, onClose, onSave }: CreateEventModalProps) {
+export function CreateEventModal({ isOpen, onClose, onSave, initialData = null, isEditing = false }: CreateEventModalProps) {
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -27,6 +29,36 @@ export function CreateEventModal({ isOpen, onClose, onSave }: CreateEventModalPr
   });
 
   const [isLoading, setIsLoading] = useState(false);
+
+  // Load initial data when editing
+  useEffect(() => {
+    if (isEditing && initialData) {
+      setFormData({
+        title: initialData.title || "",
+        description: initialData.description || "",
+        location: initialData.location || "",
+        date_time: initialData.date_time || "",
+        max_participants: initialData.max_participants?.toString() || "",
+        cover_image: initialData.cover_image || "",
+        requirements: initialData.requirements || "",
+        speaker: initialData.speaker || "",
+        slug: initialData.slug || "",
+      });
+    } else if (!isEditing) {
+      // Reset form when creating new event
+      setFormData({
+        title: "",
+        description: "",
+        location: "",
+        date_time: "",
+        max_participants: "",
+        cover_image: "",
+        requirements: "",
+        speaker: "",
+        slug: "",
+      });
+    }
+  }, [isEditing, initialData, isOpen]);
 
   const handleInputChange = (field: string, value: string) => {
     setFormData(prev => {
@@ -105,7 +137,7 @@ export function CreateEventModal({ isOpen, onClose, onSave }: CreateEventModalPr
       <DialogContent className="sm:max-w-[600px] bg-gaming-surface border-gaming-neon-purple/30">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-            Criar Novo Evento
+            {isEditing ? "Editar Evento" : "Criar Novo Evento"}
           </DialogTitle>
         </DialogHeader>
 
@@ -223,7 +255,7 @@ export function CreateEventModal({ isOpen, onClose, onSave }: CreateEventModalPr
               disabled={isLoading}
               className="bg-gaming-neon-purple/20 hover:bg-gaming-neon-purple/30 text-gaming-neon-purple border border-gaming-neon-purple/30"
             >
-              {isLoading ? "Criando..." : "Criar Evento"}
+              {isLoading ? (isEditing ? "Salvando..." : "Criando...") : (isEditing ? "Salvar Evento" : "Criar Evento")}
             </Button>
           </div>
         </form>
