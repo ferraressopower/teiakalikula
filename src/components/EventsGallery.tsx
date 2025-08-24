@@ -201,7 +201,7 @@ export function EventsGallery() {
             <div 
               ref={scrollContainerRef}
               className={shouldUseNavigation ? 
-                "flex gap-6 overflow-x-auto scrollbar-hide py-4 px-2 scroll-smooth" : 
+                "flex gap-6 overflow-x-auto scrollbar-hide py-6 px-4 scroll-smooth" : 
                 "grid grid-cols-1 md:grid-cols-2 gap-6 py-4"
               }
               style={shouldUseNavigation ? { 
@@ -216,10 +216,18 @@ export function EventsGallery() {
                   <div 
                     key={event.id} 
                     className={`${shouldUseNavigation ? 'flex-shrink-0 w-80' : ''} event-card relative`}
+                    style={{ 
+                      transform: 'translateZ(0)',
+                      willChange: 'transform'
+                    }}
                   >
                     <Card 
-                      className="bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon transition-all duration-300 cursor-pointer group relative overflow-visible hover:scale-105 hover:z-10"
+                      className="bg-gaming-surface border border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon transition-all duration-300 cursor-pointer group relative hover:scale-105 hover:z-10"
                       onClick={() => navigate(`/destaque/${event.slug}`)}
+                      style={{
+                        transformOrigin: 'center',
+                        backfaceVisibility: 'hidden'
+                      }}
                     >
                       {/* Admin Controls */}
                       {permissions.isAdmin && (
