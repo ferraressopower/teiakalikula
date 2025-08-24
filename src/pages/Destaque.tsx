@@ -260,6 +260,29 @@ const Destaque = () => {
                       </p>
                     </div>
                   </div>
+
+                  {/* Registered Users Avatars */}
+                  {registeredUsers.length > 0 && (
+                    <div className="pt-3 border-t border-border/30">
+                      <div className="flex items-center -space-x-2 overflow-hidden">
+                        {registeredUsers.slice(0, 5).map((user, index) => (
+                          <Avatar key={user.user_id} className="h-8 w-8 border-2 border-background z-10 hover:z-20 transition-all duration-200 hover:scale-110">
+                            <AvatarImage src={user.avatar_url || undefined} />
+                            <AvatarFallback className="text-xs bg-primary/10">
+                              {user.display_name.charAt(0).toUpperCase()}
+                            </AvatarFallback>
+                          </Avatar>
+                        ))}
+                        {registeredUsers.length > 5 && (
+                          <div className="h-8 w-8 rounded-full bg-muted border-2 border-background flex items-center justify-center z-10">
+                            <span className="text-xs font-medium text-muted-foreground">
+                              +{registeredUsers.length - 5}
+                            </span>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </CardContent>
               </Card>
 
@@ -494,6 +517,29 @@ const Destaque = () => {
                         </p>
                       </div>
                     </div>
+
+                    {/* Registered Users Avatars */}
+                    {registeredUsers.length > 0 && (
+                      <div className="pt-3 border-t border-border/30">
+                        <div className="flex items-center -space-x-2 overflow-hidden">
+                          {registeredUsers.slice(0, 6).map((user, index) => (
+                            <Avatar key={user.user_id} className="h-8 w-8 border-2 border-background z-10 hover:z-20 transition-all duration-200 hover:scale-110 cursor-pointer" title={user.display_name}>
+                              <AvatarImage src={user.avatar_url || undefined} />
+                              <AvatarFallback className="text-xs bg-primary/10">
+                                {user.display_name.charAt(0).toUpperCase()}
+                              </AvatarFallback>
+                            </Avatar>
+                          ))}
+                          {registeredUsers.length > 6 && (
+                            <div className="h-8 w-8 rounded-full bg-muted border-2 border-background flex items-center justify-center z-10" title={`+${registeredUsers.length - 6} outros participantes`}>
+                              <span className="text-xs font-medium text-muted-foreground">
+                                +{registeredUsers.length - 6}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
 
