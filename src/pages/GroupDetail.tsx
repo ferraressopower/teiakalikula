@@ -118,9 +118,15 @@ export default function GroupDetail() {
   const [groupData, setGroupData] = useState(currentGroup);
   const displayGroup = groupData || currentGroup;
 
-  // Buscar posts específicos do grupo e ordenar (fixados primeiro)
+  // Buscar posts específicos do grupo e ordenar (fixados primeiro por ordem de fixação)
   const allGroupPosts = getPostsByGroup(id || "1");
-  const pinnedPosts = allGroupPosts.filter(post => post.isPinned);
+  const pinnedPosts = allGroupPosts
+    .filter(post => post.isPinned)
+    .sort((a, b) => {
+      const aTime = a.pinnedAt ? new Date(a.pinnedAt).getTime() : 0;
+      const bTime = b.pinnedAt ? new Date(b.pinnedAt).getTime() : 0;
+      return bTime - aTime;
+    });
   const regularPosts = allGroupPosts.filter(post => !post.isPinned);
   const groupPosts = [...pinnedPosts, ...regularPosts];
 

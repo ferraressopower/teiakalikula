@@ -39,6 +39,7 @@ export interface Post {
   groupId?: string | null;
   featured?: boolean;
   isPinned?: boolean;
+  pinnedAt?: string;
 }
 
 interface PostContextType {

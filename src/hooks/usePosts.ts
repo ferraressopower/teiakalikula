@@ -27,6 +27,7 @@ export interface DbPost {
   group_name: string | null;
   is_featured: boolean;
   is_pinned: boolean;
+  pinned_at?: string | null;
   likes_count: number;
   comments_count: number;
   shares_count: number;
@@ -74,6 +75,7 @@ export function usePosts() {
       groupId: dbPost.group_id || null, // Keep as string UUID for frontend
       featured: dbPost.is_featured,
       isPinned: dbPost.is_pinned,
+      pinnedAt: dbPost.pinned_at || (dbPost.is_pinned ? dbPost.updated_at : undefined),
     };
   };
 
@@ -356,6 +358,7 @@ export function usePosts() {
         .from('posts')
         .update({ 
           is_pinned: newPinnedStatus,
+          pinned_at: newPinnedStatus ? new Date().toISOString() : null,
           updated_at: new Date().toISOString()
         })
         .eq('id', postId);

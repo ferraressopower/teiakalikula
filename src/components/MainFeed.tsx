@@ -35,24 +35,24 @@ export function MainFeed() {
 
   // Função para ordenar posts baseado no filtro ativo
   const getSortedPosts = () => {
-    let sortedPosts = [...allPosts];
-    
-    // Separar posts fixados dos não fixados
-    const pinnedPosts = sortedPosts.filter(post => post.isPinned);
-    const regularPosts = sortedPosts.filter(post => !post.isPinned);
-    
+    const originalOrder = allPosts.map((p, idx) => ({ p, idx }));
+
+    const pinned = originalOrder.filter(({ p }) => p.isPinned);
+    const regular = originalOrder.filter(({ p }) => !p.isPinned);
+
+    // Ordena fixados por ordem de fixação (mais recente primeiro)
+    pinned.sort((a, b) => {
+      const aTime = a.p.pinnedAt ? new Date(a.p.pinnedAt).getTime() : 0;
+      const bTime = b.p.pinnedAt ? new Date(b.p.pinnedAt).getTime() : 0;
+      return bTime - aTime;
+    });
+
+    // Ordena regulares por engajamento quando trending; mantém ordem original (created_at DESC) no filtro recent
     if (activeFilter === "trending") {
-      // Ordenar posts fixados por engajamento
-      pinnedPosts.sort((a, b) => calculateEngagementScore(b) - calculateEngagementScore(a));
-      // Ordenar posts regulares por engajamento
-      regularPosts.sort((a, b) => calculateEngagementScore(b) - calculateEngagementScore(a));
-    } else if (activeFilter === "recent") {
-      // Posts fixados já vêm ordenados por created_at DESC
-      // Posts regulares já vêm ordenados por created_at DESC
-    }
-    
-    // Retornar posts fixados primeiro, depois os regulares
-    return [...pinnedPosts, ...regularPosts];
+      regular.sort((a, b) => calculateEngagementScore(b.p) - calculateEngagementScore(a.p));
+    } // recent: mantém ordem
+
+    return [...pinned, ...regular].map(({ p }) => p);
   };
 
   const allSortedPosts = getSortedPosts();
