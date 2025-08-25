@@ -117,9 +117,12 @@ export default function GroupDetail() {
   const currentGroup = getGroupById(id || "1");
   const [groupData, setGroupData] = useState(currentGroup);
   const displayGroup = groupData || currentGroup;
-  
-  // Buscar posts específicos do grupo
-  const groupPosts = getPostsByGroup(id || "1");
+
+  // Buscar posts específicos do grupo e ordenar (fixados primeiro)
+  const allGroupPosts = getPostsByGroup(id || "1");
+  const pinnedPosts = allGroupPosts.filter(post => post.isPinned);
+  const regularPosts = allGroupPosts.filter(post => !post.isPinned);
+  const groupPosts = [...pinnedPosts, ...regularPosts];
 
   // Verificar se o grupo existe e se o usuário é membro
   if (!displayGroup) {
@@ -270,7 +273,7 @@ export default function GroupDetail() {
     file.type.toLowerCase().includes(fileSearchTerm.toLowerCase())
   );
 
-  const pinnedPosts = groupPosts.filter(post => post.isPinned);
+  const pinnedPostsForTab = pinnedPosts;
 
   const handlePostCreated = (newPost: any) => {
     createPost(newPost);
@@ -587,7 +590,7 @@ export default function GroupDetail() {
             )}
           </div>
           
-          {pinnedPosts.length === 0 ? (
+          {pinnedPostsForTab.length === 0 ? (
             <Card className="bg-gaming-surface border-gaming-accent">
               <CardContent className="p-6 sm:p-8 text-center">
                 <Pin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -602,7 +605,7 @@ export default function GroupDetail() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {pinnedPosts.map((post) => (
+              {pinnedPostsForTab.map((post) => (
                 <PostCard key={post.id} {...post} />
               ))}
             </div>

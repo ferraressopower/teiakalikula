@@ -1,4 +1,4 @@
-import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Award, Flame, ExternalLink, BarChart3, Send, Copy, Globe, Edit3, Trash2, Flag, Check } from "lucide-react";
+import { Heart, MessageCircle, Share2, Bookmark, MoreHorizontal, Award, Flame, ExternalLink, BarChart3, Send, Copy, Globe, Edit3, Trash2, Flag, Check, Pin, PinOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,6 +17,7 @@ import { usePosts } from "@/hooks/usePosts";
 import { ImageViewModal } from "@/components/modals/ImageViewModal";
 import { LinkPreview } from "@/components/LinkPreview";
 import { useSavedPosts } from "@/hooks/useSavedPosts";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 
 interface PostCardProps {
   id?: string | number;
@@ -55,6 +56,7 @@ interface PostCardProps {
   timestamp: string;
   group?: string;
   featured?: boolean;
+  isPinned?: boolean;
 }
 
 interface Comment {
@@ -67,10 +69,11 @@ interface Comment {
   replies?: Comment[];
 }
 
-export function PostCard({ id, authorUserId, author, content, engagement, timestamp, group, featured }: PostCardProps) {
+export function PostCard({ id, authorUserId, author, content, engagement, timestamp, group, featured, isPinned }: PostCardProps) {
   const { toast } = useToast();
   const { user } = useAuth();
-  const { updatePost, deletePost } = usePosts();
+  const { updatePost, deletePost, togglePinPost } = usePosts();
+  const { permissions } = useUserPermissions();
   
   // Convert id to string if needed
   const postId = typeof id === 'string' ? id : id?.toString() || '';
@@ -231,9 +234,23 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
       setReportReason("");
     }
   };
+
+  const handleTogglePin = async () => {
+    if (postId) {
+      await togglePinPost(postId);
+    }
+  };
+
   return (
-    <Card className={`bg-gaming-surface border-border/50 hover:border-primary/30 transition-all duration-300 ${featured ? 'ring-1 ring-gaming-neon-purple/50 shadow-neon' : ''}`}>
+    <Card className={`bg-gaming-surface border-border/50 hover:border-primary/30 transition-all duration-300 ${featured ? 'ring-1 ring-gaming-neon-purple/50 shadow-neon' : ''} ${isPinned ? 'ring-1 ring-gaming-neon-blue/50 border-gaming-neon-blue/30' : ''}`}>
       <CardContent className="p-6">
+        {/* Pinned indicator */}
+        {isPinned && (
+          <div className="flex items-center space-x-2 mb-3 pb-2 border-b border-gaming-neon-blue/20">
+            <Pin className="h-4 w-4 text-gaming-neon-blue" />
+            <span className="text-sm font-medium text-gaming-neon-blue">📌 Post fixado</span>
+          </div>
+        )}
         
         {/* Header */}
         <div className="flex items-start justify-between mb-4">
@@ -328,11 +345,35 @@ export function PostCard({ id, authorUserId, author, content, engagement, timest
                           Salvar post
                         </>
                       )}
-                    </Button>
-                  </>
-                ) : (
-                  <>
-                    <Button
+                     </Button>
+                   </>
+                 ) : null}
+                 
+                 {/* Admin Pin/Unpin option */}
+                 {permissions.isAdmin && (
+                   <Button
+                     variant="ghost"
+                     size="sm"
+                     onClick={handleTogglePin}
+                     className="w-full justify-start text-sm"
+                   >
+                     {isPinned ? (
+                       <>
+                         <PinOff className="h-4 w-4 mr-2" />
+                         Desafixar post
+                       </>
+                     ) : (
+                       <>
+                         <Pin className="h-4 w-4 mr-2" />
+                         Fixar post
+                       </>
+                     )}
+                   </Button>
+                 )}
+                 
+                 {!isAuthor && (
+                   <>
+                     <Button
                       variant="ghost"
                       size="sm"
                       onClick={handleSavePost}

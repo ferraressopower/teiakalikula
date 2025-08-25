@@ -333,12 +333,53 @@ export function usePosts() {
     }
   };
 
+  // Fixar/Desafixar post
+  const togglePinPost = async (postId: string) => {
+    if (!user) {
+      toast.error('Você precisa estar logado para fixar um post');
+      return false;
+    }
+
+    try {
+      // Get current post to check pin status
+      const { data: currentPost, error: fetchError } = await supabase
+        .from('posts')
+        .select('is_pinned')
+        .eq('id', postId)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      const newPinnedStatus = !currentPost.is_pinned;
+
+      const { error } = await supabase
+        .from('posts')
+        .update({ 
+          is_pinned: newPinnedStatus,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', postId);
+
+      if (error) throw error;
+
+      toast.success(newPinnedStatus ? 'Post fixado com sucesso!' : 'Post desfixado com sucesso!');
+      // Recarregar posts após mudança
+      await fetchPosts();
+      return true;
+    } catch (error) {
+      console.error('Erro ao alterar status de fixação do post:', error);
+      toast.error('Erro ao alterar status de fixação do post');
+      return false;
+    }
+  };
+
   return {
     posts,
     loading,
     createPost,
     updatePost,
     deletePost,
+    togglePinPost,
     getPostsByGroup,
     getAllPosts: () => posts,
     refetch: fetchPosts,

@@ -37,16 +37,22 @@ export function MainFeed() {
   const getSortedPosts = () => {
     let sortedPosts = [...allPosts];
     
+    // Separar posts fixados dos não fixados
+    const pinnedPosts = sortedPosts.filter(post => post.isPinned);
+    const regularPosts = sortedPosts.filter(post => !post.isPinned);
+    
     if (activeFilter === "trending") {
-      // Ordenar por engajamento (trending)
-      sortedPosts.sort((a, b) => calculateEngagementScore(b) - calculateEngagementScore(a));
+      // Ordenar posts fixados por engajamento
+      pinnedPosts.sort((a, b) => calculateEngagementScore(b) - calculateEngagementScore(a));
+      // Ordenar posts regulares por engajamento
+      regularPosts.sort((a, b) => calculateEngagementScore(b) - calculateEngagementScore(a));
     } else if (activeFilter === "recent") {
-      // Ordenar por data de criação (mais recente primeiro)
-      // Como os posts já vêm ordenados por created_at DESC do Supabase, mantemos a ordem
-      return sortedPosts;
+      // Posts fixados já vêm ordenados por created_at DESC
+      // Posts regulares já vêm ordenados por created_at DESC
     }
     
-    return sortedPosts;
+    // Retornar posts fixados primeiro, depois os regulares
+    return [...pinnedPosts, ...regularPosts];
   };
 
   const allSortedPosts = getSortedPosts();
