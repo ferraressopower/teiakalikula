@@ -14,6 +14,8 @@ import { StableUserAvatar } from "@/components/StableUserAvatar";
 import { ImageUploadModal } from "./ImageUploadModal";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { PollModal } from "./PollModal";
+import { EmojiPicker } from "@/components/EmojiPicker";
+import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
 import {
   Plus,
   Image as ImageIcon,
@@ -60,6 +62,7 @@ export function PostEditorModal({ isOpen, onClose, onSubmit, groupName }: PostEd
 const [isPollModalOpen, setIsPollModalOpen] = useState(false);
 
 const { getDisplayName } = useUserProfileContext();
+const { textareaRef, insertEmoji } = useTextareaEmoji(content, setContent);
   const handleImageSubmit = (data: { text: string; image: File | null }) => {
     if (data.image) {
       setSelectedImage(data.image);
@@ -170,9 +173,14 @@ const { getDisplayName } = useUserProfileContext();
                   <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-muted-foreground hover:text-foreground">
                     <LinkIcon className="h-3 w-3" />
                   </Button>
+                  <EmojiPicker 
+                    onEmojiSelect={insertEmoji}
+                    className="hover:text-gaming-neon-orange transition-colors"
+                  />
                 </div>
               </div>
               <Textarea
+                ref={textareaRef}
                 placeholder="O que você gostaria de compartilhar?"
                 value={content}
                 onChange={(e) => setContent(e.target.value)}

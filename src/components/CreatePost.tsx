@@ -17,9 +17,11 @@ import { StableUserAvatar } from "@/components/StableUserAvatar";
 import { ImageUploadModal } from "./modals/ImageUploadModal";
 import { PollModal } from "./modals/PollModal";
 import { LinkModal } from "./modals/LinkModal";
+import { EmojiPicker } from "@/components/EmojiPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
+import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
@@ -39,6 +41,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const { textareaRef, insertEmoji } = useTextareaEmoji(content, setContent);
   
   // Se um groupId foi fornecido, este componente está dentro de um grupo específico
   const isInGroup = !!groupId;
@@ -65,6 +68,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
           {/* Content */}
           <div className="flex-1 min-w-0 space-y-4">
             <Textarea
+              ref={textareaRef}
               placeholder="O que você gostaria de compartilhar hoje?"
               value={content}
               onChange={(e) => setContent(e.target.value)}
@@ -178,6 +182,11 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   <Link className="h-4 w-4" />
                   <span className="hidden sm:inline text-xs md:text-sm">Link</span>
                 </Button>
+                
+                <EmojiPicker 
+                  onEmojiSelect={insertEmoji}
+                  className="hover:text-gaming-neon-orange transition-colors"
+                />
               </div>
               
               <Button 
