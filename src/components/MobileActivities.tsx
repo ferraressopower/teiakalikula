@@ -21,6 +21,11 @@ export function MobileActivities() {
   const [visibleActivities, setVisibleActivities] = useState<Activity[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
 
+  // Function to render text with emojis properly
+  const renderTextWithEmojis = (text: string) => {
+    return text || '';
+  };
+
   // Get icon for activity type
   const getActivityIcon = (type: string) => {
     switch (type) {
@@ -152,8 +157,8 @@ export function MobileActivities() {
                                 {activity.action}
                               </span>
                             </p>
-                            <p className="text-xs font-medium bg-gradient-to-r from-gaming-neon-blue to-gaming-neon-purple bg-clip-text text-transparent mt-0.5 truncate">
-                              {activity.target}
+                            <p className="text-xs font-medium text-white mt-0.5 truncate">
+                              {renderTextWithEmojis(activity.target)}
                             </p>
                           </div>
                           <div className="flex-shrink-0 flex items-center gap-1">
