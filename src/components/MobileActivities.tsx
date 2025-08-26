@@ -157,7 +157,7 @@ export function MobileActivities() {
                                 {activity.action}
                               </span>
                             </p>
-                            <p className="text-xs font-medium text-white mt-0.5 truncate">
+                            <p className="text-xs text-foreground mt-0.5 truncate">
                               {renderTextWithEmojis(activity.target)}
                             </p>
                           </div>
