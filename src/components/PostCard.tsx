@@ -18,6 +18,8 @@ import { ImageViewModal } from "@/components/modals/ImageViewModal";
 import { LinkPreview } from "@/components/LinkPreview";
 import { useSavedPosts } from "@/hooks/useSavedPosts";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { EmojiPicker } from "@/components/EmojiPicker";
+import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
 interface PostCardProps {
   id?: string | number;
   authorUserId?: string;
@@ -138,6 +140,7 @@ export function PostCard({
   // Comments states
   const [showComments, setShowComments] = useState(false);
   const [newComment, setNewComment] = useState("");
+  const { textareaRef: commentRef, insertEmoji: insertCommentEmoji } = useTextareaEmoji(newComment, setNewComment);
 
   // Post menu states
   const [isEditing, setIsEditing] = useState(false);
@@ -480,8 +483,9 @@ export function PostCard({
                 Y
               </div>
               <div className="flex-1 space-y-2">
-                <Textarea placeholder="Escreva um comentário..." value={newComment} onChange={e => setNewComment(e.target.value)} className="bg-gaming-dark border-border/50 resize-none" rows={2} />
-                <div className="flex justify-end">
+                <Textarea placeholder="Escreva um comentário..." value={newComment} onChange={e => setNewComment(e.target.value)} className="bg-gaming-dark border-border/50 resize-none" rows={2} ref={commentRef} />
+                <div className="flex items-center justify-between">
+                  <EmojiPicker onEmojiSelect={insertCommentEmoji} />
                   <Button size="sm" onClick={handleComment} disabled={!newComment.trim()} className="bg-gaming-neon-blue hover:bg-gaming-neon-blue/80">
                     <Send className="h-4 w-4 mr-2" />
                     Comentar
