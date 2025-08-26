@@ -38,7 +38,7 @@ export const EmojiPicker = ({ onEmojiSelect, className }: EmojiPickerProps) => {
         <Picker
           data={data}
           onEmojiSelect={handleEmojiSelect}
-          theme="auto"
+          theme="light"
           locale="pt"
           previewPosition="none"
           skinTonePosition="none"
@@ -54,7 +54,7 @@ export const EmojiPicker = ({ onEmojiSelect, className }: EmojiPickerProps) => {
             'symbols',
             'flags'
           ]}
-          set="apple"
+          set="native"
           maxFrequentRows={2}
           perLine={8}
         />
