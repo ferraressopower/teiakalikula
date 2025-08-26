@@ -261,6 +261,7 @@ export type Database = {
           is_featured: boolean | null
           is_pinned: boolean | null
           likes_count: number | null
+          pinned_at: string | null
           shares_count: number | null
           updated_at: string
           user_id: string
@@ -282,6 +283,7 @@ export type Database = {
           is_featured?: boolean | null
           is_pinned?: boolean | null
           likes_count?: number | null
+          pinned_at?: string | null
           shares_count?: number | null
           updated_at?: string
           user_id: string
@@ -303,6 +305,7 @@ export type Database = {
           is_featured?: boolean | null
           is_pinned?: boolean | null
           likes_count?: number | null
+          pinned_at?: string | null
           shares_count?: number | null
           updated_at?: string
           user_id?: string
