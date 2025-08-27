@@ -84,7 +84,7 @@ export function GlobalSearchModal({
         navigate(`/groups/${result.id}`);
         break;
       case 'user':
-        // For now, close modal (can add profile page later)
+        navigate(`/profile/${result.user_id}`);
         break;
     }
     onOpenChange(false);
@@ -186,9 +186,22 @@ export function GlobalSearchModal({
           {filteredResults.map(result => <div key={`${result.type}-${result.id}`} onClick={() => handleResultClick(result)} className="flex items-start gap-3 p-3 rounded-lg hover:bg-accent cursor-pointer transition-colors border-b last:border-b-0">
               {/* Avatar */}
               <div className="flex-shrink-0">
-                {result.type === 'group' ? <div className="w-10 h-10 rounded-lg bg-gradient-primary flex items-center justify-center">
+                {result.type === 'group' ? (
+                  <div className="w-10 h-10 rounded-lg bg-gradient-primary flex items-center justify-center">
                     {result.avatar_url ? <img src={result.avatar_url} alt={result.title} className="w-10 h-10 rounded-lg object-cover" /> : <Users className="h-5 w-5 text-white" />}
-                  </div> : renderUserAvatar(result)}
+                  </div>
+                ) : result.type === 'user' ? (
+                  <div 
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      navigate(`/profile/${result.user_id}`);
+                      onOpenChange(false);
+                    }}
+                    className="cursor-pointer hover:opacity-80 transition-opacity"
+                  >
+                    {renderUserAvatar(result)}
+                  </div>
+                ) : renderUserAvatar(result)}
               </div>
 
               {/* Content */}

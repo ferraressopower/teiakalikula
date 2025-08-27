@@ -4,6 +4,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useOnlineUsers } from "@/hooks/useOnlineUsers";
+import { useNavigate } from "react-router-dom";
 
 interface OnlineUsersModalProps {
   open: boolean;
@@ -12,6 +13,7 @@ interface OnlineUsersModalProps {
 
 export function OnlineUsersModal({ open, onOpenChange }: OnlineUsersModalProps) {
   const { onlineUsers, totalOnline, getUserAvatar, isAvatarImage } = useOnlineUsers();
+  const navigate = useNavigate();
 
   const getBadgeForLevel = (level: number) => {
     if (level >= 20) return "Legend";
@@ -54,7 +56,13 @@ export function OnlineUsersModal({ open, onOpenChange }: OnlineUsersModalProps) 
                     key={user.user_id}
                     className="flex items-center space-x-3 p-2 rounded-lg bg-gaming-surface/50"
                   >
-                    <div className="relative">
+                    <div 
+                      className="relative cursor-pointer hover:opacity-80 transition-opacity"
+                      onClick={() => {
+                        navigate(`/profile/${user.user_id}`);
+                        onOpenChange(false);
+                      }}
+                    >
                       <Avatar className="h-10 w-10">
                         {isAvatarImage(user) ? (
                           <AvatarImage src={getUserAvatar(user)} alt="User avatar" />

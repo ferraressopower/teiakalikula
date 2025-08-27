@@ -13,8 +13,10 @@ import { usePosts } from "@/hooks/usePosts";
 import { useRealAchievements } from "@/hooks/useRealAchievements";
 import { EditProfileModal } from "@/components/modals/EditProfileModal";
 import { supabase } from "@/integrations/supabase/client";
+import { useParams } from "react-router-dom";
 
 export default function Profile() {
+  const { userId } = useParams();
   const { user } = useAuth();
   const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfileContext();
   const { posts } = usePosts();
@@ -22,17 +24,49 @@ export default function Profile() {
   const [activeTab, setActiveTab] = useState("posts");
   const [userPosts, setUserPosts] = useState<any[]>([]);
   const [userGroups, setUserGroups] = useState<any[]>([]);
+  const [profileUser, setProfileUser] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
+
+  // Determine if we're viewing own profile or someone else's
+  const isOwnProfile = !userId || userId === user?.id;
+  const targetUserId = isOwnProfile ? user?.id : userId;
+
+  // Fetch profile user data if viewing someone else's profile
+  useEffect(() => {
+    const fetchProfileUser = async () => {
+      if (isOwnProfile || !userId) return;
+      
+      setLoading(true);
+      try {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('*')
+          .eq('user_id', userId)
+          .single();
+          
+        if (!error && data) {
+          setProfileUser(data);
+        }
+      } catch (error) {
+        console.error('Error fetching profile user:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchProfileUser();
+  }, [userId, isOwnProfile]);
 
   // Fetch user's posts from Supabase
   useEffect(() => {
     const fetchUserPosts = async () => {
-      if (!user) return;
+      if (!targetUserId) return;
       
       try {
         const { data: userPostsData, error } = await supabase
           .from('posts')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', targetUserId)
           .order('created_at', { ascending: false });
 
         if (!error && userPostsData) {
@@ -44,12 +78,12 @@ export default function Profile() {
     };
 
     fetchUserPosts();
-  }, [user]);
+  }, [targetUserId]);
 
   // Fetch user's groups
   useEffect(() => {
     const fetchUserGroups = async () => {
-      if (!user) return;
+      if (!targetUserId) return;
       
       try {
         const { data: groupMembers, error } = await supabase
@@ -63,7 +97,7 @@ export default function Profile() {
             ),
             role
           `)
-          .eq('user_id', user.id);
+          .eq('user_id', targetUserId);
 
         if (!error && groupMembers) {
           setUserGroups(groupMembers);
@@ -74,7 +108,7 @@ export default function Profile() {
     };
 
     fetchUserGroups();
-  }, [user]);
+  }, [targetUserId]);
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
@@ -100,6 +134,28 @@ export default function Profile() {
 
   const unlockedAchievements = achievements ? achievements.filter(achievement => achievement.unlocked) : [];
 
+  // Get display data for the profile being viewed
+  const displayProfile = isOwnProfile ? userProfile : profileUser;
+  const displayName = isOwnProfile ? getDisplayName() : (displayProfile?.display_name || 'Usuário');
+  const displayAvatar = isOwnProfile ? getUserAvatar() : (displayProfile?.avatar_url || displayProfile?.display_name?.charAt(0).toUpperCase() || 'U');
+  const isDisplayAvatarImage = isOwnProfile ? isAvatarImage() : !!displayProfile?.avatar_url;
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 lg:ml-64">
+            <div className="container mx-auto px-4 py-6 max-w-4xl">
+              <div className="text-center">Carregando perfil...</div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <Header />
@@ -114,37 +170,39 @@ export default function Profile() {
               <CardContent className="p-6">
                 <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
                   <Avatar className="h-24 w-24">
-                    {isAvatarImage() ? (
-                      <AvatarImage src={getUserAvatar()} alt="Profile" />
+                    {isDisplayAvatarImage ? (
+                      <AvatarImage src={displayAvatar} alt="Profile" />
                     ) : null}
                     <AvatarFallback className="bg-gradient-primary text-primary-foreground text-2xl font-medium">
-                      {getUserAvatar()}
+                      {displayAvatar}
                     </AvatarFallback>
                   </Avatar>
                   
                   <div className="flex-1 space-y-3">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div>
-                        <h1 className="text-2xl font-bold text-foreground">{getDisplayName()}</h1>
-                        <p className="text-muted-foreground">{user?.email}</p>
+                        <h1 className="text-2xl font-bold text-foreground">{displayName}</h1>
+                        {isOwnProfile && <p className="text-muted-foreground">{user?.email}</p>}
                       </div>
-                      <EditProfileModal>
-                        <Button className="self-start sm:self-auto">
-                          <Edit className="mr-2 h-4 w-4" />
-                          Editar Perfil
-                        </Button>
-                      </EditProfileModal>
+                      {isOwnProfile && (
+                        <EditProfileModal>
+                          <Button className="self-start sm:self-auto">
+                            <Edit className="mr-2 h-4 w-4" />
+                            Editar Perfil
+                          </Button>
+                        </EditProfileModal>
+                      )}
                     </div>
                     
-                    {userProfile?.bio && (
-                      <p className="text-foreground">{userProfile.bio}</p>
+                    {displayProfile?.bio && (
+                      <p className="text-foreground">{displayProfile.bio}</p>
                     )}
                     
                     <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                      {userProfile?.created_at && (
+                      {displayProfile?.created_at && (
                         <div className="flex items-center gap-1">
                           <Calendar className="h-4 w-4" />
-                          Entrou em {formatDate(userProfile.created_at)}
+                          Entrou em {formatDate(displayProfile.created_at)}
                         </div>
                       )}
                     </div>
@@ -204,7 +262,9 @@ export default function Profile() {
                     <Card>
                       <CardContent className="p-8 text-center">
                         <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-muted-foreground">Você ainda não publicou nenhum post.</p>
+                         <p className="text-muted-foreground">
+                           {isOwnProfile ? "Você ainda não publicou nenhum post." : "Este usuário ainda não publicou nenhum post."}
+                         </p>
                       </CardContent>
                     </Card>
                   )}
@@ -235,7 +295,9 @@ export default function Profile() {
                     <Card className="md:col-span-2">
                       <CardContent className="p-8 text-center">
                         <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-muted-foreground">Você ainda não participa de nenhum grupo.</p>
+                        <p className="text-muted-foreground">
+                          {isOwnProfile ? "Você ainda não participa de nenhum grupo." : "Este usuário ainda não participa de nenhum grupo."}
+                        </p>
                       </CardContent>
                     </Card>
                   )}
@@ -261,7 +323,9 @@ export default function Profile() {
                     <Card className="sm:col-span-2 lg:col-span-3">
                       <CardContent className="p-8 text-center">
                         <Trophy className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-muted-foreground">Você ainda não desbloqueou nenhuma conquista.</p>
+                         <p className="text-muted-foreground">
+                           {isOwnProfile ? "Você ainda não desbloqueou nenhuma conquista." : "Este usuário ainda não desbloqueou nenhuma conquista."}
+                         </p>
                       </CardContent>
                     </Card>
                   )}
