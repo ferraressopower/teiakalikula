@@ -262,7 +262,7 @@ export function RightSidebar() {
                                   {activity.action}
                                 </span>
                               </p>
-                              <p className="text-xs font-medium bg-gradient-to-r from-gaming-neon-blue to-gaming-neon-purple bg-clip-text text-transparent mt-0.5 truncate">
+                              <p className="text-xs text-foreground mt-0.5 truncate">
                                 {activity.target}
                               </p>
                             </div>
