@@ -260,7 +260,10 @@ export function PostCard({
       await togglePinPost(postId);
     }
   };
-  return <Card className={`bg-gaming-surface border-border/50 hover:border-primary/30 transition-all duration-300 ${featured ? 'ring-1 ring-gaming-neon-purple/50 shadow-neon' : ''} ${isPinned ? 'ring-1 ring-gaming-neon-blue/50 border-gaming-neon-blue/30' : ''}`}>
+  return <Card 
+    id={`post-${id}`} 
+    className={`bg-gaming-surface border-border/50 hover:border-primary/30 transition-all duration-300 ${featured ? 'ring-1 ring-gaming-neon-purple/50 shadow-neon' : ''} ${isPinned ? 'ring-1 ring-gaming-neon-blue/50 border-gaming-neon-blue/30' : ''}`}
+  >
       <CardContent className="p-6">
         {/* Pinned indicator */}
         {isPinned && <div className="flex items-center space-x-2 mb-3 pb-2 border-b border-gaming-neon-blue/20">
@@ -496,7 +499,7 @@ export function PostCard({
 
             {/* Comments List */}
             <div className="space-y-3">
-              {realComments && realComments.length > 0 ? realComments.map(comment => <div key={comment.id} className="flex space-x-3">
+              {realComments && realComments.length > 0 ? realComments.map(comment => <div key={comment.id} id={`comment-${comment.id}`} className="flex space-x-3">
                     <div className="relative">
                       {comment.profiles?.avatar_url ? <img src={comment.profiles.avatar_url} alt={comment.profiles.display_name || 'User'} className="h-8 w-8 rounded-full object-cover" /> : <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
                           {comment.profiles?.display_name?.charAt(0).toUpperCase() || 'U'}

@@ -65,19 +65,19 @@ export function GlobalSearchModal({
   const handleResultClick = (result: SearchResult) => {
     switch (result.type) {
       case 'post':
-        // Navigate to the post or group where it belongs
+        // Navigate to the post or group where it belongs with scroll target
         if (result.group_id) {
-          navigate(`/groups/${result.group_id}`);
+          navigate(`/groups/${result.group_id}?scrollTo=post-${result.id}`);
         } else {
-          navigate('/');
+          navigate(`/?scrollTo=post-${result.id}`);
         }
         break;
       case 'comment':
-        // Navigate to the post where the comment belongs
+        // Navigate to the post where the comment belongs with scroll to comment
         if (result.group_id) {
-          navigate(`/groups/${result.group_id}`);
+          navigate(`/groups/${result.group_id}?scrollTo=comment-${result.id}`);
         } else {
-          navigate('/');
+          navigate(`/?scrollTo=comment-${result.id}`);
         }
         break;
       case 'group':

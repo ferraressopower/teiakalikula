@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "@/components/ui/sonner";
 import { useGroups } from "@/contexts/GroupContext";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
@@ -97,6 +97,7 @@ export default function GroupDetail() {
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState("posts");
   const [newPost, setNewPost] = useState("");
   const [isImageModalOpen, setIsImageModalOpen] = useState(false);
@@ -288,6 +289,28 @@ export default function GroupDetail() {
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
+
+  // Handle scroll to element from search results
+  useEffect(() => {
+    const scrollTo = searchParams.get('scrollTo');
+    if (scrollTo) {
+      const timer = setTimeout(() => {
+        const element = document.getElementById(scrollTo);
+        if (element) {
+          element.scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'center' 
+          });
+          // Add highlight effect
+          element.classList.add('ring-2', 'ring-primary', 'ring-opacity-50');
+          setTimeout(() => {
+            element.classList.remove('ring-2', 'ring-primary', 'ring-opacity-50');
+          }, 3000);
+        }
+      }, 500); // Wait for content to load
+      return () => clearTimeout(timer);
+    }
+  }, [searchParams]);
 
   // Componente para renderizar o conteúdo do grupo (reutilizado entre mobile e desktop)
   const GroupContent = () => (
