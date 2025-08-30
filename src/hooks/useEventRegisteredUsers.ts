@@ -17,12 +17,12 @@ export function useEventRegisteredUsers(eventId?: string) {
 
     try {
       setLoading(true);
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('event_registrations')
         .select(`
           id,
           user_id,
-          profiles:user_id (
+          profiles!event_registrations_user_id_fkey (
             display_name,
             avatar_url
           )
