@@ -53,20 +53,33 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
   // Fetch event posts
   const fetchPosts = async () => {
     try {
-      const { data, error } = await supabase
+      const { data: postsData, error } = await (supabase as any)
         .from('event_posts')
-        .select(`
-          *,
-          profiles!user_id (
-            display_name,
-            avatar_url
-          )
-        `)
+        .select('*')
         .eq('event_id', eventId)
         .order('created_at', { ascending: false });
 
       if (error) throw error;
-      setPosts(data || []);
+
+      // Fetch profiles for post authors separately to avoid FK relationship typing issues
+      const userIds = Array.from(new Set((postsData || []).map((p: any) => p.user_id).filter(Boolean)));
+      let profilesByUser: Record<string, { display_name: string | null; avatar_url: string | null }> = {};
+      if (userIds.length > 0) {
+        const { data: profilesData } = await supabase
+          .from('profiles')
+          .select('user_id, display_name, avatar_url')
+          .in('user_id', userIds as string[]);
+        profilesByUser = Object.fromEntries(
+          (profilesData || []).map((pr: any) => [pr.user_id, { display_name: pr.display_name, avatar_url: pr.avatar_url }])
+        );
+      }
+
+      const postsWithProfiles = (postsData || []).map((p: any) => ({
+        ...p,
+        profiles: profilesByUser[p.user_id] || null,
+      }));
+      setPosts(postsWithProfiles);
+
     } catch (error) {
       console.error('Error fetching posts:', error);
     }
@@ -75,20 +88,31 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
   // Fetch comments for a post
   const fetchComments = async (postId: string) => {
     try {
-      const { data, error } = await supabase
+      const { data: commentsData, error } = await (supabase as any)
         .from('event_post_comments')
-        .select(`
-          *,
-          profiles!user_id (
-            display_name,
-            avatar_url
-          )
-        `)
+        .select('*')
         .eq('post_id', postId)
         .order('created_at', { ascending: true });
 
       if (error) throw error;
-      setComments(prev => ({ ...prev, [postId]: data || [] }));
+
+      const cUserIds = Array.from(new Set((commentsData || []).map((c: any) => c.user_id).filter(Boolean)));
+      let cProfilesByUser: Record<string, { display_name: string | null; avatar_url: string | null }> = {};
+      if (cUserIds.length > 0) {
+        const { data: cProfilesData } = await supabase
+          .from('profiles')
+          .select('user_id, display_name, avatar_url')
+          .in('user_id', cUserIds as string[]);
+        cProfilesByUser = Object.fromEntries(
+          (cProfilesData || []).map((pr: any) => [pr.user_id, { display_name: pr.display_name, avatar_url: pr.avatar_url }])
+        );
+      }
+
+      const commentsWithProfiles = (commentsData || []).map((c: any) => ({
+        ...c,
+        profiles: cProfilesByUser[c.user_id] || null,
+      }));
+      setComments(prev => ({ ...prev, [postId]: commentsWithProfiles }));
     } catch (error) {
       console.error('Error fetching comments:', error);
     }
@@ -100,7 +124,7 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
 
     try {
       setLoading(true);
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('event_posts')
         .insert({
           user_id: user.id,
@@ -126,7 +150,7 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
     if (!user || !newComments[postId]?.trim()) return;
 
     try {
-      const { error } = await supabase
+      const { error } = await (supabase as any)
         .from('event_post_comments')
         .insert({
           user_id: user.id,
