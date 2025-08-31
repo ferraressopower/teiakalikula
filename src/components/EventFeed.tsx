@@ -57,7 +57,7 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
         .from('event_posts')
         .select(`
           *,
-          profiles!event_posts_user_id_fkey (
+          profiles!user_id (
             display_name,
             avatar_url
           )
@@ -79,7 +79,7 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
         .from('event_post_comments')
         .select(`
           *,
-          profiles!event_post_comments_user_id_fkey (
+          profiles!user_id (
             display_name,
             avatar_url
           )
