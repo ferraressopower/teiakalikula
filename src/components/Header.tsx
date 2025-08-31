@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { UserAvatarDropdown } from "./UserAvatarDropdown";
 import { OnlineUsersModal } from "./modals/OnlineUsersModal";
 import { GlobalSearchModal } from "./GlobalSearchModal";
+import { ThemeToggle } from "./ThemeToggle";
 
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
@@ -84,6 +85,9 @@ export function Header({ onMenuToggle }: HeaderProps) {
 
         {/* Actions */}
         <div className="flex items-center space-x-2">
+          {/* Theme Toggle */}
+          <ThemeToggle />
+          
           {/* Mobile Online Users Icon */}
           {isMobile && (
             <Button 
