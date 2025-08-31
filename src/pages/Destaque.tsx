@@ -254,11 +254,52 @@ const Destaque = () => {
 
                   <div className="flex items-center space-x-3">
                     <Users className="h-5 w-5 text-primary" />
-                    <div>
+                    <div className="flex-1">
                       <p className="font-medium">Participantes</p>
-                      <p className="text-sm text-muted-foreground">
-                        {registrations.length}{event.max_participants ? `/${event.max_participants}` : ''}
-                      </p>
+                      {isRegistered ? (
+                        <div className="flex items-center gap-2 mt-1">
+                          <TooltipProvider>
+                            <div className="flex items-center -space-x-2">
+                              {registeredUsers.slice(0, 5).map((user) => (
+                                <Tooltip key={user.user_id}>
+                                  <TooltipTrigger asChild>
+                                    <Avatar className="h-6 w-6 border-2 border-background z-10 hover:z-20 transition-all duration-200 hover:scale-110 cursor-pointer flex-shrink-0">
+                                      <AvatarImage src={user.avatar_url || undefined} />
+                                      <AvatarFallback className="text-xs bg-primary/10">
+                                        {user.display_name.charAt(0).toUpperCase()}
+                                      </AvatarFallback>
+                                    </Avatar>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>{user.display_name}</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              ))}
+                              {registeredUsers.length > 5 && (
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <div className="h-6 w-6 rounded-full bg-muted border-2 border-background flex items-center justify-center z-10 cursor-pointer flex-shrink-0">
+                                      <span className="text-xs font-medium text-muted-foreground">
+                                        +{registeredUsers.length - 5}
+                                      </span>
+                                    </div>
+                                  </TooltipTrigger>
+                                  <TooltipContent>
+                                    <p>+{registeredUsers.length - 5} participantes</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              )}
+                            </div>
+                          </TooltipProvider>
+                          <span className="text-xs text-muted-foreground ml-2">
+                            {registrations.length}{event.max_participants ? `/${event.max_participants}` : ''}
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
+                        </p>
+                      )}
                     </div>
                   </div>
 
@@ -545,11 +586,52 @@ const Destaque = () => {
 
                     <div className="flex items-center space-x-3">
                       <Users className="h-5 w-5 text-primary" />
-                      <div>
+                      <div className="flex-1">
                         <p className="font-medium">Participantes</p>
-                        <p className="text-sm text-muted-foreground">
-                          {registrations.length}{event.max_participants ? `/${event.max_participants}` : ''}
-                        </p>
+                        {isRegistered ? (
+                          <div className="flex items-center gap-2 mt-1">
+                            <TooltipProvider>
+                              <div className="flex items-center -space-x-2">
+                                {registeredUsers.slice(0, 5).map((user) => (
+                                  <Tooltip key={user.user_id}>
+                                    <TooltipTrigger asChild>
+                                      <Avatar className="h-6 w-6 border-2 border-background z-10 hover:z-20 transition-all duration-200 hover:scale-110 cursor-pointer flex-shrink-0">
+                                        <AvatarImage src={user.avatar_url || undefined} />
+                                        <AvatarFallback className="text-xs bg-primary/10">
+                                          {user.display_name.charAt(0).toUpperCase()}
+                                        </AvatarFallback>
+                                      </Avatar>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>{user.display_name}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                ))}
+                                {registeredUsers.length > 5 && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <div className="h-6 w-6 rounded-full bg-muted border-2 border-background flex items-center justify-center z-10 cursor-pointer flex-shrink-0">
+                                        <span className="text-xs font-medium text-muted-foreground">
+                                          +{registeredUsers.length - 5}
+                                        </span>
+                                      </div>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>+{registeredUsers.length - 5} participantes</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                              </div>
+                            </TooltipProvider>
+                            <span className="text-xs text-muted-foreground ml-2">
+                              {registrations.length}{event.max_participants ? `/${event.max_participants}` : ''}
+                            </span>
+                          </div>
+                        ) : (
+                          <p className="text-sm text-muted-foreground">
+                            {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
+                          </p>
+                        )}
                       </div>
                     </div>
 
