@@ -17,7 +17,8 @@ import { CreateGroupModal } from "@/components/modals/CreateGroupModal";
 import { EditGroupModal } from "@/components/modals/EditGroupModal";
 import { useGroups, Group } from "@/contexts/GroupContext";
 import { toast } from "@/components/ui/sonner";
-
+import { GroupMembersAvatars } from "@/components/GroupMembersAvatars";
+import { useGroupMembersProfiles } from "@/hooks/useGroupMembersProfiles";
 
 const categories = ["Todos", "Tecnologia", "Gaming", "Design", "Startups"];
 
@@ -76,6 +77,115 @@ export default function Groups() {
       return 0;
     });
   }, [searchTerm, selectedCategory, groups, isFavorite]);
+
+  // Create a component to show group card with members
+  const GroupCard = ({ group }: { group: Group }) => {
+    const { members } = useGroupMembersProfiles(group.id);
+    
+    return (
+      <Card key={group.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300 hover:shadow-neon overflow-hidden group">
+        <div className="relative">
+          <GroupThumbnail 
+            src={group.thumbnail} 
+            alt={group.name}
+            groupName={group.name}
+            category={group.category}
+            className="w-full h-40 group-hover:scale-105 transition-transform duration-300"
+          />
+          <div className="absolute top-2 right-2 flex gap-2">
+            {group.isPrivate && (
+              <Badge className="bg-gaming-neon-purple/20 text-gaming-neon-purple border-gaming-neon-purple/30">
+                Privado
+              </Badge>
+            )}
+            {group.isJoined && (
+              <Badge className="bg-gaming-neon-green/20 text-gaming-neon-green border-gaming-neon-green/30">
+                Membro
+              </Badge>
+            )}
+          </div>
+        </div>
+        
+        <CardContent className="p-4 space-y-4">
+          <div>
+            <h3 className="font-semibold text-lg mb-2 group-hover:text-gaming-neon-blue transition-colors">
+              {group.name}
+            </h3>
+            <p className="text-sm text-muted-foreground line-clamp-2">
+              {group.description}
+            </p>
+          </div>
+          
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-1 text-sm text-muted-foreground">
+              <Users className="h-4 w-4" />
+              <span>{members.length} membros</span>
+            </div>
+            <Badge variant="outline" className="text-xs">
+              {group.category}
+            </Badge>
+          </div>
+
+          {/* Lista de avatares dos membros */}
+          <div className="space-y-2">
+            <p className="text-xs text-muted-foreground font-medium">Membros:</p>
+            <GroupMembersAvatars 
+              members={members}
+              groupName={group.name}
+              maxVisible={isMobile ? 3 : 4}
+              isMobile={isMobile}
+            />
+          </div>
+          
+           <div className="flex gap-2">
+             {/* Admin Edit Button */}
+             {!permissionsLoading && permissions.isAdmin && (
+               <Button 
+                 size="icon" 
+                 variant="ghost" 
+                 className="text-muted-foreground hover:text-gaming-neon-blue"
+                 onClick={() => handleEditGroup(group)}
+               >
+                 <Settings className="h-4 w-4" />
+               </Button>
+             )}
+             
+             {group.isJoined ? (
+               <Button asChild variant="gaming" className="flex-1">
+                 <Link to={`/groups/${group.id}`}>
+                   Ver Grupo
+                 </Link>
+               </Button>
+             ) : (
+             <Button 
+               variant="gaming" 
+               className="flex-1"
+               onClick={() => handleJoinGroup(group.id)}
+             >
+               Entrar
+             </Button>
+           )}
+           <Button 
+             size="icon" 
+             variant="ghost" 
+             className={`transition-all duration-300 ${
+               isFavorite(parseInt(group.id))
+                 ? 'text-yellow-400 hover:text-yellow-300' 
+                 : 'text-muted-foreground hover:text-yellow-400'
+             }`}
+             onClick={() => handleFavoriteToggle(group.id)}
+           >
+             <Star 
+               className={`h-4 w-4 transition-all duration-300 ${
+                 isFavorite(parseInt(group.id)) ? 'fill-current' : ''
+               }`} 
+             />
+           </Button>
+           </div>
+        </CardContent>
+      </Card>
+    );
+  };
 
   const handleGroupCreated = (newGroup: any) => {
     setGroups(prev => [newGroup, ...prev]);
@@ -186,97 +296,8 @@ export default function Groups() {
                 {filteredGroups.length > 0 ? (
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {filteredGroups.map((group) => (
-                    <Card key={group.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300 hover:shadow-neon overflow-hidden group">
-                      <div className="relative">
-                        <GroupThumbnail 
-                          src={group.thumbnail} 
-                          alt={group.name}
-                          groupName={group.name}
-                          category={group.category}
-                          className="w-full h-40 group-hover:scale-105 transition-transform duration-300"
-                        />
-                        <div className="absolute top-2 right-2 flex gap-2">
-                          {group.isPrivate && (
-                            <Badge className="bg-gaming-neon-purple/20 text-gaming-neon-purple border-gaming-neon-purple/30">
-                              Privado
-                            </Badge>
-                          )}
-                          {group.isJoined && (
-                            <Badge className="bg-gaming-neon-green/20 text-gaming-neon-green border-gaming-neon-green/30">
-                              Membro
-                            </Badge>
-                          )}
-                        </div>
-                      </div>
-                      
-                      <CardContent className="p-4 space-y-4">
-                        <div>
-                          <h3 className="font-semibold text-lg mb-2 group-hover:text-gaming-neon-blue transition-colors">
-                            {group.name}
-                          </h3>
-                          <p className="text-sm text-muted-foreground line-clamp-2">
-                            {group.description}
-                          </p>
-                        </div>
-                        
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center space-x-1 text-sm text-muted-foreground">
-                            <Users className="h-4 w-4" />
-                            <span>{group.members.toLocaleString()} membros</span>
-                          </div>
-                          <Badge variant="outline" className="text-xs">
-                            {group.category}
-                          </Badge>
-                        </div>
-                        
-                         <div className="flex gap-2">
-                           {/* Admin Edit Button */}
-                           {!permissionsLoading && permissions.isAdmin && (
-                             <Button 
-                               size="icon" 
-                               variant="ghost" 
-                               className="text-muted-foreground hover:text-gaming-neon-blue"
-                               onClick={() => handleEditGroup(group)}
-                             >
-                               <Settings className="h-4 w-4" />
-                             </Button>
-                           )}
-                           
-                           {group.isJoined ? (
-                             <Button asChild variant="gaming" className="flex-1">
-                               <Link to={`/groups/${group.id}`}>
-                                 Ver Grupo
-                               </Link>
-                             </Button>
-                           ) : (
-                           <Button 
-                             variant="gaming" 
-                             className="flex-1"
-                             onClick={() => handleJoinGroup(group.id)}
-                           >
-                             Entrar
-                           </Button>
-                         )}
-                         <Button 
-                           size="icon" 
-                           variant="ghost" 
-                           className={`transition-all duration-300 ${
-                             isFavorite(parseInt(group.id))
-                               ? 'text-yellow-400 hover:text-yellow-300' 
-                               : 'text-muted-foreground hover:text-yellow-400'
-                           }`}
-                           onClick={() => handleFavoriteToggle(group.id)}
-                         >
-                           <Star 
-                             className={`h-4 w-4 transition-all duration-300 ${
-                               isFavorite(parseInt(group.id)) ? 'fill-current' : ''
-                             }`} 
-                           />
-                         </Button>
-                         </div>
-                      </CardContent>
-                    </Card>
-                     ))}
+                      <GroupCard key={group.id} group={group} />
+                    ))}
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center py-16 space-y-4">
@@ -319,10 +340,8 @@ export default function Groups() {
         <div className="flex w-full">
           <Sidebar />
           <main className="flex-1 max-w-6xl mx-auto p-6">
-            {/* ... keep existing code (header section) */}
-            
-            {/* Header Section */}
             <div className="space-y-6">
+              {/* Header Section */}
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent">
@@ -372,97 +391,8 @@ export default function Groups() {
               {filteredGroups.length > 0 ? (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                   {filteredGroups.map((group) => (
-                  <Card key={group.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300 hover:shadow-neon overflow-hidden group">
-                    <div className="relative">
-                      <GroupThumbnail 
-                        src={group.thumbnail} 
-                        alt={group.name}
-                        groupName={group.name}
-                        category={group.category}
-                        className="w-full h-40 group-hover:scale-105 transition-transform duration-300"
-                      />
-                      <div className="absolute top-2 right-2 flex gap-2">
-                        {group.isPrivate && (
-                          <Badge className="bg-gaming-neon-purple/20 text-gaming-neon-purple border-gaming-neon-purple/30">
-                            Privado
-                          </Badge>
-                        )}
-                        {group.isJoined && (
-                          <Badge className="bg-gaming-neon-green/20 text-gaming-neon-green border-gaming-neon-green/30">
-                            Membro
-                          </Badge>
-                        )}
-                      </div>
-                    </div>
-                    
-                    <CardContent className="p-4 space-y-4">
-                      <div>
-                        <h3 className="font-semibold text-lg mb-2 group-hover:text-gaming-neon-blue transition-colors">
-                          {group.name}
-                        </h3>
-                        <p className="text-sm text-muted-foreground line-clamp-2">
-                          {group.description}
-                        </p>
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center space-x-1 text-sm text-muted-foreground">
-                          <Users className="h-4 w-4" />
-                          <span>{group.members.toLocaleString()} membros</span>
-                        </div>
-                        <Badge variant="outline" className="text-xs">
-                          {group.category}
-                        </Badge>
-                      </div>
-                      
-                       <div className="flex gap-2">
-                         {/* Admin Edit Button */}
-                         {!permissionsLoading && permissions.isAdmin && (
-                           <Button 
-                             size="icon" 
-                             variant="ghost" 
-                             className="text-muted-foreground hover:text-gaming-neon-blue"
-                             onClick={() => handleEditGroup(group)}
-                           >
-                             <Settings className="h-4 w-4" />
-                           </Button>
-                         )}
-                         
-                         {group.isJoined ? (
-                           <Button asChild variant="gaming" className="flex-1">
-                             <Link to={`/groups/${group.id}`}>
-                               Ver Grupo
-                             </Link>
-                           </Button>
-                         ) : (
-                         <Button 
-                           variant="gaming" 
-                           className="flex-1"
-                           onClick={() => handleJoinGroup(group.id)}
-                         >
-                           Entrar
-                         </Button>
-                       )}
-                       <Button 
-                         size="icon" 
-                         variant="ghost" 
-                         className={`transition-all duration-300 ${
-                           isFavorite(parseInt(group.id))
-                             ? 'text-yellow-400 hover:text-yellow-300' 
-                             : 'text-muted-foreground hover:text-yellow-400'
-                         }`}
-                         onClick={() => handleFavoriteToggle(group.id)}
-                       >
-                         <Star 
-                           className={`h-4 w-4 transition-all duration-300 ${
-                             isFavorite(parseInt(group.id)) ? 'fill-current' : ''
-                           }`} 
-                         />
-                       </Button>
-                       </div>
-                    </CardContent>
-                  </Card>
-                   ))}
+                    <GroupCard key={group.id} group={group} />
+                  ))}
                 </div>
               ) : (
                 <div className="flex flex-col items-center justify-center py-16 space-y-4">

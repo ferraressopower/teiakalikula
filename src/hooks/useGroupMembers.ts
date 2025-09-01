@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -39,7 +40,7 @@ export function useGroupMembers() {
     return memberCounts[groupId] || 0;
   };
 
-  // Set up real-time subscription
+  // Set up real-time subscription for all group members
   useEffect(() => {
     fetchMemberCounts();
 
