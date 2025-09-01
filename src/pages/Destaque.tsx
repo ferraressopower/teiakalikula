@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, isBefore } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { LimitedAvatarGallery } from "@/components/LimitedAvatarGallery";
 
 const Destaque = () => {
   const { slug } = useParams();
@@ -272,35 +273,13 @@ const Destaque = () => {
                             <div className="flex justify-center py-2">
                               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
                             </div>
-                          ) : registeredUsers.length > 0 ? (
-                            <TooltipProvider>
-                              <div className="grid grid-cols-6 gap-2">
-                                {registeredUsers.slice(0, 12).map((user) => (
-                                  <Tooltip key={user.user_id}>
-                                    <TooltipTrigger asChild>
-                                      <Avatar className="h-8 w-8 cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50">
-                                        <AvatarImage src={user.avatar_url || undefined} />
-                                        <AvatarFallback className="text-xs bg-primary/10">
-                                          {user.display_name.charAt(0).toUpperCase()}
-                                        </AvatarFallback>
-                                      </Avatar>
-                                    </TooltipTrigger>
-                                    <TooltipContent>
-                                      <p>{user.display_name}</p>
-                                    </TooltipContent>
-                                  </Tooltip>
-                                ))}
-                                {registeredUsers.length > 12 && (
-                                  <div className="h-8 w-8 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center">
-                                    <span className="text-xs text-primary">+{registeredUsers.length - 12}</span>
-                                  </div>
-                                )}
-                              </div>
-                            </TooltipProvider>
                           ) : (
-                            <p className="text-xs text-muted-foreground">
-                              Nenhum participante encontrado
-                            </p>
+                            <LimitedAvatarGallery
+                              participants={registeredUsers}
+                              eventTitle={event.title}
+                              maxVisible={3}
+                              isMobile={true}
+                            />
                           )}
                         </div>
                       )}
@@ -515,35 +494,13 @@ const Destaque = () => {
                               <div className="flex justify-center py-2">
                                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
                               </div>
-                            ) : registeredUsers.length > 0 ? (
-                              <TooltipProvider>
-                                <div className="grid grid-cols-4 gap-2">
-                                  {registeredUsers.slice(0, 8).map((user) => (
-                                    <Tooltip key={user.user_id}>
-                                      <TooltipTrigger asChild>
-                                        <Avatar className="h-10 w-10 cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50">
-                                          <AvatarImage src={user.avatar_url || undefined} />
-                                          <AvatarFallback className="text-xs bg-primary/10">
-                                            {user.display_name.charAt(0).toUpperCase()}
-                                          </AvatarFallback>
-                                        </Avatar>
-                                      </TooltipTrigger>
-                                      <TooltipContent>
-                                        <p>{user.display_name}</p>
-                                      </TooltipContent>
-                                    </Tooltip>
-                                  ))}
-                                  {registeredUsers.length > 8 && (
-                                    <div className="h-10 w-10 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center">
-                                      <span className="text-xs text-primary">+{registeredUsers.length - 8}</span>
-                                    </div>
-                                  )}
-                                </div>
-                              </TooltipProvider>
                             ) : (
-                              <p className="text-xs text-muted-foreground">
-                                Nenhum participante encontrado
-                              </p>
+                              <LimitedAvatarGallery
+                                participants={registeredUsers}
+                                eventTitle={event.title}
+                                maxVisible={3}
+                                isMobile={false}
+                              />
                             )}
                           </div>
                         )}
