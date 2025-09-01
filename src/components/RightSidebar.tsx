@@ -204,6 +204,11 @@ export function RightSidebar() {
     }
   };
 
+  // Função para navegar para o perfil do usuário
+  const handleUserClick = (userId: string) => {
+    navigate(`/profile/${userId}`);
+  };
+
   return (
     <aside className="w-80 h-screen bg-card border-l border-border overflow-hidden">
       <ScrollArea className="h-full">
@@ -312,7 +317,8 @@ export function RightSidebar() {
                     return (
                       <div 
                         key={user.user_id}
-                        className="flex items-center space-x-3 p-2 rounded-lg hover:bg-muted/10 transition-colors"
+                        className="flex items-center space-x-3 p-2 rounded-lg hover:bg-muted/10 transition-colors cursor-pointer"
+                        onClick={() => handleUserClick(user.user_id)}
                       >
                         <div className="relative">
                           <Avatar className="h-10 w-10">
@@ -326,7 +332,7 @@ export function RightSidebar() {
                           <div className="absolute -bottom-0.5 -right-0.5 h-3 w-3 bg-gaming-neon-green rounded-full border-2 border-background"></div>
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate">{user.display_name}</p>
+                          <p className="text-sm font-medium truncate hover:text-primary transition-colors">{user.display_name}</p>
                         </div>
                       </div>
                     );
