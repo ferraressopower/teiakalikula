@@ -11,8 +11,6 @@ import { useState } from "react";
 import { Post } from "@/contexts/PostContext";
 import { usePosts } from "@/hooks/usePosts";
 
-
-
 export function MainFeed() {
   const { posts: allPosts, createPost, loading } = usePosts();
   const [activeFilter, setActiveFilter] = useState("recent");
@@ -79,7 +77,7 @@ export function MainFeed() {
             <TabsList className="grid w-full grid-cols-2 bg-gaming-surface/50">
               <TabsTrigger value="highlights" className="data-[state=active]:bg-gaming-neon-blue/20 data-[state=active]:text-gaming-neon-blue">
                 <Flame className="h-4 w-4 mr-2" />
-                Eventos & Competições
+                Eventos
               </TabsTrigger>
               <TabsTrigger value="learning" className="data-[state=active]:bg-gaming-neon-green/20 data-[state=active]:text-gaming-neon-green">
                 <Brain className="h-4 w-4 mr-2" />
