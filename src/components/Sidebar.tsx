@@ -1,3 +1,4 @@
+
 import { Home, Users, Hash, Zap, Trophy, Bookmark, Plus, Crown, Star, Shield, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -120,7 +121,7 @@ export function Sidebar() {
       </div>
 
       {/* Groups Section */}
-      <div className="px-4 mb-6">
+      <div className="px-4 mb-4">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-muted-foreground">GRUPOS</h3>
         </div>
@@ -154,11 +155,11 @@ export function Sidebar() {
         </div>
       </div>
 
-      {/* Spacer to push user level to bottom but with controlled space */}
-      <div className="flex-1 min-h-0" />
+      {/* Small spacer - much smaller than before */}
+      <div className="flex-1 min-h-4" />
 
       {/* User Level & Progress */}
-      <div className="p-4 mt-auto">
+      <div className="p-4">
         <div className="bg-gradient-gaming rounded-lg p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
