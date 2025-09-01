@@ -5,7 +5,7 @@ interface RegisteredUser {
   id: string;
   user_id: string;
   display_name: string;
-  avatar_url: string;
+  avatar_url?: string | null;
 }
 
 export function useEventRegisteredUsers(eventId?: string) {
@@ -17,30 +17,45 @@ export function useEventRegisteredUsers(eventId?: string) {
 
     try {
       setLoading(true);
-      const { data, error } = await supabase
+
+      // 1) Buscar inscrições do evento
+      const { data: regs, error: regsError } = await supabase
         .from('event_registrations')
-        .select(`
-          id,
-          user_id,
-          profiles!event_registrations_user_id_fkey (
-            display_name,
-            avatar_url
-          )
-        `)
+        .select('id, user_id')
         .eq('event_id', eventId);
 
-      if (error) throw error;
+      if (regsError) throw regsError;
 
-      const users = (data || []).map((registration: any) => ({
-        id: registration.id,
-        user_id: registration.user_id,
-        display_name: registration.profiles?.display_name || 'Usuário',
-        avatar_url: registration.profiles?.avatar_url || null,
-      }));
+      const userIds = Array.from(new Set((regs ?? []).map((r: any) => r.user_id)));
+      if (userIds.length === 0) {
+        setRegisteredUsers([]);
+        return;
+      }
+
+      // 2) Buscar perfis dos inscritos (sem depender de FK para join)
+      const { data: profiles, error: profError } = await supabase
+        .from('profiles')
+        .select('user_id, display_name, avatar_url')
+        .in('user_id', userIds);
+
+      if (profError) throw profError;
+
+      const profileMap = new Map<string, any>((profiles ?? []).map((p: any) => [p.user_id, p]));
+
+      const users: RegisteredUser[] = (regs ?? []).map((reg: any) => {
+        const p = profileMap.get(reg.user_id);
+        return {
+          id: reg.id,
+          user_id: reg.user_id,
+          display_name: p?.display_name || 'Usuário',
+          avatar_url: p?.avatar_url || null,
+        };
+      });
 
       setRegisteredUsers(users);
     } catch (err) {
       console.error('Error fetching registered users:', err);
+      setRegisteredUsers([]);
     } finally {
       setLoading(false);
     }
