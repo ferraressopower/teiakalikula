@@ -11,6 +11,7 @@ import { useRealRanking } from "@/hooks/useRealRanking";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMemo, useEffect } from "react";
+
 const navigationItems = [{
   icon: Home,
   label: "Início",
@@ -40,6 +41,7 @@ const navigationItems = [{
   label: "Salvos",
   path: "/saved"
 }];
+
 export function Sidebar() {
   const location = useLocation();
   const {
@@ -103,6 +105,7 @@ export function Sidebar() {
     }
     return finalGroups;
   }, [groups, isFavorite]);
+
   return <aside className="w-64 h-screen bg-card border-r border-border flex flex-col">
       {/* Navigation */}
       <div className="p-4">
@@ -117,10 +120,9 @@ export function Sidebar() {
       </div>
 
       {/* Groups Section */}
-      <div className="flex-1 px-4">
+      <div className="px-4 mb-6">
         <div className="flex items-center justify-between mb-3">
           <h3 className="text-sm font-medium text-muted-foreground">GRUPOS</h3>
-          
         </div>
         
         <div className="relative h-32 overflow-hidden">
@@ -152,8 +154,11 @@ export function Sidebar() {
         </div>
       </div>
 
+      {/* Spacer to push user level to bottom but with controlled space */}
+      <div className="flex-1 min-h-0" />
+
       {/* User Level & Progress */}
-      <div className="p-4">
+      <div className="p-4 mt-auto">
         <div className="bg-gradient-gaming rounded-lg p-3 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
@@ -171,6 +176,5 @@ export function Sidebar() {
           </p>
         </div>
       </div>
-
     </aside>;
 }
