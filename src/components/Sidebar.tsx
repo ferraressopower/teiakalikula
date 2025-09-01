@@ -6,7 +6,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { useLocation, Link } from "react-router-dom";
 import { useGroups } from "@/contexts/GroupContext";
 import { useFavorites } from "@/hooks/useFavorites";
-import { useRealGroupNotifications } from "@/hooks/useRealGroupNotifications";
+import { useGroupNotifications } from "@/hooks/useGroupNotifications";
 import { useRealUserLevel } from "@/hooks/useRealUserLevel";
 import { useRealRanking } from "@/hooks/useRealRanking";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -47,17 +47,17 @@ export function Sidebar() {
   const location = useLocation();
   const { groups } = useGroups();
   const { isFavorite } = useFavorites();
-  const { hasUnreadPosts, markGroupAsRead } = useRealGroupNotifications();
+  const { hasUnreadPosts, markGroupAsRead } = useGroupNotifications();
   const userLevel = useRealUserLevel();
   const { ranking, loading: rankingLoading, hasUsers } = useRealRanking();
 
   // Marcar grupo como lido quando navegado
   useEffect(() => {
     const currentPath = location.pathname;
-    const groupMatch = currentPath.match(/^\/groups\/(.+)$/);
+    const groupMatch = currentPath.match(/^\/groups\/(\d+)$/);
     if (groupMatch) {
-      const groupId = groupMatch[1];
-      markGroupAsRead(groupId);
+      const groupId = parseInt(groupMatch[1]);
+      markGroupAsRead(groupId.toString());
     } else if (currentPath === '/') {
       // Marcar feed geral como lido na página inicial
       markGroupAsRead(null);
@@ -70,9 +70,10 @@ export function Sidebar() {
     const allProcessedGroups = groups.map(group => ({
       id: group.id,
       name: group.name,
-      members: group.members, // Agora vem do contexto com dados reais
+      members: group.members,
       level: group.isPrivate ? "premium" : "basic",
       new: group.id === "5" || group.id === "1",
+      // Manter alguns como "novo"
       isFavorite: isFavorite(parseInt(group.id)),
       isJoined: group.isJoined
     }));
@@ -159,6 +160,9 @@ export function Sidebar() {
           <div className="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-t from-card to-transparent pointer-events-none" />
         </div>
       </div>
+
+      {/* REMOVIDO: espaçador que empurrava a barra para baixo */}
+      {/* (antes: <div className="flex-1 min-h-4" />) */}
 
       {/* User Level & Progress */}
       <div className="p-4">
