@@ -1,5 +1,6 @@
 
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { EventParticipantsModal } from "@/components/modals/EventParticipantsModal";
@@ -25,10 +26,15 @@ export function LimitedAvatarGallery({
   isMobile = false,
 }: LimitedAvatarGalleryProps) {
   const [showModal, setShowModal] = useState(false);
+  const navigate = useNavigate();
   
   const visibleParticipants = participants.slice(0, maxVisible);
   const extraCount = participants.length - maxVisible;
   const displayExtraCount = extraCount > 99 ? 99 : extraCount;
+
+  const handleAvatarClick = (userId: string) => {
+    navigate(`/profile/${userId}`);
+  };
 
   if (participants.length === 0) {
     return (
@@ -48,7 +54,10 @@ export function LimitedAvatarGallery({
           {visibleParticipants.map((user) => (
             <Tooltip key={user.user_id}>
               <TooltipTrigger asChild>
-                <Avatar className={`${avatarSize} cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50`}>
+                <Avatar 
+                  className={`${avatarSize} cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50`}
+                  onClick={() => handleAvatarClick(user.user_id)}
+                >
                   <AvatarImage src={user.avatar_url || undefined} />
                   <AvatarFallback className="text-xs bg-primary/10">
                     {user.display_name.charAt(0).toUpperCase()}
@@ -56,7 +65,7 @@ export function LimitedAvatarGallery({
                 </Avatar>
               </TooltipTrigger>
               <TooltipContent>
-                <p>{user.display_name}</p>
+                <p>Clique para ver o perfil de {user.display_name}</p>
               </TooltipContent>
             </Tooltip>
           ))}
