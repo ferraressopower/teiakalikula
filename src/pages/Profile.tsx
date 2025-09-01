@@ -167,11 +167,11 @@ export default function Profile() {
         <Sidebar />
         
         <main className="flex-1 lg:ml-64">
-          <div className="container mx-auto px-4 py-6 max-w-4xl">
+          <div className="max-w-4xl mx-auto">
             {/* Profile Header with Cover Image */}
-            <Card className="mb-6 overflow-hidden">
+            <div className="relative">
               {/* Cover Image */}
-              <div className="relative h-48 bg-gradient-to-r from-primary/20 to-secondary/20">
+              <div className="h-48 md:h-64 bg-gradient-to-r from-primary/20 to-secondary/20 relative overflow-hidden">
                 {displayCoverImage ? (
                   <img 
                     src={displayCoverImage} 
@@ -180,186 +180,194 @@ export default function Profile() {
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
-                    <Camera className="h-12 w-12 text-muted-foreground/50" />
+                    <Camera className="h-12 w-12 text-muted-foreground/30" />
+                  </div>
+                )}
+                
+                {/* Edit Profile Button - Positioned over cover */}
+                {isOwnProfile && (
+                  <div className="absolute bottom-4 right-4">
+                    <EditProfileModal>
+                      <Button className="bg-gaming-neon-purple hover:bg-gaming-neon-purple/90 text-white shadow-lg">
+                        <Edit className="mr-2 h-4 w-4" />
+                        Editar Perfil
+                      </Button>
+                    </EditProfileModal>
                   </div>
                 )}
               </div>
               
-              <CardContent className="p-6 -mt-12 relative">
-                <div className="flex flex-col md:flex-row items-start md:items-end gap-6">
-                  <Avatar className="h-24 w-24 border-4 border-background">
-                    {isDisplayAvatarImage ? (
-                      <AvatarImage src={displayAvatar} alt="Profile" />
-                    ) : null}
-                    <AvatarFallback className="bg-gradient-primary text-primary-foreground text-2xl font-medium">
-                      {displayAvatar}
-                    </AvatarFallback>
-                  </Avatar>
-                  
-                  <div className="flex-1 space-y-3 md:mt-0 mt-4">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-                      <div>
-                        <h1 className="text-2xl font-bold text-foreground">{displayName}</h1>
-                        {isOwnProfile && <p className="text-muted-foreground">{user?.email}</p>}
-                      </div>
-                      {isOwnProfile && (
-                        <EditProfileModal>
-                          <Button className="self-start sm:self-auto">
-                            <Edit className="mr-2 h-4 w-4" />
-                            Editar Perfil
-                          </Button>
-                        </EditProfileModal>
-                      )}
+              {/* Avatar - Overlapping cover and content */}
+              <div className="absolute left-6 -bottom-12 md:-bottom-16">
+                <Avatar className="h-24 w-24 md:h-32 md:w-32 border-4 border-background shadow-lg">
+                  {isDisplayAvatarImage ? (
+                    <AvatarImage src={displayAvatar} alt="Profile" />
+                  ) : null}
+                  <AvatarFallback className="bg-gradient-primary text-primary-foreground text-2xl md:text-3xl font-medium">
+                    {displayAvatar}
+                  </AvatarFallback>
+                </Avatar>
+              </div>
+            </div>
+            
+            {/* Profile Info - Below cover with proper spacing for overlapped avatar */}
+            <div className="px-6 pt-16 md:pt-20 pb-6">
+              <div className="space-y-4">
+                {/* Name */}
+                <div>
+                  <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">{displayName}</h1>
+                  {isOwnProfile && <p className="text-muted-foreground text-sm">{user?.email}</p>}
+                </div>
+                
+                {/* Bio */}
+                <div>
+                  {displayBio ? (
+                    <p className="text-lg text-foreground leading-relaxed max-w-2xl">{displayBio}</p>
+                  ) : (
+                    <p className="text-lg text-muted-foreground italic">
+                      Nenhuma biografia definida
+                    </p>
+                  )}
+                </div>
+                
+                {/* Member info and stats */}
+                <div className="flex flex-wrap gap-6 text-sm text-muted-foreground">
+                  {displayProfile?.created_at && (
+                    <div className="flex items-center gap-2">
+                      <Calendar className="h-4 w-4" />
+                      Membro desde {formatDate(displayProfile.created_at)}
                     </div>
-                    
-                    {/* Bio */}
-                    <div className="text-foreground">
-                      {displayBio ? (
-                        <p className="leading-relaxed">{displayBio}</p>
-                      ) : (
-                        <p className="text-muted-foreground italic">
-                          {isOwnProfile 
-                            ? "Você ainda não escreveu uma bio. Clique em 'Editar Perfil' para adicionar uma." 
-                            : "Este usuário ainda não escreveu uma bio."
-                          }
-                        </p>
-                      )}
-                    </div>
-                    
-                    <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                      {displayProfile?.created_at && (
-                        <div className="flex items-center gap-1">
-                          <Calendar className="h-4 w-4" />
-                          Entrou em {formatDate(displayProfile.created_at)}
-                        </div>
-                      )}
-                    </div>
-                    
-                    <div className="flex gap-6 text-sm">
-                      <div className="flex items-center gap-1">
-                        <FileText className="h-4 w-4" />
-                        <span className="font-medium">{userPosts?.length || 0}</span> Posts
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Users className="h-4 w-4" />
-                        <span className="font-medium">{userGroups?.length || 0}</span> Grupos
-                      </div>
-                      <div className="flex items-center gap-1">
-                        <Trophy className="h-4 w-4" />
-                        <span className="font-medium">{unlockedAchievements?.length || 0}</span> Conquistas
-                      </div>
-                    </div>
+                  )}
+                </div>
+                
+                <div className="flex gap-8 text-sm">
+                  <div className="flex items-center gap-2">
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-medium text-foreground">{userPosts?.length || 0}</span>
+                    <span className="text-muted-foreground">Posts</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-medium text-foreground">{userGroups?.length || 0}</span>
+                    <span className="text-muted-foreground">Grupos</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Trophy className="h-4 w-4 text-muted-foreground" />
+                    <span className="font-medium text-foreground">{unlockedAchievements?.length || 0}</span>
+                    <span className="text-muted-foreground">Conquistas</span>
                   </div>
                 </div>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
 
             {/* Profile Tabs */}
-            <Tabs value={activeTab} onValueChange={setActiveTab}>
-              <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3">
-                <TabsTrigger value="posts">Posts Recentes</TabsTrigger>
-                <TabsTrigger value="groups">Grupos</TabsTrigger>
-                <TabsTrigger value="achievements">Conquistas</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="posts" className="mt-6">
-                <div className="space-y-4">
-                  {userPosts && userPosts.length > 0 ? (
-                    userPosts.map((post) => (
-                      <Card key={post.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-start">
-                            <div>
-                               <h3 className="font-medium text-foreground mb-1">
-                                 {post.content_text && post.content_text.length > 100 
-                                   ? post.content_text.substring(0, 100) + '...'
-                                   : post.content_text || 'Sem conteúdo'
-                                 }
-                               </h3>
-                              <p className="text-sm text-muted-foreground">{getTimeAgo(post.created_at)}</p>
-                              {post.group_name && (
-                                <p className="text-xs text-muted-foreground">Postado em: {post.group_name}</p>
-                              )}
+            <div className="px-6">
+              <Tabs value={activeTab} onValueChange={setActiveTab}>
+                <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3">
+                  <TabsTrigger value="posts">Posts Recentes</TabsTrigger>
+                  <TabsTrigger value="groups">Grupos</TabsTrigger>
+                  <TabsTrigger value="achievements">Conquistas</TabsTrigger>
+                </TabsList>
+                
+                <TabsContent value="posts" className="mt-6">
+                  <div className="space-y-4">
+                    {userPosts && userPosts.length > 0 ? (
+                      userPosts.map((post) => (
+                        <Card key={post.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
+                          <CardContent className="p-4">
+                            <div className="flex justify-between items-start">
+                              <div>
+                                 <h3 className="font-medium text-foreground mb-1">
+                                   {post.content_text && post.content_text.length > 100 
+                                     ? post.content_text.substring(0, 100) + '...'
+                                     : post.content_text || 'Sem conteúdo'
+                                   }
+                                 </h3>
+                                <p className="text-sm text-muted-foreground">{getTimeAgo(post.created_at)}</p>
+                                {post.group_name && (
+                                  <p className="text-xs text-muted-foreground">Postado em: {post.group_name}</p>
+                                )}
+                              </div>
+                              <Badge variant="secondary">{post.likes_count || 0} likes</Badge>
                             </div>
-                            <Badge variant="secondary">{post.likes_count || 0} likes</Badge>
-                          </div>
+                          </CardContent>
+                        </Card>
+                      ))
+                    ) : (
+                      <Card>
+                        <CardContent className="p-8 text-center">
+                          <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                           <p className="text-muted-foreground">
+                             {isOwnProfile ? "Você ainda não publicou nenhum post." : "Este usuário ainda não publicou nenhum post."}
+                           </p>
                         </CardContent>
                       </Card>
-                    ))
-                  ) : (
-                    <Card>
-                      <CardContent className="p-8 text-center">
-                        <FileText className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                         <p className="text-muted-foreground">
-                           {isOwnProfile ? "Você ainda não publicou nenhum post." : "Este usuário ainda não publicou nenhum post."}
-                         </p>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="groups" className="mt-6">
-                <div className="grid gap-4 md:grid-cols-2">
-                  {userGroups && userGroups.length > 0 ? (
-                    userGroups.map((groupMember) => (
-                      <Card key={groupMember.groups.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-start mb-2">
-                            <h3 className="font-medium text-foreground">{groupMember.groups.name}</h3>
-                            <Badge variant={groupMember.role === "moderator" ? "default" : "secondary"}>
-                              {groupMember.role === "moderator" ? "Moderador" : "Membro"}
-                            </Badge>
-                          </div>
-                          {groupMember.groups.description && (
-                            <p className="text-sm text-muted-foreground">
-                              {groupMember.groups.description}
-                            </p>
-                          )}
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="groups" className="mt-6">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {userGroups && userGroups.length > 0 ? (
+                      userGroups.map((groupMember) => (
+                        <Card key={groupMember.groups.id} className="hover:bg-gaming-surface/50 transition-colors cursor-pointer">
+                          <CardContent className="p-4">
+                            <div className="flex justify-between items-start mb-2">
+                              <h3 className="font-medium text-foreground">{groupMember.groups.name}</h3>
+                              <Badge variant={groupMember.role === "moderator" ? "default" : "secondary"}>
+                                {groupMember.role === "moderator" ? "Moderador" : "Membro"}
+                              </Badge>
+                            </div>
+                            {groupMember.groups.description && (
+                              <p className="text-sm text-muted-foreground">
+                                {groupMember.groups.description}
+                              </p>
+                            )}
+                          </CardContent>
+                        </Card>
+                      ))
+                    ) : (
+                      <Card className="md:col-span-2">
+                        <CardContent className="p-8 text-center">
+                          <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                          <p className="text-muted-foreground">
+                            {isOwnProfile ? "Você ainda não participa de nenhum grupo." : "Este usuário ainda não participa de nenhum grupo."}
+                          </p>
                         </CardContent>
                       </Card>
-                    ))
-                  ) : (
-                    <Card className="md:col-span-2">
-                      <CardContent className="p-8 text-center">
-                        <Users className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                        <p className="text-muted-foreground">
-                          {isOwnProfile ? "Você ainda não participa de nenhum grupo." : "Este usuário ainda não participa de nenhum grupo."}
-                        </p>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="achievements" className="mt-6">
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {unlockedAchievements && unlockedAchievements.length > 0 ? (
-                    unlockedAchievements.map((achievement) => (
-                      <Card key={achievement.id} className="text-center">
-                        <CardContent className="p-4">
-                          <div className="h-12 w-12 rounded-full bg-gradient-primary mx-auto mb-3 flex items-center justify-center">
-                            <Trophy className="h-6 w-6 text-primary-foreground" />
-                          </div>
-                          <h3 className="font-medium text-foreground mb-1">{achievement.name}</h3>
-                          <p className="text-sm text-muted-foreground">{achievement.description}</p>
-                          <Badge variant="secondary" className="mt-2">{achievement.points} pontos</Badge>
+                    )}
+                  </div>
+                </TabsContent>
+                
+                <TabsContent value="achievements" className="mt-6">
+                  <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {unlockedAchievements && unlockedAchievements.length > 0 ? (
+                      unlockedAchievements.map((achievement) => (
+                        <Card key={achievement.id} className="text-center">
+                          <CardContent className="p-4">
+                            <div className="h-12 w-12 rounded-full bg-gradient-primary mx-auto mb-3 flex items-center justify-center">
+                              <Trophy className="h-6 w-6 text-primary-foreground" />
+                            </div>
+                            <h3 className="font-medium text-foreground mb-1">{achievement.name}</h3>
+                            <p className="text-sm text-muted-foreground">{achievement.description}</p>
+                            <Badge variant="secondary" className="mt-2">{achievement.points} pontos</Badge>
+                          </CardContent>
+                        </Card>
+                      ))
+                    ) : (
+                      <Card className="sm:col-span-2 lg:col-span-3">
+                        <CardContent className="p-8 text-center">
+                          <Trophy className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
+                           <p className="text-muted-foreground">
+                             {isOwnProfile ? "Você ainda não desbloqueou nenhuma conquista." : "Este usuário ainda não desbloqueou nenhuma conquista."}
+                           </p>
                         </CardContent>
                       </Card>
-                    ))
-                  ) : (
-                    <Card className="sm:col-span-2 lg:col-span-3">
-                      <CardContent className="p-8 text-center">
-                        <Trophy className="h-8 w-8 mx-auto mb-2 text-muted-foreground" />
-                         <p className="text-muted-foreground">
-                           {isOwnProfile ? "Você ainda não desbloqueou nenhuma conquista." : "Este usuário ainda não desbloqueou nenhuma conquista."}
-                         </p>
-                      </CardContent>
-                    </Card>
-                  )}
-                </div>
-              </TabsContent>
-            </Tabs>
+                    )}
+                  </div>
+                </TabsContent>
+              </Tabs>
+            </div>
           </div>
         </main>
       </div>
