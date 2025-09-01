@@ -17,7 +17,8 @@ import { CreateGroupModal } from "@/components/modals/CreateGroupModal";
 import { EditGroupModal } from "@/components/modals/EditGroupModal";
 import { useGroups, Group } from "@/contexts/GroupContext";
 import { toast } from "@/components/ui/sonner";
-
+import { supabase } from "@/integrations/supabase/client";
+import { useGroupMembers } from "@/hooks/useGroupMembers";
 
 const categories = ["Todos", "Tecnologia", "Gaming", "Design", "Startups"];
 
@@ -40,6 +41,7 @@ export default function Groups() {
   const { permissions, loading: permissionsLoading } = useUserPermissions();
   const { groups, setGroups, joinGroup } = useGroups();
   const { toggleFavorite, isFavorite } = useFavorites();
+  const { getMemberCount } = useGroupMembers(); // Contagem real do Supabase (realtime)
 
   // Filtrar grupos baseado na pesquisa e categoria, com favoritos primeiro
   const filteredGroups = useMemo(() => {
@@ -66,7 +68,7 @@ export default function Groups() {
       });
     }
 
-  // Ordenar grupos com favoritos primeiro
+    // Ordenar grupos com favoritos primeiro
     return filtered.sort((a, b) => {
       const aIsFavorite = isFavorite(parseInt(a.id));
       const bIsFavorite = isFavorite(parseInt(b.id));
@@ -92,7 +94,29 @@ export default function Groups() {
     setEditModalOpen(true);
   };
 
-  const handleJoinGroup = (groupId: string) => {
+  // Insere no Supabase (group_members) e mantém o fluxo atual da UI
+  const handleJoinGroup = async (groupId: string) => {
+    console.log('[Groups] Join group clicked:', groupId);
+
+    const { data: { user } } = await supabase.auth.getUser();
+    if (!user) {
+      toast("Você precisa estar logado para entrar no grupo.");
+      return;
+    }
+
+    const { error } = await supabase
+      .from('group_members')
+      .insert({ group_id: groupId, user_id: user.id });
+
+    if (error) {
+      console.error('Erro ao entrar no grupo (Supabase):', error);
+      // Se já é membro, ignoramos e seguimos o fluxo para manter a UI estável
+      toast("Você já é membro deste grupo ou ocorreu um erro.");
+    } else {
+      toast("Você entrou no grupo!");
+    }
+
+    // Mantém o estado atual da UI (não altera layout, apenas preserva o fluxo existente)
     joinGroup(groupId);
   };
 
@@ -222,7 +246,7 @@ export default function Groups() {
                         <div className="flex items-center justify-between">
                           <div className="flex items-center space-x-1 text-sm text-muted-foreground">
                             <Users className="h-4 w-4" />
-                            <span>{group.members.toLocaleString()} membros</span>
+                            <span>{getMemberCount(group.id).toLocaleString()} membros</span>
                           </div>
                           <Badge variant="outline" className="text-xs">
                             {group.category}
@@ -408,7 +432,7 @@ export default function Groups() {
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-1 text-sm text-muted-foreground">
                           <Users className="h-4 w-4" />
-                          <span>{group.members.toLocaleString()} membros</span>
+                          <span>{getMemberCount(group.id).toLocaleString()} membros</span>
                         </div>
                         <Badge variant="outline" className="text-xs">
                           {group.category}
