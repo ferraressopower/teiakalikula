@@ -1,4 +1,3 @@
-
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Header } from "@/components/Header";
@@ -17,7 +16,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, isBefore } from "date-fns";
 import { ptBR } from "date-fns/locale";
-
 
 const Destaque = () => {
   const { slug } = useParams();
@@ -263,57 +261,54 @@ const Destaque = () => {
                     <Users className="h-5 w-5 text-primary" />
                     <div className="flex-1">
                       <p className="font-medium">Participantes</p>
-                      <p className="text-sm text-muted-foreground">
+                      <p className="text-sm text-muted-foreground mb-3">
                         {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
                       </p>
+                      
+                      {/* Participants Gallery - Show if registered */}
+                      {isRegistered && (
+                        <div className="mt-3">
+                          {usersLoading ? (
+                            <div className="flex justify-center py-2">
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                            </div>
+                          ) : registeredUsers.length > 0 ? (
+                            <TooltipProvider>
+                              <div className="grid grid-cols-6 gap-2">
+                                {registeredUsers.slice(0, 12).map((user) => (
+                                  <Tooltip key={user.user_id}>
+                                    <TooltipTrigger asChild>
+                                      <Avatar className="h-8 w-8 cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50">
+                                        <AvatarImage src={user.avatar_url || undefined} />
+                                        <AvatarFallback className="text-xs bg-primary/10">
+                                          {user.display_name.charAt(0).toUpperCase()}
+                                        </AvatarFallback>
+                                      </Avatar>
+                                    </TooltipTrigger>
+                                    <TooltipContent>
+                                      <p>{user.display_name}</p>
+                                    </TooltipContent>
+                                  </Tooltip>
+                                ))}
+                                {registeredUsers.length > 12 && (
+                                  <div className="h-8 w-8 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center">
+                                    <span className="text-xs text-primary">+{registeredUsers.length - 12}</span>
+                                  </div>
+                                )}
+                              </div>
+                            </TooltipProvider>
+                          ) : (
+                            <p className="text-xs text-muted-foreground">
+                              Nenhum participante encontrado
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   </div>
 
                 </CardContent>
               </Card>
-
-              {/* Participants Gallery - Always show for registered users */}
-              {isRegistered && (
-                <Card className="bg-gaming-surface border-border/50">
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Users className="h-5 w-5 text-primary" />
-                      Participantes inscritos ({registeredUsers.length})
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    {usersLoading ? (
-                      <div className="flex justify-center py-4">
-                        <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                      </div>
-                    ) : registeredUsers.length > 0 ? (
-                      <TooltipProvider>
-                        <div className="grid grid-cols-8 gap-3">
-                          {registeredUsers.map((user) => (
-                            <Tooltip key={user.user_id}>
-                              <TooltipTrigger asChild>
-                                <Avatar className="h-12 w-12 cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50">
-                                  <AvatarImage src={user.avatar_url || undefined} />
-                                  <AvatarFallback className="text-sm bg-primary/10">
-                                    {user.display_name.charAt(0).toUpperCase()}
-                                  </AvatarFallback>
-                                </Avatar>
-                              </TooltipTrigger>
-                              <TooltipContent>
-                                <p>{user.display_name}</p>
-                              </TooltipContent>
-                            </Tooltip>
-                          ))}
-                        </div>
-                      </TooltipProvider>
-                    ) : (
-                      <p className="text-muted-foreground text-center py-4">
-                        Nenhum participante encontrado
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
 
               {/* Action Button */}
               <div className="flex justify-center">
@@ -349,19 +344,19 @@ const Destaque = () => {
                     {event.description}
                   </p>
                   
-                    {event.details && Array.isArray(event.details) && (
-                      <div>
-                        <h4 className="font-semibold mb-3">Programação:</h4>
-                        <ul className="space-y-2">
-                          {event.details.map((detail: string, index: number) => (
-                            <li key={index} className="flex items-start">
-                              <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                              <span className="text-sm text-muted-foreground">{detail}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
+                  {event.details && Array.isArray(event.details) && (
+                    <div>
+                      <h4 className="font-semibold mb-3">Programação:</h4>
+                      <ul className="space-y-2">
+                        {event.details.map((detail: string, index: number) => (
+                          <li key={index} className="flex items-start">
+                            <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                            <span className="text-sm text-muted-foreground">{detail}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
                     
                 </CardContent>
               </Card>
@@ -509,57 +504,54 @@ const Destaque = () => {
                       <Users className="h-5 w-5 text-primary" />
                       <div className="flex-1">
                         <p className="font-medium">Participantes</p>
-                        <p className="text-sm text-muted-foreground">
-                          {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
+                        <p className="text-sm text-muted-foreground mb-3">
+                          {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_parameters})` : ''}
                         </p>
+                        
+                        {/* Participants Gallery - Show if registered */}
+                        {isRegistered && (
+                          <div className="mt-3">
+                            {usersLoading ? (
+                              <div className="flex justify-center py-2">
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                              </div>
+                            ) : registeredUsers.length > 0 ? (
+                              <TooltipProvider>
+                                <div className="grid grid-cols-4 gap-2">
+                                  {registeredUsers.slice(0, 8).map((user) => (
+                                    <Tooltip key={user.user_id}>
+                                      <TooltipTrigger asChild>
+                                        <Avatar className="h-10 w-10 cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50">
+                                          <AvatarImage src={user.avatar_url || undefined} />
+                                          <AvatarFallback className="text-xs bg-primary/10">
+                                            {user.display_name.charAt(0).toUpperCase()}
+                                          </AvatarFallback>
+                                        </Avatar>
+                                      </TooltipTrigger>
+                                      <TooltipContent>
+                                        <p>{user.display_name}</p>
+                                      </TooltipContent>
+                                    </Tooltip>
+                                  ))}
+                                  {registeredUsers.length > 8 && (
+                                    <div className="h-10 w-10 rounded-full bg-primary/10 border-2 border-primary/20 flex items-center justify-center">
+                                      <span className="text-xs text-primary">+{registeredUsers.length - 8}</span>
+                                    </div>
+                                  )}
+                                </div>
+                              </TooltipProvider>
+                            ) : (
+                              <p className="text-xs text-muted-foreground">
+                                Nenhum participante encontrado
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </div>
                     </div>
 
                   </CardContent>
                 </Card>
-
-                {/* Participants Gallery - Always show for registered users */}
-                {isRegistered && (
-                  <Card className="bg-gaming-surface border-border/50">
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <Users className="h-5 w-5 text-primary" />
-                        Participantes inscritos ({registeredUsers.length})
-                      </CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {usersLoading ? (
-                        <div className="flex justify-center py-4">
-                          <div className="animate-spin rounded-full h-6 w-6 border-b-2 border-primary"></div>
-                        </div>
-                      ) : registeredUsers.length > 0 ? (
-                        <TooltipProvider>
-                          <div className="grid grid-cols-6 gap-3">
-                            {registeredUsers.map((user) => (
-                              <Tooltip key={user.user_id}>
-                                <TooltipTrigger asChild>
-                                  <Avatar className="h-12 w-12 cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50">
-                                    <AvatarImage src={user.avatar_url || undefined} />
-                                    <AvatarFallback className="text-sm bg-primary/10">
-                                      {user.display_name.charAt(0).toUpperCase()}
-                                    </AvatarFallback>
-                                  </Avatar>
-                                </TooltipTrigger>
-                                <TooltipContent>
-                                  <p>{user.display_name}</p>
-                                </TooltipContent>
-                              </Tooltip>
-                            ))}
-                          </div>
-                        </TooltipProvider>
-                      ) : (
-                        <p className="text-muted-foreground text-center py-4">
-                          Nenhum participante encontrado
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
 
                 {/* Action Button */}
                 <div className="flex justify-center">
