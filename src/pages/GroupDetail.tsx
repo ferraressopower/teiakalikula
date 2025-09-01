@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "@/components/ui/sonner";
 import { useGroups } from "@/contexts/GroupContext";
@@ -109,27 +109,49 @@ export default function GroupDetail() {
   const [events, setEvents] = useState(mockEvents);
   const [files, setFiles] = useState(mockFiles);
   const [fileSearchTerm, setFileSearchTerm] = useState("");
+  
   const { getGroupById, leaveGroup } = useGroups();
   const { permissions } = useUserPermissions();
   const { toggleFavorite, isFavorite } = useFavorites();
   const { getPostsByGroup, createPost } = usePosts();
 
-  // Buscar o grupo baseado no ID da URL
-  const currentGroup = getGroupById(id || "1");
-  const [groupData, setGroupData] = useState(currentGroup);
+  // Memoizar dados do grupo para evitar re-renders desnecessários
+  const groupId = id || "1";
+  const currentGroup = useMemo(() => getGroupById(groupId), [getGroupById, groupId]);
+  
+  // Estado local do grupo que só atualiza quando necessário
+  const [groupData, setGroupData] = useState(() => currentGroup);
+  
+  // Atualizar groupData apenas quando currentGroup muda significativamente
+  useEffect(() => {
+    if (currentGroup && (!groupData || currentGroup.id !== groupData.id || currentGroup.name !== groupData.name)) {
+      setGroupData(currentGroup);
+    }
+  }, [currentGroup, groupData]);
+
   const displayGroup = groupData || currentGroup;
 
-  // Buscar posts específicos do grupo e ordenar (fixados primeiro por ordem de fixação)
-  const allGroupPosts = getPostsByGroup(id || "1");
-  const pinnedPosts = allGroupPosts
-    .filter(post => post.isPinned)
-    .sort((a, b) => {
-      const aTime = a.pinnedAt ? new Date(a.pinnedAt).getTime() : 0;
-      const bTime = b.pinnedAt ? new Date(b.pinnedAt).getTime() : 0;
-      return bTime - aTime;
-    });
-  const regularPosts = allGroupPosts.filter(post => !post.isPinned);
-  const groupPosts = [...pinnedPosts, ...regularPosts];
+  // Memoizar posts para evitar recálculos desnecessários
+  const allGroupPosts = useMemo(() => getPostsByGroup(groupId), [getPostsByGroup, groupId]);
+  
+  const { pinnedPosts, regularPosts, groupPosts } = useMemo(() => {
+    const pinned = allGroupPosts
+      .filter(post => post.isPinned)
+      .sort((a, b) => {
+        const aTime = a.pinnedAt ? new Date(a.pinnedAt).getTime() : 0;
+        const bTime = b.pinnedAt ? new Date(b.pinnedAt).getTime() : 0;
+        return bTime - aTime;
+      });
+    
+    const regular = allGroupPosts.filter(post => !post.isPinned);
+    const combined = [...pinned, ...regular];
+    
+    return {
+      pinnedPosts: pinned,
+      regularPosts: regular,
+      groupPosts: combined
+    };
+  }, [allGroupPosts]);
 
   // Verificar se o grupo existe e se o usuário é membro
   if (!displayGroup) {
@@ -137,37 +159,35 @@ export default function GroupDetail() {
     return null;
   }
 
-  // Se o grupo existe mas o usuário não é membro, redirecionar para a página geral de grupos
   if (!displayGroup.isJoined) {
     navigate('/groups');
     return null;
   }
 
-  const handleLeaveGroup = () => {
-    const groupId = id || "1";
+  // Memoizar handlers para evitar re-criação desnecessária
+  const handleLeaveGroup = useCallback(() => {
     leaveGroup(groupId);
     
     toast(`Você saiu do grupo ${displayGroup.name}`, {
       description: "Agora você pode entrar novamente na página de grupos.",
     });
     
-    // Redirecionar para a página de grupos após 2 segundos
     setTimeout(() => {
       navigate('/groups');
     }, 2000);
-  };
+  }, [leaveGroup, groupId, displayGroup.name, navigate]);
 
-  const handleFavoriteToggle = () => {
-    const groupId = parseInt(id || "1");
-    toggleFavorite(groupId);
+  const handleFavoriteToggle = useCallback(() => {
+    const groupIdNum = parseInt(groupId);
+    toggleFavorite(groupIdNum);
     
-    const isFav = isFavorite(groupId);
+    const isFav = isFavorite(groupIdNum);
     toast(isFav ? "Grupo adicionado aos favoritos!" : "Grupo removido dos favoritos", {
       description: isFav ? "Você pode encontrá-lo na sua lista de favoritos." : "",
     });
-  };
+  }, [toggleFavorite, isFavorite, groupId]);
 
-  const handleSettingsClick = () => {
+  const handleSettingsClick = useCallback(() => {
     if (!permissions.canModerateGroups && !displayGroup.isAdmin) {
       toast("Acesso restrito", {
         description: "Apenas administradores e moderadores podem acessar as configurações do grupo.",
@@ -175,30 +195,22 @@ export default function GroupDetail() {
       return;
     }
     setIsGroupSettingsOpen(true);
-  };
+  }, [permissions.canModerateGroups, displayGroup.isAdmin]);
 
-  const handleGroupSave = (updatedGroupData: any) => {
-    // Atualizar o estado local com as novas informações do grupo
+  const handleGroupSave = useCallback((updatedGroupData: any) => {
     setGroupData(prev => ({ ...prev, ...updatedGroupData }));
-    
-    // A atualização do thumbnail já é feita automaticamente via updateGroupCoverImage
-    // no GroupImageUploadModal, então não precisamos lidar com isso aqui
     console.log('Salvando alterações do grupo:', updatedGroupData);
-  };
+  }, []);
 
   const handleImageSubmit = (data: { text: string; image: File | null }) => {
-    // Aqui você implementaria a lógica para salvar o post com imagem
     console.log('Publicando post com imagem:', data);
-    // Por exemplo, adicionar ao feed local ou enviar para API
   };
 
   const handleVideoSubmit = (data: { text: string; video?: File; videoUrl?: string; embedUrl?: string }) => {
-    // Aqui você implementaria a lógica para salvar o post com vídeo
     console.log('Publicando post com vídeo:', data);
   };
 
   const handlePollSubmit = (data: { title: string; options: string[]; multipleChoice: boolean }) => {
-    // Aqui você implementaria a lógica para salvar a enquete
     console.log('Criando enquete:', data);
   };
 
@@ -214,12 +226,10 @@ export default function GroupDetail() {
     };
     tags?: string[];
   }) => {
-    // Aqui você implementaria a lógica para salvar o post completo
     console.log('Publicando post completo:', data);
-    // Por exemplo, adicionar ao feed local ou enviar para API
   };
 
-  const handleEventParticipation = (eventId: number) => {
+  const handleEventParticipation = useCallback((eventId: number) => {
     setEvents(prev => prev.map(event => {
       if (event.id === eventId) {
         const isCurrentlyParticipating = event.isParticipating;
@@ -246,9 +256,9 @@ export default function GroupDetail() {
       }
       return event;
     }));
-  };
+  }, []);
 
-  const handleFileUpload = (file: File) => {
+  const handleFileUpload = useCallback((file: File) => {
     const newFile = {
       id: files.length + 1,
       name: file.name,
@@ -259,7 +269,7 @@ export default function GroupDetail() {
     };
     
     setFiles(prev => [newFile, ...prev]);
-  };
+  }, [files.length]);
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
@@ -269,26 +279,26 @@ export default function GroupDetail() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const handleFileDownload = (fileName: string) => {
+  const handleFileDownload = useCallback((fileName: string) => {
     toast("Download iniciado", {
       description: `Baixando ${fileName}...`
     });
-  };
+  }, []);
 
-  const filteredFiles = files.filter(file => 
-    file.name.toLowerCase().includes(fileSearchTerm.toLowerCase()) ||
-    file.type.toLowerCase().includes(fileSearchTerm.toLowerCase())
+  const filteredFiles = useMemo(() => 
+    files.filter(file => 
+      file.name.toLowerCase().includes(fileSearchTerm.toLowerCase()) ||
+      file.type.toLowerCase().includes(fileSearchTerm.toLowerCase())
+    ), [files, fileSearchTerm]
   );
 
-  const pinnedPostsForTab = pinnedPosts;
-
-  const handlePostCreated = (newPost: any) => {
+  const handlePostCreated = useCallback((newPost: any) => {
     createPost(newPost);
-  };
+  }, [createPost]);
 
-  const toggleSidebar = () => {
+  const toggleSidebar = useCallback(() => {
     setSidebarOpen(!sidebarOpen);
-  };
+  }, [sidebarOpen]);
 
   // Handle scroll to element from search results
   useEffect(() => {
@@ -301,19 +311,18 @@ export default function GroupDetail() {
             behavior: 'smooth', 
             block: 'center' 
           });
-          // Add highlight effect
           element.classList.add('ring-2', 'ring-primary', 'ring-opacity-50');
           setTimeout(() => {
             element.classList.remove('ring-2', 'ring-primary', 'ring-opacity-50');
           }, 3000);
         }
-      }, 500); // Wait for content to load
+      }, 500);
       return () => clearTimeout(timer);
     }
   }, [searchParams]);
 
-  // Componente para renderizar o conteúdo do grupo (reutilizado entre mobile e desktop)
-  const GroupContent = () => (
+  // Memoizar o componente GroupContent para evitar re-renders
+  const GroupContent = useMemo(() => (
     <>
       {/* Group Header */}
       <div className="relative">
@@ -323,6 +332,7 @@ export default function GroupDetail() {
           groupName={displayGroup.name}
           category={displayGroup.category}
           className="w-full h-48 sm:h-64 rounded-xl transition-all duration-500"
+          key={`${displayGroup.id}-${displayGroup.thumbnail}`} // Evitar re-render da imagem
         />
         <div className="absolute inset-0 bg-gradient-to-t from-gaming-dark/80 to-transparent rounded-xl" />
         
@@ -361,7 +371,7 @@ export default function GroupDetail() {
             size="icon" 
             variant="ghost" 
             className={`bg-black/20 text-white hover:bg-black/40 transition-all duration-300 ${
-              isFavorite(parseInt(id || "1")) 
+              isFavorite(parseInt(groupId)) 
                 ? 'text-yellow-400 hover:text-yellow-300' 
                 : 'hover:text-yellow-400'
             }`}
@@ -369,7 +379,7 @@ export default function GroupDetail() {
           >
             <Star 
               className={`h-3 w-3 sm:h-4 sm:w-4 transition-all duration-300 ${
-                isFavorite(parseInt(id || "1")) ? 'fill-current' : ''
+                isFavorite(parseInt(groupId)) ? 'fill-current' : ''
               }`} 
             />
           </Button>
@@ -437,6 +447,7 @@ export default function GroupDetail() {
             onPostCreated={handlePostCreated} 
             groupId={displayGroup?.id?.toString()}
             groupName={displayGroup?.name}
+            key={`create-post-${displayGroup?.id}`} // Preservar estado do input
           />
 
           {/* Posts Feed */}
@@ -619,7 +630,7 @@ export default function GroupDetail() {
             )}
           </div>
           
-          {pinnedPostsForTab.length === 0 ? (
+          {pinnedPosts.length === 0 ? (
             <Card className="bg-gaming-surface border-gaming-accent">
               <CardContent className="p-6 sm:p-8 text-center">
                 <Pin className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
@@ -634,7 +645,7 @@ export default function GroupDetail() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {pinnedPostsForTab.map((post) => (
+              {pinnedPosts.map((post) => (
                 <PostCard key={post.id} {...post} />
               ))}
             </div>
@@ -642,16 +653,14 @@ export default function GroupDetail() {
         </TabsContent>
       </Tabs>
     </>
-  );
+  ), [displayGroup, activeTab, groupPosts, pinnedPosts, events, filteredFiles, fileSearchTerm, permissions, handleLeaveGroup, handleFavoriteToggle, handleSettingsClick, handlePostCreated, handleEventParticipation, handleFileDownload, isFavorite, groupId]);
 
   return (
     <div className="min-h-screen bg-background">
       <Header onMenuToggle={toggleSidebar} />
       
       {isMobile ? (
-        // Layout Mobile
         <div className="flex flex-col w-full">
-          {/* Overlay do Sidebar Mobile */}
           {sidebarOpen && (
             <div 
               className="fixed inset-0 bg-black/50 z-40 lg:hidden"
@@ -659,28 +668,25 @@ export default function GroupDetail() {
             />
           )}
           
-          {/* Sidebar Mobile */}
           <div className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card border-r border-border z-50 transition-transform duration-300 ease-in-out ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           } w-64 lg:hidden overflow-y-auto`}>
             <Sidebar />
           </div>
 
-          {/* Conteúdo Principal Mobile */}
           <div className="flex-1 px-4 py-6 max-w-full overflow-x-hidden">
             <div className="space-y-6 w-full">
-              <GroupContent />
+              {GroupContent}
             </div>
           </div>
         </div>
       ) : (
-        // Layout Desktop
         <div className="flex w-full">
           <Sidebar />
           
           <main className="flex-1 max-w-6xl mx-auto p-6">
             <div className="space-y-6">
-              <GroupContent />
+              {GroupContent}
             </div>
           </main>
           

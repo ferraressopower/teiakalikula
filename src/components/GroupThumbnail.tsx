@@ -1,4 +1,5 @@
-import { useState, useMemo } from "react";
+
+import { useState, useMemo, useCallback } from "react";
 import { cn } from "@/lib/utils";
 import { generateFallbackThumbnail } from "@/utils/imageUtils";
 
@@ -22,12 +23,33 @@ export function GroupThumbnail({
   onError
 }: GroupThumbnailProps) {
   const [imageError, setImageError] = useState(false);
-  const fallbackImage = useMemo(() => generateFallbackThumbnail(groupName, category), [groupName, category]);
+  const [isLoaded, setIsLoaded] = useState(false);
+  
+  // Memoizar o fallback para evitar recálculos
+  const fallbackImage = useMemo(() => 
+    generateFallbackThumbnail(groupName, category), 
+    [groupName, category]
+  );
 
-  const handleError = () => {
-    setImageError(true);
-    onError?.();
-  };
+  const handleError = useCallback(() => {
+    if (!imageError) { // Evitar múltiplos erros
+      setImageError(true);
+      onError?.();
+    }
+  }, [imageError, onError]);
+
+  const handleLoad = useCallback(() => {
+    if (!isLoaded) { // Evitar múltiplos loads
+      setIsLoaded(true);
+      onLoad?.();
+    }
+  }, [isLoaded, onLoad]);
+
+  // Resetar estados quando a imagem mudar
+  useState(() => {
+    setImageError(false);
+    setIsLoaded(false);
+  });
 
   // Se houve erro na imagem ou se a imagem está faltando, usar fallback
   if (imageError || !src) {
@@ -39,7 +61,7 @@ export function GroupThumbnail({
           "object-cover",
           className
         )}
-        onLoad={() => onLoad?.()}
+        onLoad={handleLoad}
         draggable={false}
       />
     );
@@ -50,7 +72,7 @@ export function GroupThumbnail({
       src={src}
       alt={alt}
       onError={handleError}
-      onLoad={() => onLoad?.()}
+      onLoad={handleLoad}
       className={cn(
         "object-cover",
         className

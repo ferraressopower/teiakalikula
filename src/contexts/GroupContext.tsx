@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode, useEffect } from 'react';
+
+import React, { createContext, useContext, useState, ReactNode, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
@@ -33,8 +34,8 @@ export function GroupProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   const { getMemberCount } = useGroupMembers();
 
-  // Fetch groups from Supabase
-  const fetchGroups = async () => {
+  // Memoizar o fetch de grupos para evitar chamadas desnecessárias
+  const fetchGroups = useCallback(async () => {
     try {
       const { data: groupsData, error: groupsError } = await supabase
         .from('groups')
@@ -69,32 +70,47 @@ export function GroupProvider({ children }: { children: ReactNode }) {
         name: group.name,
         description: group.description || '',
         members: getMemberCount(group.id),
-        category: 'Tecnologia', // Default category - you can add real category later
+        category: 'Tecnologia',
         thumbnail: group.cover_image || "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&h=400&fit=crop",
-        isPrivate: false, // Default - you can add real privacy setting later
+        isPrivate: false,
         isJoined: userMemberships.includes(group.id),
         isAdmin: group.created_by === user?.id
       }));
 
-      setGroups(convertedGroups);
+      // Apenas atualizar se houve mudanças significativas
+      setGroups(prevGroups => {
+        const hasChanged = JSON.stringify(prevGroups) !== JSON.stringify(convertedGroups);
+        return hasChanged ? convertedGroups : prevGroups;
+      });
     } catch (error) {
       console.error('Error fetching groups:', error);
       toast.error('Erro ao carregar grupos');
     }
-  };
-
-  // Fetch groups when component mounts, user changes, or member counts change
-  useEffect(() => {
-    fetchGroups();
   }, [user, getMemberCount]);
 
-  const joinGroup = (groupId: string) => {
+  // Fetch groups quando necessário, mas evitar chamadas excessivas
+  useEffect(() => {
+    let isMounted = true;
+    
+    const loadGroups = async () => {
+      if (isMounted) {
+        await fetchGroups();
+      }
+    };
+
+    loadGroups();
+    
+    return () => {
+      isMounted = false;
+    };
+  }, [user?.id]); // Só refetch quando o user.id muda
+
+  const joinGroup = useCallback((groupId: string) => {
     if (!user) {
       toast.error('Você precisa estar logado para entrar em um grupo');
       return;
     }
 
-    // Insert group membership
     supabase
       .from('group_members')
       .insert({
@@ -108,7 +124,6 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           toast.error('Erro ao entrar no grupo');
         } else {
           toast.success('Você entrou no grupo!');
-          // Update local state
           setGroups(prev => prev.map(group => 
             group.id === groupId 
               ? { ...group, isJoined: true, members: group.members + 1 }
@@ -116,15 +131,14 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           ));
         }
       });
-  };
+  }, [user]);
 
-  const leaveGroup = (groupId: string) => {
+  const leaveGroup = useCallback((groupId: string) => {
     if (!user) {
       toast.error('Você precisa estar logado para sair de um grupo');
       return;
     }
 
-    // Remove group membership
     supabase
       .from('group_members')
       .delete()
@@ -136,7 +150,6 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           toast.error('Erro ao sair do grupo');
         } else {
           toast.success('Você saiu do grupo');
-          // Update local state
           setGroups(prev => prev.map(group => 
             group.id === groupId 
               ? { ...group, isJoined: false, members: Math.max(0, group.members - 1) }
@@ -144,13 +157,14 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           ));
         }
       });
-  };
+  }, [user]);
 
-  const getGroupById = (id: string): Group | undefined => {
+  // Memoizar getGroupById para evitar re-criação desnecessária
+  const getGroupById = useCallback((id: string): Group | undefined => {
     return groups.find(group => group.id === id);
-  };
+  }, [groups]);
 
-  const updateGroupCoverImage = async (groupId: string, imageFile: File | null): Promise<void> => {
+  const updateGroupCoverImage = useCallback(async (groupId: string, imageFile: File | null): Promise<void> => {
     if (!user) {
       throw new Error('Usuário não autenticado');
     }
@@ -159,7 +173,6 @@ export function GroupProvider({ children }: { children: ReactNode }) {
       let coverImageUrl = null;
       
       if (imageFile) {
-        // Upload to Supabase Storage
         const fileName = `${groupId}-${Date.now()}.${imageFile.name.split('.').pop()}`;
         const { data: uploadData, error: uploadError } = await supabase.storage
           .from('groups')
@@ -167,7 +180,6 @@ export function GroupProvider({ children }: { children: ReactNode }) {
 
         if (uploadError) throw uploadError;
 
-        // Get public URL
         const { data: urlData } = supabase.storage
           .from('groups')
           .getPublicUrl(`covers/${fileName}`);
@@ -175,7 +187,6 @@ export function GroupProvider({ children }: { children: ReactNode }) {
         coverImageUrl = urlData.publicUrl;
       }
 
-      // Update group cover image in database
       const { error: updateError } = await supabase
         .from('groups')
         .update({ cover_image: coverImageUrl })
@@ -184,7 +195,6 @@ export function GroupProvider({ children }: { children: ReactNode }) {
 
       if (updateError) throw updateError;
 
-      // Update local state
       setGroups(prev => prev.map(group => 
         group.id === groupId 
           ? { ...group, thumbnail: coverImageUrl || group.thumbnail }
@@ -195,17 +205,20 @@ export function GroupProvider({ children }: { children: ReactNode }) {
       console.error('Error updating group cover image:', error);
       throw error;
     }
-  };
+  }, [user]);
+
+  // Memoizar o context value para evitar re-renders desnecessários
+  const contextValue = useMemo(() => ({
+    groups,
+    setGroups,
+    joinGroup,
+    leaveGroup,
+    getGroupById,
+    updateGroupCoverImage,
+  }), [groups, joinGroup, leaveGroup, getGroupById, updateGroupCoverImage]);
 
   return (
-    <GroupContext.Provider value={{
-      groups,
-      setGroups,
-      joinGroup,
-      leaveGroup,
-      getGroupById,
-      updateGroupCoverImage,
-    }}>
+    <GroupContext.Provider value={contextValue}>
       {children}
     </GroupContext.Provider>
   );
