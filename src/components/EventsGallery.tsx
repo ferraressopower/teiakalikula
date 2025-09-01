@@ -137,9 +137,7 @@ export function EventsGallery() {
         <div className="flex items-center justify-between">
           <div>
             <h2 className="text-2xl font-bold bg-gradient-neon bg-clip-text text-transparent">Eventos </h2>
-            <p className="text-muted-foreground">
-              Participe dos nossos eventos e competições
-            </p>
+            <p className="text-muted-foreground">Participe dos eventos da nossa comunidade!</p>
           </div>
           
           {permissions.isAdmin && <Button onClick={() => setIsCreateModalOpen(true)} className="bg-gaming-neon-purple/20 hover:bg-gaming-neon-purple/30 text-gaming-neon-purple border border-gaming-neon-purple/30">
