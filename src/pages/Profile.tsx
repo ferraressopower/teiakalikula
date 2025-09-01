@@ -171,7 +171,7 @@ export default function Profile() {
             {/* Profile Header with Cover Image */}
             <div className="relative">
               {/* Cover Image */}
-              <div className="h-48 md:h-64 bg-gradient-to-r from-primary/20 to-secondary/20 relative overflow-hidden">
+              <div className="h-32 md:h-48 bg-gradient-to-r from-primary/20 to-secondary/20 relative overflow-hidden rounded-b-xl">
                 {displayCoverImage ? (
                   <img 
                     src={displayCoverImage} 
