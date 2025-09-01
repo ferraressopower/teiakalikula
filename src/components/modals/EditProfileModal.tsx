@@ -1,9 +1,11 @@
+
 import { useState, useEffect } from "react";
-import { Edit, Upload, User } from "lucide-react";
+import { Edit, Upload, User, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useForm } from "react-hook-form";
@@ -13,9 +15,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
+import { CoverImageUploadModal } from "./CoverImageUploadModal";
 
 const profileSchema = z.object({
   display_name: z.string().min(1, "Nome é obrigatório"),
+  bio: z.string().max(150, "A bio deve ter no máximo 150 caracteres").optional(),
   avatar_url: z.string().optional(),
 });
 
@@ -39,6 +43,7 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
     resolver: zodResolver(profileSchema),
     defaultValues: {
       display_name: "",
+      bio: "",
       avatar_url: "",
     },
   });
@@ -47,6 +52,7 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
     if (userProfile) {
       form.reset({
         display_name: userProfile.display_name || "",
+        bio: userProfile.bio || "",
         avatar_url: userProfile.avatar_url || "",
       });
     }
@@ -157,12 +163,18 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
         }
       }
 
-      console.log('Updating profile in database...', { user_id: user.id, display_name: data.display_name, avatar_url: avatarUrl });
+      console.log('Updating profile in database...', { 
+        user_id: user.id, 
+        display_name: data.display_name, 
+        bio: data.bio,
+        avatar_url: avatarUrl 
+      });
 
       const { error } = await supabase
         .from('profiles')
         .update({
           display_name: data.display_name,
+          bio: data.bio,
           avatar_url: avatarUrl,
         })
         .eq('user_id', user.id);
@@ -189,12 +201,16 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
       console.error('Error updating profile:', error);
       toast({
         title: "Erro",
-        description: "Falha ao salvar a imagem ou nome. Verifique e tente novamente.",
+        description: "Falha ao salvar as informações. Verifique e tente novamente.",
         variant: "destructive",
       });
     } finally {
       setIsLoading(false);
     }
+  };
+
+  const handleCoverImageUploaded = async (url: string) => {
+    await refreshProfile();
   };
 
   return (
@@ -210,6 +226,38 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
         
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {/* Cover Image Section */}
+            <div className="relative">
+              <div className="w-full h-24 bg-gradient-to-r from-primary/20 to-secondary/20 rounded-lg overflow-hidden mb-4">
+                {userProfile?.cover_image ? (
+                  <img 
+                    src={userProfile.cover_image} 
+                    alt="Capa do perfil" 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-muted-foreground">
+                    <Camera className="h-6 w-6" />
+                  </div>
+                )}
+              </div>
+              
+              <CoverImageUploadModal 
+                currentCoverUrl={userProfile?.cover_image}
+                onImageUploaded={handleCoverImageUploaded}
+              >
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm"
+                  className="absolute top-2 right-2"
+                >
+                  <Camera className="mr-2 h-4 w-4" />
+                  Alterar Capa
+                </Button>
+              </CoverImageUploadModal>
+            </div>
+
             {/* Avatar Section */}
             <div className="flex flex-col items-center space-y-4">
               <Avatar className="h-20 w-20">
@@ -252,6 +300,29 @@ export function EditProfileModal({ children }: EditProfileModalProps) {
                   <FormControl>
                     <Input placeholder="Seu nome" {...field} />
                   </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="bio"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Bio (até 150 caracteres)</FormLabel>
+                  <FormControl>
+                    <Textarea 
+                      placeholder="Conte um pouco sobre você..." 
+                      className="resize-none"
+                      rows={3}
+                      maxLength={150}
+                      {...field} 
+                    />
+                  </FormControl>
+                  <div className="text-right text-xs text-muted-foreground">
+                    {field.value?.length || 0}/150
+                  </div>
                   <FormMessage />
                 </FormItem>
               )}

@@ -1,5 +1,6 @@
+
 import { useState, useEffect } from "react";
-import { Edit, MapPin, Calendar, Users, FileText, Trophy } from "lucide-react";
+import { Edit, MapPin, Calendar, Users, FileText, Trophy, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -139,6 +140,8 @@ export default function Profile() {
   const displayName = isOwnProfile ? getDisplayName() : (displayProfile?.display_name || 'Usuário');
   const displayAvatar = isOwnProfile ? getUserAvatar() : (displayProfile?.avatar_url || displayProfile?.display_name?.charAt(0).toUpperCase() || 'U');
   const isDisplayAvatarImage = isOwnProfile ? isAvatarImage() : !!displayProfile?.avatar_url;
+  const displayBio = displayProfile?.bio;
+  const displayCoverImage = displayProfile?.cover_image;
 
   if (loading) {
     return (
@@ -165,11 +168,26 @@ export default function Profile() {
         
         <main className="flex-1 lg:ml-64">
           <div className="container mx-auto px-4 py-6 max-w-4xl">
-            {/* Profile Header */}
-            <Card className="mb-6">
-              <CardContent className="p-6">
-                <div className="flex flex-col md:flex-row items-start md:items-center gap-6">
-                  <Avatar className="h-24 w-24">
+            {/* Profile Header with Cover Image */}
+            <Card className="mb-6 overflow-hidden">
+              {/* Cover Image */}
+              <div className="relative h-48 bg-gradient-to-r from-primary/20 to-secondary/20">
+                {displayCoverImage ? (
+                  <img 
+                    src={displayCoverImage} 
+                    alt="Capa do perfil" 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center">
+                    <Camera className="h-12 w-12 text-muted-foreground/50" />
+                  </div>
+                )}
+              </div>
+              
+              <CardContent className="p-6 -mt-12 relative">
+                <div className="flex flex-col md:flex-row items-start md:items-end gap-6">
+                  <Avatar className="h-24 w-24 border-4 border-background">
                     {isDisplayAvatarImage ? (
                       <AvatarImage src={displayAvatar} alt="Profile" />
                     ) : null}
@@ -178,7 +196,7 @@ export default function Profile() {
                     </AvatarFallback>
                   </Avatar>
                   
-                  <div className="flex-1 space-y-3">
+                  <div className="flex-1 space-y-3 md:mt-0 mt-4">
                     <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                       <div>
                         <h1 className="text-2xl font-bold text-foreground">{displayName}</h1>
@@ -194,9 +212,19 @@ export default function Profile() {
                       )}
                     </div>
                     
-                    {displayProfile?.bio && (
-                      <p className="text-foreground">{displayProfile.bio}</p>
-                    )}
+                    {/* Bio */}
+                    <div className="text-foreground">
+                      {displayBio ? (
+                        <p className="leading-relaxed">{displayBio}</p>
+                      ) : (
+                        <p className="text-muted-foreground italic">
+                          {isOwnProfile 
+                            ? "Você ainda não escreveu uma bio. Clique em 'Editar Perfil' para adicionar uma." 
+                            : "Este usuário ainda não escreveu uma bio."
+                          }
+                        </p>
+                      )}
+                    </div>
                     
                     <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
                       {displayProfile?.created_at && (
