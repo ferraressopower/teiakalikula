@@ -16,7 +16,7 @@ import { useFavorites } from "@/hooks/useFavorites";
 import { CreateGroupModal } from "@/components/modals/CreateGroupModal";
 import { EditGroupModal } from "@/components/modals/EditGroupModal";
 import { useGroups, Group } from "@/contexts/GroupContext";
-import { toast } from "@/components/ui/sonner";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGroupMembers } from "@/hooks/useGroupMembers";
 
@@ -39,9 +39,9 @@ export default function Groups() {
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
   const { permissions, loading: permissionsLoading } = useUserPermissions();
-  const { groups, setGroups, joinGroup } = useGroups();
+  const { groups, setGroups } = useGroups();
   const { toggleFavorite, isFavorite } = useFavorites();
-  const { getMemberCount } = useGroupMembers(); // Contagem real do Supabase (realtime)
+  const { getMemberCount } = useGroupMembers();
 
   // Filtrar grupos baseado na pesquisa e categoria, com favoritos primeiro
   const filteredGroups = useMemo(() => {
@@ -94,30 +94,62 @@ export default function Groups() {
     setEditModalOpen(true);
   };
 
-  // Insere no Supabase (group_members) e mantém o fluxo atual da UI
+  // Função corrigida para entrar no grupo - única fonte de verdade
   const handleJoinGroup = async (groupId: string) => {
-    console.log('[Groups] Join group clicked:', groupId);
+    try {
+      console.log('[Groups] Join group clicked:', groupId);
 
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      toast("Você precisa estar logado para entrar no grupo.");
-      return;
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) {
+        toast.error("Você precisa estar logado para entrar no grupo.");
+        return;
+      }
+
+      // Verificar se já é membro
+      const { data: existingMember } = await supabase
+        .from('group_members')
+        .select('id')
+        .eq('group_id', groupId)
+        .eq('user_id', user.id)
+        .single();
+
+      if (existingMember) {
+        toast.error("Você já é membro deste grupo.");
+        return;
+      }
+
+      // Inserir novo membro
+      const { error } = await supabase
+        .from('group_members')
+        .insert({ 
+          group_id: groupId, 
+          user_id: user.id,
+          role: 'member'
+        });
+
+      if (error) {
+        console.error('Erro ao entrar no grupo (Supabase):', error);
+        toast.error("Erro ao entrar no grupo.");
+        return;
+      }
+
+      // Atualizar estado local imediatamente
+      setGroups(prev => prev.map(group => 
+        group.id === groupId 
+          ? { 
+              ...group, 
+              isJoined: true, 
+              members: group.members + 1 
+            }
+          : group
+      ));
+
+      toast.success("Você entrou no grupo!");
+
+    } catch (error) {
+      console.error('Erro inesperado ao entrar no grupo:', error);
+      toast.error("Erro inesperado ao entrar no grupo.");
     }
-
-    const { error } = await supabase
-      .from('group_members')
-      .insert({ group_id: groupId, user_id: user.id });
-
-    if (error) {
-      console.error('Erro ao entrar no grupo (Supabase):', error);
-      // Se já é membro, ignoramos e seguimos o fluxo para manter a UI estável
-      toast("Você já é membro deste grupo ou ocorreu um erro.");
-    } else {
-      toast("Você entrou no grupo!");
-    }
-
-    // Mantém o estado atual da UI (não altera layout, apenas preserva o fluxo existente)
-    joinGroup(groupId);
   };
 
   const handleFavoriteToggle = (groupId: string) => {
