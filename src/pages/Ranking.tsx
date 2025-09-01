@@ -12,7 +12,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Trophy, Crown, Medal } from "lucide-react";
 import { TruncatedText } from "@/components/TruncatedText";
-
 const getBadgeColor = (badge: string) => {
   const colors: {
     [key: string]: string;
@@ -28,7 +27,6 @@ const getBadgeColor = (badge: string) => {
   };
   return colors[badge] || "text-muted-foreground border-border/30 bg-muted/20";
 };
-
 export default function Ranking() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -41,18 +39,15 @@ export default function Ranking() {
   const {
     user
   } = useAuth();
-
   const getBadgeForLevel = (level: number): string => {
     if (level < 10) return "Experiente";
     if (level < 15) return "Veterano";
     if (level < 20) return "Expert";
     return "Lenda";
   };
-
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
-
   return <div className="min-h-screen bg-background">
       <Header onMenuToggle={toggleSidebar} />
       
@@ -126,14 +121,8 @@ export default function Ranking() {
                           
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <TruncatedText 
-                                text={player.display_name} 
-                                maxLength={isMobile ? 15 : 20}
-                                className="font-bold text-sm"
-                              />
-                              <Badge className={`${getBadgeColor(getBadgeForLevel(player.level))} text-xs flex-shrink-0`}>
-                                {getBadgeForLevel(player.level)}
-                              </Badge>
+                              <TruncatedText text={player.display_name} maxLength={isMobile ? 15 : 20} className="font-bold text-sm" />
+                              
                             </div>
                             <div className="text-xs text-muted-foreground">
                               Nível {player.level}
@@ -284,11 +273,7 @@ export default function Ranking() {
                             
                             <div className="space-y-1">
                               <div className={`font-bold ${isFirst ? 'text-lg' : 'text-base'}`}>
-                                <TruncatedText 
-                                  text={player.display_name} 
-                                  maxLength={12}
-                                  className="block"
-                                />
+                                <TruncatedText text={player.display_name} maxLength={12} className="block" />
                               </div>
                               <p className="text-sm text-muted-foreground">
                                 Nível {player.level}
@@ -348,11 +333,7 @@ export default function Ranking() {
                           
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-1">
-                              <TruncatedText 
-                                text={player.display_name} 
-                                maxLength={25}
-                                className="font-medium"
-                              />
+                              <TruncatedText text={player.display_name} maxLength={25} className="font-medium" />
                               
                               {player.user_id === user?.id && <Badge className="text-xs bg-gaming-neon-blue/20 text-gaming-neon-blue flex-shrink-0">
                                   Você
