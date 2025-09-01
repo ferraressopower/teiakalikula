@@ -5,12 +5,14 @@ import { useGroups } from "@/contexts/GroupContext";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePosts } from "@/hooks/usePosts";
+import { useGroupMembersProfiles } from "@/hooks/useGroupMembersProfiles";
 import { PostCard } from "@/components/PostCard";
 import { CreatePost } from "@/components/CreatePost";
 import { Header } from "@/components/Header";
 import { GroupThumbnail } from "@/components/GroupThumbnail";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
+import { GroupMembersAvatars } from "@/components/GroupMembersAvatars";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -118,6 +120,9 @@ export default function GroupDetail() {
   // Memoizar dados do grupo para evitar re-renders desnecessários
   const groupId = id || "1";
   const currentGroup = useMemo(() => getGroupById(groupId), [getGroupById, groupId]);
+  
+  // Usar o hook para buscar membros do grupo
+  const { members: groupMembers, loading: membersLoading } = useGroupMembersProfiles(groupId);
   
   // Estado local do grupo que só atualiza quando necessário
   const [groupData, setGroupData] = useState(() => currentGroup);
@@ -341,7 +346,7 @@ export default function GroupDetail() {
           <div className="flex items-center space-x-2 sm:space-x-4 text-xs sm:text-sm">
             <span className="flex items-center space-x-1">
               <Users className="h-3 w-3 sm:h-4 sm:w-4" />
-              <span>{displayGroup.members.toLocaleString()} membros</span>
+              <span>{groupMembers.length} membros</span>
             </span>
             <Badge className="bg-gaming-neon-blue/20 text-gaming-neon-blue border-gaming-neon-blue/30 text-xs">
               {displayGroup.category}
@@ -401,9 +406,26 @@ export default function GroupDetail() {
       {/* Group Description */}
       <Card className="bg-gaming-surface border-gaming-accent">
         <CardContent className="p-4 sm:p-6">
-          <p className="text-muted-foreground leading-relaxed text-sm sm:text-base">
+          <p className="text-muted-foreground leading-relaxed text-sm sm:text-base mb-4">
             {displayGroup.description}
           </p>
+          
+          {/* Group Members Avatars */}
+          <div className="border-t border-gaming-accent/50 pt-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="text-sm font-medium text-white">
+                Membros ({groupMembers.length})
+              </h3>
+            </div>
+            {!membersLoading && (
+              <GroupMembersAvatars
+                members={groupMembers}
+                groupName={displayGroup.name}
+                maxVisible={6}
+                isMobile={isMobile}
+              />
+            )}
+          </div>
         </CardContent>
       </Card>
 
@@ -653,7 +675,7 @@ export default function GroupDetail() {
         </TabsContent>
       </Tabs>
     </>
-  ), [displayGroup, activeTab, groupPosts, pinnedPosts, events, filteredFiles, fileSearchTerm, permissions, handleLeaveGroup, handleFavoriteToggle, handleSettingsClick, handlePostCreated, handleEventParticipation, handleFileDownload, isFavorite, groupId]);
+  ), [displayGroup, activeTab, groupPosts, pinnedPosts, events, filteredFiles, fileSearchTerm, permissions, handleLeaveGroup, handleFavoriteToggle, handleSettingsClick, handlePostCreated, handleEventParticipation, handleFileDownload, isFavorite, groupId, groupMembers, membersLoading, isMobile]);
 
   return (
     <div className="min-h-screen bg-background">
