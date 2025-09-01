@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -17,6 +18,7 @@ export function useEventRegisteredUsers(eventId?: string) {
 
     try {
       setLoading(true);
+      console.log('Fetching registered users for event:', eventId);
 
       // 1) Buscar inscrições do evento
       const { data: regs, error: regsError } = await supabase
@@ -25,9 +27,13 @@ export function useEventRegisteredUsers(eventId?: string) {
         .eq('event_id', eventId);
 
       if (regsError) throw regsError;
+      console.log('Event registrations:', regs);
 
       const userIds = Array.from(new Set((regs ?? []).map((r: any) => r.user_id)));
+      console.log('User IDs:', userIds);
+      
       if (userIds.length === 0) {
+        console.log('No users found');
         setRegisteredUsers([]);
         return;
       }
@@ -39,6 +45,7 @@ export function useEventRegisteredUsers(eventId?: string) {
         .in('user_id', userIds);
 
       if (profError) throw profError;
+      console.log('User profiles:', profiles);
 
       const profileMap = new Map<string, any>((profiles ?? []).map((p: any) => [p.user_id, p]));
 
@@ -52,6 +59,7 @@ export function useEventRegisteredUsers(eventId?: string) {
         };
       });
 
+      console.log('Final registered users:', users);
       setRegisteredUsers(users);
     } catch (err) {
       console.error('Error fetching registered users:', err);
