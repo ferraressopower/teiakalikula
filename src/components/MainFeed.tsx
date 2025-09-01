@@ -29,9 +29,6 @@ export function MainFeed() {
   // Filtrar posts do feed geral (sem groupId)
   const generalFeedPosts = posts.filter(post => !post.groupId);
 
-  // Safely type PostCard to avoid TS prop mismatch without changing UI
-  const SafePostCard = PostCard as unknown as React.ComponentType<any>;
-
   return (
     <div className="space-y-6">
       <CreatePost />
@@ -39,7 +36,18 @@ export function MainFeed() {
       <div className="space-y-4">
         {generalFeedPosts.length > 0 ? (
           generalFeedPosts.map((post) => (
-            <SafePostCard key={post.id} post={post} />
+            <PostCard 
+              key={post.id}
+              id={post.id}
+              authorUserId={post.authorUserId}
+              author={post.author}
+              content={post.content}
+              engagement={post.engagement}
+              timestamp={post.timestamp}
+              group={post.group}
+              featured={post.featured}
+              isPinned={post.isPinned}
+            />
           ))
         ) : (
           <div className="text-center py-12">
