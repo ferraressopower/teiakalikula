@@ -1,86 +1,202 @@
+
 import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useActivities } from "@/hooks/useActivities";
+import { useTopActiveMembers } from "@/hooks/useTopActiveMembers";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { 
   Activity as ActivityIcon, 
-  Heart, 
-  MessageCircle, 
-  UserPlus, 
-  Share2, 
-  Bookmark,
-  Trophy,
-  Users,
-  Filter,
   Crown,
-  RefreshCw
+  RefreshCw,
+  TrendingUp,
+  MessageCircle,
+  Heart,
+  FileText
 } from "lucide-react";
-
-
-const activityTypes = [
-  { label: "Todas", value: "all", icon: ActivityIcon },
-  { label: "Curtidas", value: "like", icon: Heart },
-  { label: "Comentários", value: "comment", icon: MessageCircle },
-  { label: "Novos Membros", value: "join", icon: UserPlus },
-  { label: "Compartilhamentos", value: "share", icon: Share2 },
-  { label: "Salvos", value: "bookmark", icon: Bookmark },
-  { label: "Conquistas", value: "achievement", icon: Trophy }
-];
-
-// Top active members data
-const topActiveMembers = [
-  { name: "Ana Silva", avatar: "AS", level: 22, interactions: 47, rank: 1 },
-  { name: "Carlos Mendes", avatar: "CM", level: 15, interactions: 34, rank: 2 },
-  { name: "Lisa Wang", avatar: "LW", level: 18, interactions: 28, rank: 3 },
-  { name: "Sarah Connor", avatar: "SC", level: 19, interactions: 23, rank: 4 },
-  { name: "Mike Torres", avatar: "MT", level: 12, interactions: 19, rank: 5 }
-];
 
 export default function Activity() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [selectedFilter, setSelectedFilter] = useState<string>("all");
-  const { activities: realActivities, loading, formatTimeAgo, refetch } = useActivities();
-
-  // Get icon and color for activity type
-  const getActivityIcon = (type: string) => {
-    switch (type) {
-      case 'post': return { icon: MessageCircle, color: 'text-gaming-neon-blue' };
-      case 'comment': return { icon: MessageCircle, color: 'text-gaming-neon-blue' };
-      case 'like': return { icon: Heart, color: 'text-red-500' };
-      case 'join': return { icon: UserPlus, color: 'text-gaming-neon-green' };
-      case 'share': return { icon: Share2, color: 'text-gaming-neon-purple' };
-      case 'bookmark': return { icon: Bookmark, color: 'text-gaming-neon-gold' };
-      case 'achievement': return { icon: Trophy, color: 'text-gaming-neon-gold' };
-      case 'group_create': return { icon: Users, color: 'text-gaming-neon-blue' };
-      default: return { icon: ActivityIcon, color: 'text-muted-foreground' };
-    }
-  };
-
-  // Filter activities based on selected filter
-  const filteredActivities = selectedFilter === "all" 
-    ? realActivities 
-    : realActivities.filter(activity => activity.activity_type === selectedFilter);
+  const { topMembers, loading, refreshTopMembers } = useTopActiveMembers();
 
   // Get the ranking badge for top members
   const getRankBadge = (rank: number) => {
     const badges = {
-      1: { label: "Top 1", className: "bg-gaming-neon-gold text-black" },
-      2: { label: "Top 2", className: "bg-gaming-neon-purple text-white" },
-      3: { label: "Top 3", className: "bg-gaming-neon-blue text-white" }
+      1: { label: "🥇 1º", className: "bg-gaming-neon-gold text-black font-bold" },
+      2: { label: "🥈 2º", className: "bg-gaming-neon-purple text-white font-bold" },
+      3: { label: "🥉 3º", className: "bg-gaming-neon-blue text-white font-bold" }
     };
-    return badges[rank as keyof typeof badges] || { label: `Top ${rank}`, className: "bg-gaming-accent text-white" };
+    return badges[rank as keyof typeof badges] || { label: `${rank}º`, className: "bg-gaming-accent text-white" };
   };
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
+
+  const ActivityContent = () => (
+    <div className="space-y-6">
+      {/* Header Section */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent flex items-center gap-3">
+            <ActivityIcon className="h-8 w-8 text-gaming-neon-blue" />
+            Membros Mais Ativos
+          </h1>
+          <p className="text-muted-foreground mt-2">
+            Top 3 membros com mais interações nos últimos 7 dias
+          </p>
+        </div>
+        <Button 
+          variant="outline" 
+          size="sm"
+          onClick={refreshTopMembers}
+          className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"
+          disabled={loading}
+        >
+          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? 'animate-spin' : ''}`} />
+          Atualizar
+        </Button>
+      </div>
+
+      {/* Top Active Members */}
+      <Card className="bg-gaming-surface border-gaming-accent">
+        <CardContent className="p-6">
+          <div className="flex items-center gap-3 mb-6">
+            <Crown className="h-6 w-6 text-gaming-neon-gold" />
+            <h2 className="text-xl font-semibold text-gaming-neon-blue">
+              Ranking Semanal
+            </h2>
+          </div>
+
+          {loading ? (
+            <div className="space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="flex items-center gap-4 p-4 rounded-lg bg-gaming-dark border border-gaming-accent animate-pulse">
+                  <div className="h-16 w-16 bg-gaming-accent rounded-full"></div>
+                  <div className="flex-1 space-y-2">
+                    <div className="h-4 bg-gaming-accent rounded w-3/4"></div>
+                    <div className="h-3 bg-gaming-accent rounded w-1/2"></div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : topMembers.length > 0 ? (
+            <div className="space-y-4">
+              {topMembers.map((member) => {
+                const badge = getRankBadge(member.rank);
+                return (
+                  <div key={member.user_id} className="flex items-center gap-4 p-4 rounded-lg bg-gaming-dark border border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
+                    {/* Ranking Badge */}
+                    <div className="flex-shrink-0">
+                      <Badge className={`text-sm px-3 py-1 ${badge.className}`}>
+                        {badge.label}
+                      </Badge>
+                    </div>
+                    
+                    {/* User Avatar */}
+                    <Avatar className="h-16 w-16 border-2 border-gaming-accent">
+                      {member.avatar_url ? (
+                        <AvatarImage src={member.avatar_url} alt={member.display_name} />
+                      ) : (
+                        <AvatarFallback className="bg-gradient-gaming text-white font-semibold text-lg">
+                          {member.display_name.substring(0, 2).toUpperCase()}
+                        </AvatarFallback>
+                      )}
+                    </Avatar>
+                    
+                    {/* Member Info */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h3 className="font-semibold text-gaming-neon-blue text-lg truncate">
+                          {member.display_name}
+                        </h3>
+                        <TrendingUp className="h-4 w-4 text-gaming-neon-green" />
+                      </div>
+                      
+                      {/* Interaction Stats */}
+                      <div className="flex flex-wrap gap-3 text-sm">
+                        <div className="flex items-center gap-1 text-gaming-neon-blue">
+                          <FileText className="h-3 w-3" />
+                          <span>{member.posts_created} posts</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-gaming-neon-purple">
+                          <MessageCircle className="h-3 w-3" />
+                          <span>{member.comments_made} comentários</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-red-500">
+                          <Heart className="h-3 w-3" />
+                          <span>{member.likes_given} likes</span>
+                        </div>
+                      </div>
+                      
+                      <div className="mt-2">
+                        <Badge variant="outline" className="text-gaming-neon-gold border-gaming-neon-gold">
+                          {member.total_interactions} interações totais
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="text-center py-12">
+              <div className="flex flex-col items-center gap-4">
+                <TrendingUp className="h-16 w-16 text-muted-foreground" />
+                <div>
+                  <p className="text-lg font-medium text-muted-foreground mb-2">
+                    Nenhuma atividade nos últimos 7 dias
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    Os membros mais ativos aparecerão aqui quando houver interações na comunidade.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Weekly Activity Summary */}
+      {topMembers.length > 0 && (
+        <Card className="bg-gaming-surface border-gaming-accent">
+          <CardContent className="p-6">
+            <h3 className="text-lg font-semibold text-gaming-neon-blue mb-4">
+              Resumo da Semana
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="text-center p-4 rounded-lg bg-gaming-dark border border-gaming-accent">
+                <FileText className="h-8 w-8 text-gaming-neon-blue mx-auto mb-2" />
+                <p className="text-2xl font-bold text-gaming-neon-blue">
+                  {topMembers.reduce((sum, member) => sum + member.posts_created, 0)}
+                </p>
+                <p className="text-sm text-muted-foreground">Posts Criados</p>
+              </div>
+              <div className="text-center p-4 rounded-lg bg-gaming-dark border border-gaming-accent">
+                <MessageCircle className="h-8 w-8 text-gaming-neon-purple mx-auto mb-2" />
+                <p className="text-2xl font-bold text-gaming-neon-purple">
+                  {topMembers.reduce((sum, member) => sum + member.comments_made, 0)}
+                </p>
+                <p className="text-sm text-muted-foreground">Comentários</p>
+              </div>
+              <div className="text-center p-4 rounded-lg bg-gaming-dark border border-gaming-accent">
+                <Heart className="h-8 w-8 text-red-500 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-red-500">
+                  {topMembers.reduce((sum, member) => sum + member.likes_given, 0)}
+                </p>
+                <p className="text-sm text-muted-foreground">Likes Dados</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -107,199 +223,7 @@ export default function Activity() {
           {/* Conteúdo Principal Mobile */}
           <div className="flex-1">
             <main className="max-w-full mx-auto p-4">
-          <div className="space-y-6">
-            
-            {/* Header Section */}
-            <div className="flex items-center justify-between">
-              <div>
-                <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent flex items-center gap-3">
-                  <ActivityIcon className="h-8 w-8 text-gaming-neon-blue" />
-                  Atividades
-                </h1>
-                <p className="text-muted-foreground mt-2">
-                  Acompanhe o que está acontecendo na comunidade
-                </p>
-              </div>
-            </div>
-
-            {/* Activity Filters */}
-            <div className="flex flex-wrap gap-2 overflow-x-auto scrollbar-hide">
-              {activityTypes.map((type) => (
-                <Button
-                  key={type.value}
-                  onClick={() => setSelectedFilter(type.value)}
-                  variant={selectedFilter === type.value ? "default" : "outline"}
-                  className={
-                    selectedFilter === type.value 
-                      ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple transition-all duration-300"
-                      : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue transition-all duration-300"
-                  }
-                  size="sm"
-                >
-                  <type.icon className="h-4 w-4 mr-2" />
-                  {type.label}
-                </Button>
-              ))}
-            </div>
-
-            {/* Top Active Members - Only show in "all" filter */}
-            {selectedFilter === "all" && (
-              <Card className="bg-gaming-surface border-gaming-accent">
-                <CardContent className="p-6">
-                  <div className="flex items-center gap-3 mb-4">
-                    <Crown className="h-5 w-5 text-gaming-neon-gold" />
-                    <h3 className="text-lg font-semibold text-gaming-neon-blue">
-                      Membros Mais Ativos da Semana
-                    </h3>
-                  </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {topActiveMembers.slice(0, 3).map((member) => {
-                      const badge = getRankBadge(member.rank);
-                      return (
-                        <div key={member.name} className="flex items-center gap-3 p-3 rounded-lg bg-gaming-dark border border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
-                          <Avatar className="h-12 w-12 border-2 border-gaming-accent">
-                            <AvatarFallback className="bg-gradient-gaming text-white font-semibold">
-                              {member.avatar}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <p className="font-semibold text-gaming-neon-blue truncate">
-                                {member.name}
-                              </p>
-                              <Badge className={`text-xs ${badge.className}`}>
-                                {badge.label}
-                              </Badge>
-                            </div>
-                            <p className="text-xs text-muted-foreground">
-                              {member.interactions} interações nos últimos 7 dias
-                            </p>
-                            <Badge variant="outline" className="text-xs mt-1">
-                              Nv. {member.level}
-                            </Badge>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </CardContent>
-              </Card>
-            )}
-
-            {/* Activity Feed */}
-            <div className="space-y-4">
-              {loading ? (
-                <div className="space-y-4">
-                  {[...Array(5)].map((_, i) => (
-                    <Card key={i} className="bg-gaming-surface border-gaming-accent">
-                      <CardContent className="p-4">
-                        <div className="flex items-start gap-4 animate-pulse">
-                          <div className="h-8 w-8 bg-gaming-accent rounded-lg"></div>
-                          <div className="h-10 w-10 bg-gaming-accent rounded-full"></div>
-                          <div className="flex-1 space-y-2">
-                            <div className="h-4 bg-gaming-accent rounded w-3/4"></div>
-                            <div className="h-3 bg-gaming-accent rounded w-1/2"></div>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
-                </div>
-              ) : filteredActivities.length > 0 ? (
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-lg font-semibold">Feed de Atividades</h3>
-                    <Button 
-                      variant="outline" 
-                      size="sm"
-                      onClick={() => refetch()}
-                      className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"
-                    >
-                      <RefreshCw className="h-4 w-4 mr-2" />
-                      Atualizar
-                    </Button>
-                  </div>
-                  {filteredActivities.map((activity) => {
-                    const { icon: ActivityIconComponent, color } = getActivityIcon(activity.activity_type);
-                    return (
-                      <Card key={activity.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300 animate-fade-in">
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-4">
-                            {/* Activity Icon */}
-                            <div className="flex-shrink-0">
-                              <div className={`p-2 rounded-lg bg-gaming-dark border border-current/20 ${color}`}>
-                                <ActivityIconComponent className="h-4 w-4" />
-                              </div>
-                            </div>
-                            
-                            {/* User Avatar */}
-                            <div className="flex-shrink-0">
-                              <Avatar className="h-10 w-10 border-2 border-gaming-accent">
-                                <AvatarFallback className="bg-gradient-gaming text-white font-semibold">
-                                  {activity.user_avatar}
-                                </AvatarFallback>
-                              </Avatar>
-                            </div>
-                            
-                            {/* Activity Content */}
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-start justify-between gap-2">
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-sm">
-                                    <span className="font-semibold text-gaming-neon-blue">
-                                      {activity.user_name}
-                                    </span>
-                                    <Badge variant="outline" className="ml-2 text-xs">
-                                      Nv. {activity.user_level}
-                                    </Badge>
-                                    <span className="text-muted-foreground ml-2">
-                                      {activity.action_text}
-                                    </span>
-                                  </p>
-                                  {activity.target_text && (
-                                    <p className="font-medium text-foreground mt-1 truncate">
-                                      {activity.target_text}
-                                    </p>
-                                  )}
-                                </div>
-                                <span className="text-xs text-muted-foreground flex-shrink-0">
-                                  {formatTimeAgo(activity.created_at)}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    );
-                  })}
-                </div>
-              ) : (
-                <Card className="bg-gaming-surface border-gaming-accent">
-                  <CardContent className="p-8 text-center">
-                    <div className="flex flex-col items-center gap-3">
-                      <Filter className="h-12 w-12 text-muted-foreground" />
-                      <p className="text-lg font-medium text-muted-foreground">
-                        Nenhuma atividade encontrada
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        Não há atividades do tipo "{activityTypes.find(t => t.value === selectedFilter)?.label}" para exibir.
-                      </p>
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-
-            {/* Load More */}
-            {filteredActivities.length > 0 && (
-              <div className="flex justify-center pt-8">
-                <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue transition-all duration-300">
-                  <ActivityIcon className="h-4 w-4 mr-2" />
-                  Carregar Mais Atividades
-                </Button>
-              </div>
-            )}
-          </div>
+              <ActivityContent />
             </main>
           </div>
         </div>
@@ -308,198 +232,7 @@ export default function Activity() {
         <div className="flex w-full">
           <Sidebar />
           <main className="flex-1 max-w-4xl mx-auto p-6">
-            <div className="space-y-6">
-              {/* Header Section */}
-              <div className="flex items-center justify-between">
-                <div>
-                  <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent flex items-center gap-3">
-                    <ActivityIcon className="h-8 w-8 text-gaming-neon-blue" />
-                    Atividades
-                  </h1>
-                  <p className="text-muted-foreground mt-2">
-                    Acompanhe o que está acontecendo na comunidade
-                  </p>
-                </div>
-              </div>
-
-              {/* Activity Filters */}
-              <div className="flex flex-wrap gap-2">
-                {activityTypes.map((type) => (
-                  <Button
-                    key={type.value}
-                    onClick={() => setSelectedFilter(type.value)}
-                    variant={selectedFilter === type.value ? "default" : "outline"}
-                    className={
-                      selectedFilter === type.value 
-                        ? "bg-gradient-gaming border border-gaming-neon-purple/30 hover:border-gaming-neon-purple transition-all duration-300"
-                        : "bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue transition-all duration-300"
-                    }
-                    size="sm"
-                  >
-                    <type.icon className="h-4 w-4 mr-2" />
-                    {type.label}
-                  </Button>
-                ))}
-              </div>
-
-              {/* Top Active Members - Only show in "all" filter */}
-              {selectedFilter === "all" && (
-                <Card className="bg-gaming-surface border-gaming-accent">
-                  <CardContent className="p-6">
-                    <div className="flex items-center gap-3 mb-4">
-                      <Crown className="h-5 w-5 text-gaming-neon-gold" />
-                      <h3 className="text-lg font-semibold text-gaming-neon-blue">
-                        Membros Mais Ativos da Semana
-                      </h3>
-                    </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                      {topActiveMembers.slice(0, 3).map((member) => {
-                        const badge = getRankBadge(member.rank);
-                        return (
-                          <div key={member.name} className="flex items-center gap-3 p-3 rounded-lg bg-gaming-dark border border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
-                            <Avatar className="h-12 w-12 border-2 border-gaming-accent">
-                              <AvatarFallback className="bg-gradient-gaming text-white font-semibold">
-                                {member.avatar}
-                              </AvatarFallback>
-                            </Avatar>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2">
-                                <p className="font-semibold text-gaming-neon-blue truncate">
-                                  {member.name}
-                                </p>
-                                <Badge className={`text-xs ${badge.className}`}>
-                                  {badge.label}
-                                </Badge>
-                              </div>
-                              <p className="text-xs text-muted-foreground">
-                                {member.interactions} interações nos últimos 7 dias
-                              </p>
-                              <Badge variant="outline" className="text-xs mt-1">
-                                Nv. {member.level}
-                              </Badge>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Activity Feed */}
-              <div className="space-y-4">
-                {loading ? (
-                  <div className="space-y-4">
-                    {[...Array(5)].map((_, i) => (
-                      <Card key={i} className="bg-gaming-surface border-gaming-accent">
-                        <CardContent className="p-4">
-                          <div className="flex items-start gap-4 animate-pulse">
-                            <div className="h-8 w-8 bg-gaming-accent rounded-lg"></div>
-                            <div className="h-10 w-10 bg-gaming-accent rounded-full"></div>
-                            <div className="flex-1 space-y-2">
-                              <div className="h-4 bg-gaming-accent rounded w-3/4"></div>
-                              <div className="h-3 bg-gaming-accent rounded w-1/2"></div>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
-                ) : filteredActivities.length > 0 ? (
-                  <div className="space-y-4">
-                    <div className="flex items-center justify-between">
-                      <h3 className="text-lg font-semibold">Feed de Atividades</h3>
-                      <Button 
-                        variant="outline" 
-                        size="sm"
-                        onClick={() => refetch()}
-                        className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue"
-                      >
-                        <RefreshCw className="h-4 w-4 mr-2" />
-                        Atualizar
-                      </Button>
-                    </div>
-                    {filteredActivities.map((activity) => {
-                      const { icon: ActivityIconComponent, color } = getActivityIcon(activity.activity_type);
-                      return (
-                        <Card key={activity.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300 animate-fade-in">
-                          <CardContent className="p-4">
-                            <div className="flex items-start gap-4">
-                              {/* Activity Icon */}
-                              <div className="flex-shrink-0">
-                                <div className={`p-2 rounded-lg bg-gaming-dark border border-current/20 ${color}`}>
-                                  <ActivityIconComponent className="h-4 w-4" />
-                                </div>
-                              </div>
-                              
-                              {/* User Avatar */}
-                              <div className="flex-shrink-0">
-                                <Avatar className="h-10 w-10 border-2 border-gaming-accent">
-                                  <AvatarFallback className="bg-gradient-gaming text-white font-semibold">
-                                    {activity.user_avatar}
-                                  </AvatarFallback>
-                                </Avatar>
-                              </div>
-                              
-                              {/* Activity Content */}
-                              <div className="flex-1 min-w-0">
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-sm">
-                                      <span className="font-semibold text-gaming-neon-blue">
-                                        {activity.user_name}
-                                      </span>
-                                      <Badge variant="outline" className="ml-2 text-xs">
-                                        Nv. {activity.user_level}
-                                      </Badge>
-                                      <span className="text-muted-foreground ml-2">
-                                        {activity.action_text}
-                                      </span>
-                                    </p>
-                                    {activity.target_text && (
-                                      <p className="font-medium text-foreground mt-1 truncate">
-                                        {activity.target_text}
-                                      </p>
-                                    )}
-                                  </div>
-                                  <span className="text-xs text-muted-foreground flex-shrink-0">
-                                    {formatTimeAgo(activity.created_at)}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-                          </CardContent>
-                        </Card>
-                      );
-                    })}
-                  </div>
-                ) : (
-                  <Card className="bg-gaming-surface border-gaming-accent">
-                    <CardContent className="p-8 text-center">
-                      <div className="flex flex-col items-center gap-3">
-                        <Filter className="h-12 w-12 text-muted-foreground" />
-                        <p className="text-lg font-medium text-muted-foreground">
-                          Nenhuma atividade encontrada
-                        </p>
-                        <p className="text-sm text-muted-foreground">
-                          Não há atividades do tipo "{activityTypes.find(t => t.value === selectedFilter)?.label}" para exibir.
-                        </p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
-
-              {/* Load More */}
-              {filteredActivities.length > 0 && (
-                <div className="flex justify-center pt-8">
-                  <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue transition-all duration-300">
-                    <ActivityIcon className="h-4 w-4 mr-2" />
-                    Carregar Mais Atividades
-                  </Button>
-                </div>
-              )}
-            </div>
+            <ActivityContent />
           </main>
           <RightSidebar />
         </div>
