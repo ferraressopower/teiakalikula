@@ -337,7 +337,7 @@ export default function GroupDetail() {
           groupName={displayGroup.name}
           category={displayGroup.category}
           className="w-full h-48 sm:h-64 rounded-xl transition-all duration-500"
-          key={`${displayGroup.id}-${displayGroup.thumbnail}`} // Evitar re-render da imagem
+          key={`${displayGroup.id}-${displayGroup.thumbnail}`}
         />
         <div className="absolute inset-0 bg-gradient-to-t from-gaming-dark/80 to-transparent rounded-xl" />
         
@@ -410,20 +410,30 @@ export default function GroupDetail() {
             {displayGroup.description}
           </p>
           
-          {/* Group Members Avatars */}
+          {/* Group Members Section */}
           <div className="border-t border-gaming-accent/50 pt-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-medium text-white">
                 Membros ({groupMembers.length})
               </h3>
             </div>
-            {!membersLoading && (
+            {!membersLoading && groupMembers.length > 0 && (
               <GroupMembersAvatars
                 members={groupMembers}
                 groupName={displayGroup.name}
-                maxVisible={6}
+                maxVisible={8}
                 isMobile={isMobile}
               />
+            )}
+            {!membersLoading && groupMembers.length === 0 && (
+              <p className="text-xs text-muted-foreground">
+                Nenhum membro encontrado
+              </p>
+            )}
+            {membersLoading && (
+              <p className="text-xs text-muted-foreground">
+                Carregando membros...
+              </p>
             )}
           </div>
         </CardContent>

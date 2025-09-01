@@ -22,7 +22,7 @@ interface GroupMembersAvatarsProps {
 export function GroupMembersAvatars({
   members,
   groupName,
-  maxVisible = 3,
+  maxVisible = 6,
   isMobile = false,
 }: GroupMembersAvatarsProps) {
   const [showModal, setShowModal] = useState(false);
@@ -30,7 +30,6 @@ export function GroupMembersAvatars({
   
   const visibleMembers = members.slice(0, maxVisible);
   const extraCount = members.length - maxVisible;
-  const displayExtraCount = extraCount > 99 ? 99 : extraCount;
 
   const handleAvatarClick = (userId: string) => {
     navigate(`/profile/${userId}`);
@@ -44,19 +43,19 @@ export function GroupMembersAvatars({
     );
   }
 
-  const avatarSize = isMobile ? "h-8 w-8" : "h-10 w-10";
-  const gridCols = isMobile ? "grid-cols-4" : "grid-cols-4";
-
   return (
     <>
       <TooltipProvider>
-        <div className={`grid ${gridCols} gap-2`}>
-          {visibleMembers.map((member) => (
+        <div className="flex items-center gap-2">
+          {visibleMembers.map((member, index) => (
             <Tooltip key={member.user_id}>
               <TooltipTrigger asChild>
                 <Avatar 
-                  className={`${avatarSize} cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50`}
+                  className={`h-8 w-8 cursor-pointer hover:scale-110 transition-all duration-200 border-2 border-primary/20 hover:border-primary/50 ${
+                    index > 0 ? '-ml-2' : ''
+                  }`}
                   onClick={() => handleAvatarClick(member.user_id)}
+                  style={{ zIndex: maxVisible - index }}
                 >
                   <AvatarImage src={member.avatar_url || undefined} />
                   <AvatarFallback className="text-xs bg-primary/10">
@@ -74,11 +73,12 @@ export function GroupMembersAvatars({
             <Tooltip>
               <TooltipTrigger asChild>
                 <div 
-                  className={`${avatarSize} rounded-full bg-primary/10 border-2 border-primary/20 hover:border-primary/50 flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-200 hover:bg-primary/20`}
+                  className="h-8 w-8 -ml-2 rounded-full bg-primary/10 border-2 border-primary/20 hover:border-primary/50 flex items-center justify-center cursor-pointer hover:scale-110 transition-all duration-200 hover:bg-primary/20"
                   onClick={() => setShowModal(true)}
+                  style={{ zIndex: 0 }}
                 >
                   <span className="text-xs text-primary font-medium">
-                    +{displayExtraCount}
+                    +{extraCount}
                   </span>
                 </div>
               </TooltipTrigger>
