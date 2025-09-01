@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -13,19 +14,39 @@ export function useGroupMembers() {
   // Fetch all member counts
   const fetchMemberCounts = async () => {
     try {
-      const { data, error } = await supabase
-        .from('group_members')
-        .select('group_id')
-        .order('group_id');
+      console.log('[useGroupMembers] Fetching member counts...');
+      
+      // Buscar todos os grupos primeiro
+      const { data: groups, error: groupsError } = await supabase
+        .from('groups')
+        .select('id');
 
-      if (error) throw error;
+      if (groupsError) {
+        console.error('Error fetching groups:', groupsError);
+        throw groupsError;
+      }
 
-      // Count members per group
+      // Para cada grupo, contar os membros
       const counts: Record<string, number> = {};
-      data?.forEach(member => {
-        counts[member.group_id] = (counts[member.group_id] || 0) + 1;
-      });
+      
+      if (groups) {
+        for (const group of groups) {
+          const { data: members, error: membersError } = await supabase
+            .from('group_members')
+            .select('id')
+            .eq('group_id', group.id);
 
+          if (membersError) {
+            console.error(`Error fetching members for group ${group.id}:`, membersError);
+            counts[group.id] = 0;
+          } else {
+            counts[group.id] = members?.length || 0;
+            console.log(`[useGroupMembers] Group ${group.id} has ${counts[group.id]} members`);
+          }
+        }
+      }
+
+      console.log('[useGroupMembers] Final member counts:', counts);
       setMemberCounts(counts);
     } catch (error) {
       console.error('Error fetching member counts:', error);
@@ -36,7 +57,9 @@ export function useGroupMembers() {
 
   // Get member count for specific group
   const getMemberCount = (groupId: string): number => {
-    return memberCounts[groupId] || 0;
+    const count = memberCounts[groupId] || 0;
+    console.log(`[useGroupMembers] Getting count for group ${groupId}:`, count);
+    return count;
   };
 
   // Set up real-time subscription
@@ -54,7 +77,7 @@ export function useGroupMembers() {
           table: 'group_members'
         },
         (payload) => {
-          console.log('Group member change:', payload);
+          console.log('[useGroupMembers] Real-time group member change:', payload);
           // Refetch counts when members join/leave
           fetchMemberCounts();
         }

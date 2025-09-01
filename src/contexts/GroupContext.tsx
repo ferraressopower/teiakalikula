@@ -32,11 +32,13 @@ const GroupContext = createContext<GroupContextType | undefined>(undefined);
 export function GroupProvider({ children }: { children: ReactNode }) {
   const [groups, setGroups] = useState<Group[]>([]);
   const { user } = useAuth();
-  const { getMemberCount } = useGroupMembers();
+  const { getMemberCount, loading: membersLoading } = useGroupMembers();
 
-  // Memoizar o fetch de grupos para evitar chamadas desnecessárias
+  // Fetch groups with real member counts
   const fetchGroups = useCallback(async () => {
     try {
+      console.log('[GroupContext] Fetching groups...');
+      
       const { data: groupsData, error: groupsError } = await supabase
         .from('groups')
         .select('*')
@@ -64,46 +66,38 @@ export function GroupProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      // Convert database groups to frontend format
-      const convertedGroups: Group[] = groupsData.map(group => ({
-        id: group.id,
-        name: group.name,
-        description: group.description || '',
-        members: getMemberCount(group.id),
-        category: 'Tecnologia',
-        thumbnail: group.cover_image || "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&h=400&fit=crop",
-        isPrivate: false,
-        isJoined: userMemberships.includes(group.id),
-        isAdmin: group.created_by === user?.id
-      }));
-
-      // Apenas atualizar se houve mudanças significativas
-      setGroups(prevGroups => {
-        const hasChanged = JSON.stringify(prevGroups) !== JSON.stringify(convertedGroups);
-        return hasChanged ? convertedGroups : prevGroups;
+      // Convert database groups to frontend format with real member counts
+      const convertedGroups: Group[] = groupsData.map(group => {
+        const memberCount = getMemberCount(group.id);
+        console.log(`[GroupContext] Group ${group.name} (${group.id}) has ${memberCount} members`);
+        
+        return {
+          id: group.id,
+          name: group.name,
+          description: group.description || '',
+          members: memberCount,
+          category: 'Tecnologia',
+          thumbnail: group.cover_image || "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&h=400&fit=crop",
+          isPrivate: false,
+          isJoined: userMemberships.includes(group.id),
+          isAdmin: group.created_by === user?.id
+        };
       });
+
+      console.log('[GroupContext] Converted groups:', convertedGroups);
+      setGroups(convertedGroups);
     } catch (error) {
       console.error('Error fetching groups:', error);
       toast.error('Erro ao carregar grupos');
     }
   }, [user, getMemberCount]);
 
-  // Fetch groups quando necessário, mas evitar chamadas excessivas
+  // Fetch groups when user changes or member counts are loaded
   useEffect(() => {
-    let isMounted = true;
-    
-    const loadGroups = async () => {
-      if (isMounted) {
-        await fetchGroups();
-      }
-    };
-
-    loadGroups();
-    
-    return () => {
-      isMounted = false;
-    };
-  }, [user?.id]); // Só refetch quando o user.id muda
+    if (!membersLoading) {
+      fetchGroups();
+    }
+  }, [user?.id, membersLoading, fetchGroups]);
 
   const joinGroup = useCallback((groupId: string) => {
     if (!user) {
@@ -124,14 +118,11 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           toast.error('Erro ao entrar no grupo');
         } else {
           toast.success('Você entrou no grupo!');
-          setGroups(prev => prev.map(group => 
-            group.id === groupId 
-              ? { ...group, isJoined: true, members: group.members + 1 }
-              : group
-          ));
+          // Fetch updated data
+          fetchGroups();
         }
       });
-  }, [user]);
+  }, [user, fetchGroups]);
 
   const leaveGroup = useCallback((groupId: string) => {
     if (!user) {
@@ -150,14 +141,11 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           toast.error('Erro ao sair do grupo');
         } else {
           toast.success('Você saiu do grupo');
-          setGroups(prev => prev.map(group => 
-            group.id === groupId 
-              ? { ...group, isJoined: false, members: Math.max(0, group.members - 1) }
-              : group
-          ));
+          // Fetch updated data
+          fetchGroups();
         }
       });
-  }, [user]);
+  }, [user, fetchGroups]);
 
   // Memoizar getGroupById para evitar re-criação desnecessária
   const getGroupById = useCallback((id: string): Group | undefined => {
@@ -195,17 +183,14 @@ export function GroupProvider({ children }: { children: ReactNode }) {
 
       if (updateError) throw updateError;
 
-      setGroups(prev => prev.map(group => 
-        group.id === groupId 
-          ? { ...group, thumbnail: coverImageUrl || group.thumbnail }
-          : group
-      ));
+      // Refresh groups data
+      fetchGroups();
 
     } catch (error) {
       console.error('Error updating group cover image:', error);
       throw error;
     }
-  }, [user]);
+  }, [user, fetchGroups]);
 
   // Memoizar o context value para evitar re-renders desnecessários
   const contextValue = useMemo(() => ({
