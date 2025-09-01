@@ -265,7 +265,7 @@ const Destaque = () => {
                         {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
                       </p>
                       
-                      {/* Participants Gallery - Show if registered */}
+                      {/* Participants Gallery - Always show for registered users */}
                       {isRegistered && (
                         <div className="mt-3">
                           {usersLoading ? (
@@ -505,10 +505,10 @@ const Destaque = () => {
                       <div className="flex-1">
                         <p className="font-medium">Participantes</p>
                         <p className="text-sm text-muted-foreground mb-3">
-                          {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_parameters})` : ''}
+                          {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
                         </p>
                         
-                        {/* Participants Gallery - Show if registered */}
+                        {/* Participants Gallery - Always show for registered users */}
                         {isRegistered && (
                           <div className="mt-3">
                             {usersLoading ? (
