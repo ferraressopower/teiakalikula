@@ -15,7 +15,7 @@ import { useEventRegisteredUsers } from "@/hooks/useEventRegisteredUsers";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, isBefore } from "date-fns";
-import { ptBR from "date-fns/locale";
+import { ptBR } from "date-fns/locale";
 import { LimitedAvatarGallery } from "@/components/LimitedAvatarGallery";
 import { EventFeed } from "@/components/EventFeed";
 import { EventCoverUploadModal } from "@/components/modals/EventCoverUploadModal";
