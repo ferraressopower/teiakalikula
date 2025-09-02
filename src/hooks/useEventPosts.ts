@@ -12,9 +12,9 @@ export function useEventPosts(eventId: string) {
   const { user } = useAuth();
   const { actions } = useGameActions();
 
-  // Converter com tipos flexíveis para evitar profundidade excessiva
-  const convertDbPostToPost = (dbPost: any): Post => {
-    const userProfile = dbPost.profiles;
+  // Simplified converter to avoid deep type instantiation
+  const convertDbPostToPost = (dbPost: Record<string, any>): Post => {
+    const userProfile = dbPost.profiles || {};
     return {
       id: dbPost.id,
       authorUserId: dbPost.user_id,
@@ -25,8 +25,8 @@ export function useEventPosts(eventId: string) {
         badge: userProfile?.gamification_level && userProfile.gamification_level >= 10 ? 'Expert' : userProfile?.gamification_level && userProfile.gamification_level >= 5 ? 'Avançado' : undefined,
       },
       content: {
-        text: dbPost.content_text,
-        type: dbPost.content_type as any,
+        text: dbPost.content_text || '',
+        type: dbPost.content_type || 'text',
         image: dbPost.content_image || undefined,
         video: dbPost.content_video || undefined,
         videoUrl: dbPost.content_video_url || undefined,
@@ -35,17 +35,17 @@ export function useEventPosts(eventId: string) {
         link: dbPost.content_link || undefined,
       },
       engagement: {
-        likes: dbPost.likes_count,
-        comments: dbPost.comments_count,
-        shares: dbPost.shares_count,
+        likes: dbPost.likes_count || 0,
+        comments: dbPost.comments_count || 0,
+        shares: dbPost.shares_count || 0,
         isLiked: false,
         isBookmarked: false,
       },
       timestamp: formatTimestamp(dbPost.created_at),
       group: 'Feed do Evento',
       groupId: eventId,
-      featured: dbPost.is_featured,
-      isPinned: dbPost.is_pinned,
+      featured: dbPost.is_featured || false,
+      isPinned: dbPost.is_pinned || false,
       pinnedAt: dbPost.pinned_at || (dbPost.is_pinned ? dbPost.updated_at : undefined),
     };
   };
@@ -115,10 +115,10 @@ export function useEventPosts(eventId: string) {
       }
 
       const profilesMap = new Map(
-        (profilesData as any[])?.map((profile: any) => [profile.user_id, profile]) || []
+        (profilesData || []).map((profile: any) => [profile.user_id, profile])
       );
 
-      const convertedPosts = (postsData as any[]).map((post) => {
+      const convertedPosts = postsData.map((post: any) => {
         const profile = profilesMap.get(post.user_id);
         return convertDbPostToPost({ ...post, profiles: profile });
       });
@@ -132,7 +132,7 @@ export function useEventPosts(eventId: string) {
     }
   };
 
-  const createEventPost = async (postData: any) => {
+  const createEventPost = async (postData: Record<string, any>) => {
     if (!user) {
       toast.error('Você precisa estar logado para criar um post');
       return;
