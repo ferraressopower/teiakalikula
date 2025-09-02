@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -23,8 +22,9 @@ export interface DbPost {
   content_embed_url: string | null;
   content_poll: any;
   content_link: any;
-  group_id: string | null; // Change to string to match database UUID
+  group_id: string | null;
   group_name: string | null;
+  event_id: string | null; // Add support for event posts
   is_featured: boolean;
   is_pinned: boolean;
   pinned_at?: string | null;
@@ -41,7 +41,6 @@ export function usePosts() {
   const { user } = useAuth();
   const { actions } = useGameActions();
 
-  // Converter post do banco para formato do app
   const convertDbPostToPost = (dbPost: DbPost): Post => {
     const userProfile = dbPost.profiles;
     return {
@@ -67,19 +66,18 @@ export function usePosts() {
         likes: dbPost.likes_count,
         comments: dbPost.comments_count,
         shares: dbPost.shares_count,
-        isLiked: false, // Será carregado pelo usePostInteractions
-        isBookmarked: false, // TODO: implementar sistema de favoritos
+        isLiked: false,
+        isBookmarked: false,
       },
       timestamp: formatTimestamp(dbPost.created_at),
       group: dbPost.group_name || 'Feed Geral',
-      groupId: dbPost.group_id || null, // Keep as string UUID for frontend
+      groupId: dbPost.group_id || dbPost.event_id || null, // Support both group_id and event_id
       featured: dbPost.is_featured,
       isPinned: dbPost.is_pinned,
       pinnedAt: dbPost.pinned_at || (dbPost.is_pinned ? dbPost.updated_at : undefined),
     };
   };
 
-  // Formatar timestamp relativo
   const formatTimestamp = (timestamp: string) => {
     const now = new Date();
     const postDate = new Date(timestamp);
@@ -95,13 +93,14 @@ export function usePosts() {
     return postDate.toLocaleDateString();
   };
 
-  // Buscar posts
+  // Fetch posts
   const fetchPosts = async () => {
     try {
-      // First, fetch posts without joining profiles
+      // Fetch regular posts (excluding event posts for main feed)
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
         .select('*')
+        .is('event_id', null) // Only get posts that are NOT linked to events
         .order('created_at', { ascending: false });
 
       if (postsError) throw postsError;
@@ -111,7 +110,6 @@ export function usePosts() {
         return;
       }
 
-      // If user is logged in, fetch their group memberships for filtering
       let userGroupIds: string[] = [];
       if (user) {
         const { data: membershipData, error: membershipError } = await supabase
@@ -126,25 +124,17 @@ export function usePosts() {
         }
       }
 
-      // Filter posts based on group membership
       let filteredPosts = postsData;
       if (user) {
         filteredPosts = postsData.filter(post => {
-          // Always show posts from Feed Geral (group_id is null)
           if (!post.group_id) return true;
-          
-          // Always show user's own posts
           if (post.user_id === user.id) return true;
-          
-          // Show group posts only if user is a member of that group
           return userGroupIds.includes(post.group_id as unknown as string);
         });
       }
 
-      // Get unique user IDs from filtered posts
       const userIds = [...new Set(filteredPosts.map(post => post.user_id))];
       
-      // Fetch profiles for these users
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
         .select('user_id, display_name, avatar_url, gamification_level, gamification_points')
@@ -152,15 +142,12 @@ export function usePosts() {
 
       if (profilesError) {
         console.error('Error fetching profiles:', profilesError);
-        // Continue without profiles if needed
       }
 
-      // Create a map of profiles by user_id
       const profilesMap = new Map(
         profilesData?.map(profile => [profile.user_id, profile]) || []
       );
 
-      // Convert posts with profile data
       const convertedPosts = filteredPosts.map(post => {
         const profile = profilesMap.get(post.user_id);
         return convertDbPostToPost({ ...post, group_id: post.group_id as unknown as string | null, profiles: profile });
@@ -175,8 +162,8 @@ export function usePosts() {
     }
   };
 
-  // Criar novo post
-  const createPost = async (postData: Omit<Post, 'id' | 'author' | 'engagement' | 'timestamp'>) => {
+  // Create new post - updated to support event_id
+  const createPost = async (postData: Omit<Post, 'id' | 'author' | 'engagement' | 'timestamp'> & { eventId?: string }) => {
     if (!user) {
       toast.error('Você precisa estar logado para criar um post');
       return;
@@ -193,7 +180,8 @@ export function usePosts() {
         content_embed_url: postData.content.embedUrl,
         content_poll: postData.content.poll,
         content_link: postData.content.link,
-        group_id: postData.groupId || null, // Keep as string UUID for database
+        group_id: !postData.eventId ? (postData.groupId || null) : null, // Only set group_id if not event post
+        event_id: postData.eventId || null, // Set event_id if provided
         group_name: postData.group !== 'Feed Geral' ? postData.group : null,
         is_featured: postData.featured || false,
         is_pinned: postData.isPinned || false,
@@ -201,15 +189,16 @@ export function usePosts() {
 
       const { data, error } = await supabase
         .from('posts')
-        .insert(insertData as any) // Cast to avoid type issues with UUID string
+        .insert(insertData as any)
         .select()
         .single();
 
       if (error) throw error;
 
-      // Create activity for the post
       try {
-        const activityText = postData.group && postData.group !== 'Feed Geral'
+        const activityText = postData.eventId 
+          ? 'publicou no evento'
+          : postData.group && postData.group !== 'Feed Geral'
           ? `publicou no grupo ${postData.group}`
           : 'publicou no feed';
         
@@ -225,19 +214,16 @@ export function usePosts() {
         });
       } catch (activityError) {
         console.error('Error creating activity:', activityError);
-        // Don't throw here - post was created successfully
       }
 
-      // Track the action for gamification
       await actions.createPost({
         content_type: postData.content.type,
         has_image: !!postData.content.image,
         has_video: !!postData.content.video,
-        group_id: postData.groupId
+        group_id: postData.groupId || postData.eventId
       });
 
       toast.success('Post criado com sucesso!');
-      // Recarregar posts após criação
       await fetchPosts();
     } catch (error) {
       console.error('Erro ao criar post:', error);
@@ -245,40 +231,10 @@ export function usePosts() {
     }
   };
 
-  // Buscar posts por grupo
   const getPostsByGroup = (groupId: string | null): Post[] => {
     return posts.filter(post => post.groupId === groupId);
   };
 
-  // Configurar listener em tempo real
-  useEffect(() => {
-    if (!user) return;
-
-    fetchPosts();
-
-    // Configurar listener para atualizações em tempo real
-    const channel = supabase
-      .channel('posts_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'posts'
-        },
-        () => {
-          // Recarregar posts quando houver mudanças
-          fetchPosts();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user]);
-
-  // Editar post
   const updatePost = async (postId: string, updatedContent: string) => {
     if (!user) {
       toast.error('Você precisa estar logado para editar um post');
@@ -293,12 +249,11 @@ export function usePosts() {
           updated_at: new Date().toISOString()
         })
         .eq('id', postId)
-        .eq('user_id', user.id); // Garantir que apenas o autor pode editar
+        .eq('user_id', user.id);
 
       if (error) throw error;
 
       toast.success('Post editado com sucesso!');
-      // Recarregar posts após edição
       await fetchPosts();
       return true;
     } catch (error) {
@@ -308,7 +263,6 @@ export function usePosts() {
     }
   };
 
-  // Excluir post
   const deletePost = async (postId: string) => {
     if (!user) {
       toast.error('Você precisa estar logado para excluir um post');
@@ -320,12 +274,11 @@ export function usePosts() {
         .from('posts')
         .delete()
         .eq('id', postId)
-        .eq('user_id', user.id); // Garantir que apenas o autor pode excluir
+        .eq('user_id', user.id);
 
       if (error) throw error;
 
       toast.success('Post excluído com sucesso!');
-      // Recarregar posts após exclusão
       await fetchPosts();
       return true;
     } catch (error) {
@@ -335,7 +288,6 @@ export function usePosts() {
     }
   };
 
-  // Fixar/Desafixar post
   const togglePinPost = async (postId: string) => {
     if (!user) {
       toast.error('Você precisa estar logado para fixar um post');
@@ -343,7 +295,6 @@ export function usePosts() {
     }
 
     try {
-      // Get current post to check pin status
       const { data: currentPost, error: fetchError } = await supabase
         .from('posts')
         .select('is_pinned')
@@ -366,7 +317,6 @@ export function usePosts() {
       if (error) throw error;
 
       toast.success(newPinnedStatus ? 'Post fixado com sucesso!' : 'Post desfixado com sucesso!');
-      // Recarregar posts após mudança
       await fetchPosts();
       return true;
     } catch (error) {
@@ -375,6 +325,31 @@ export function usePosts() {
       return false;
     }
   };
+
+  useEffect(() => {
+    if (!user) return;
+
+    fetchPosts();
+
+    const channel = supabase
+      .channel('posts_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'posts'
+        },
+        () => {
+          fetchPosts();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [user]);
 
   return {
     posts,

@@ -1,330 +1,340 @@
-import { Image, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
+import { useState, useRef } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useState } from "react";
-import { useGroups } from "@/contexts/GroupContext";
-import { Post } from "@/contexts/PostContext";
-import { useAuth } from "@/contexts/AuthContext";
-import { useUserProfileContext } from "@/contexts/UserProfileContext";
-import { StableUserAvatar } from "@/components/StableUserAvatar";
-import { ImageUploadModal } from "./modals/ImageUploadModal";
-import { PollModal } from "./modals/PollModal";
-import { LinkModal } from "./modals/LinkModal";
-import { EmojiPicker } from "@/components/EmojiPicker";
-import { supabase } from "@/integrations/supabase/client";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Link, ImageIcon, X, BarChart3, Youtube, Loader2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { useAuth } from "@/contexts/AuthContext";
+import { useGroups } from "@/hooks/useGroups";
+import { LinkModal } from "@/components/modals/LinkModal";
+import { PollModal } from "@/components/modals/PollModal";
+import { v4 as uuidv4 } from 'uuid';
+import { useStorage } from "@/hooks/useStorage";
+import { EmojiPicker } from "@/components/EmojiPicker";
 import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
+
+export interface Post {
+  id?: string;
+  authorUserId?: string;
+  author: {
+    name: string;
+    avatar: string;
+    level: number;
+    badge?: string;
+  };
+  content: {
+    text: string;
+    type: "text" | "video" | "poll" | "link";
+    image?: string;
+    video?: string;
+    videoUrl?: string;
+    embedUrl?: string;
+    poll?: {
+      options: { text: string; votes: number }[];
+      multipleChoice: boolean;
+      totalVotes: number;
+    };
+    link?: {
+      url: string;
+      title: string;
+      description: string;
+    };
+  };
+  engagement: {
+    likes: number;
+    comments: number;
+    shares: number;
+    isLiked: boolean;
+    isBookmarked: boolean;
+  };
+  timestamp: string;
+  group: string;
+  groupId?: string | null;
+  featured?: boolean;
+  isPinned?: boolean;
+  pinnedAt?: string;
+}
 
 interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
-  groupId?: string;
   groupName?: string;
+  groupId?: string;
+  isInGroup?: boolean;
+  eventId?: string; // Add support for event posts
 }
 
-export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProps) {
+export function CreatePost({ onPostCreated, groupName, groupId, isInGroup = false, eventId }: CreatePostProps) {
   const [content, setContent] = useState("");
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [selectedVideo, setSelectedVideo] = useState<File | null>(null);
+  const [pollData, setPollData] = useState<any>(null);
+  const [linkData, setLinkData] = useState<any>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+  const [isPollModalOpen, setIsPollModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<string | null>(groupId || null);
-  const [imageModalOpen, setImageModalOpen] = useState(false);
-  
-  const [pollModalOpen, setPollModalOpen] = useState(false);
-  const [linkModalOpen, setLinkModalOpen] = useState(false);
-  
-  const { groups } = useGroups();
-  const { user } = useAuth();
-  const { toast } = useToast();
-  const navigate = useNavigate();
+  const {
+    toast
+  } = useToast();
+  const {
+    user
+  } = useAuth();
+  const {
+    groups
+  } = useGroups();
+  const {
+    upload
+  } = useStorage();
   const { textareaRef, insertEmoji } = useTextareaEmoji(content, setContent);
-  
-  // Se um groupId foi fornecido, este componente está dentro de um grupo específico
-  const isInGroup = !!groupId;
-  
-  // Filtrar apenas grupos que o usuário é membro, ordenados por favoritos primeiro
-  const joinedGroups = groups
-    .filter(group => group.isJoined)
-    .sort((a, b) => {
-      // Aqui você pode adicionar lógica de favoritos se existir
-      return a.name.localeCompare(b.name);
+  const selectedGroupData = groups.find(group => group.id === selectedGroup);
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "Erro",
+          description: "A imagem deve ter no máximo 5MB.",
+          variant: "destructive"
+        });
+        return;
+      }
+      setSelectedImage(file);
+    }
+  };
+  const handleVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 20 * 1024 * 1024) {
+        toast({
+          title: "Erro",
+          description: "O vídeo deve ter no máximo 20MB.",
+          variant: "destructive"
+        });
+        return;
+      }
+      setSelectedVideo(file);
+    }
+  };
+  const handleRemoveImage = () => {
+    setSelectedImage(null);
+  };
+  const handleRemoveVideo = () => {
+    setSelectedVideo(null);
+  };
+  const handleOpenLinkModal = () => {
+    setIsLinkModalOpen(true);
+  };
+  const handleCloseLinkModal = () => {
+    setIsLinkModalOpen(false);
+  };
+  const handleLinkSubmit = data => {
+    setLinkData(data);
+  };
+  const handleOpenPollModal = () => {
+    setIsPollModalOpen(true);
+  };
+  const handleClosePollModal = () => {
+    setIsPollModalOpen(false);
+  };
+  const handlePollSubmit = data => {
+    setPollData({
+      options: data.options.map(option => ({
+        text: option,
+        votes: 0
+      })),
+      multipleChoice: data.multipleChoice,
+      totalVotes: 0
     });
-  
-  const selectedGroupData = selectedGroup 
-    ? groups.find(g => g.id === selectedGroup) 
-    : null;
+  };
+  const handleSubmit = async () => {
+    if (!content.trim()) return;
+    
+    if (!user) {
+      toast({
+        title: "Erro",
+        description: "Você precisa estar logado para postar",
+        variant: "destructive"
+      });
+      return;
+    }
 
-  return (
-    <Card className="bg-gaming-surface border-border/50 mb-6">
-      <CardContent className="p-4 md:p-6">
-        <div className="flex space-x-3 md:space-x-4">
-          {/* User Avatar */}
-          <StableUserAvatar className="h-10 w-10 md:h-12 md:w-12 flex-shrink-0" />
-          
-          {/* Content */}
-          <div className="flex-1 min-w-0 space-y-4">
-            <Textarea
-              ref={textareaRef}
-              placeholder="O que você gostaria de compartilhar hoje?"
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              className="min-h-[100px] md:min-h-[120px] bg-gaming-dark border-border/50 focus:border-primary resize-none placeholder:text-muted-foreground/70 text-sm md:text-base"
-            />
+    setIsLoading(true);
+    
+    try {
+      let processedContent = {
+        text: content,
+        type: "text" as const,
+        image: undefined as string | undefined,
+        video: undefined as string | undefined,
+        videoUrl: undefined as string | undefined,
+        embedUrl: undefined as string | undefined,
+        poll: undefined as any,
+        link: undefined as any
+      };
+      if (selectedImage) {
+        const imageName = `posts/${user.id}/${uuidv4()}-${selectedImage.name}`;
+        const imageUrl = await upload(selectedImage, imageName);
+        if (imageUrl) {
+          processedContent = {
+            ...processedContent,
+            type: "media" as const,
+            image: imageUrl
+          };
+        } else {
+          toast({
+            title: "Erro",
+            description: "Não foi possível fazer upload da imagem.",
+            variant: "destructive"
+          });
+          setIsLoading(false);
+          return;
+        }
+      }
+      if (selectedVideo) {
+        const videoName = `posts/${user.id}/${uuidv4()}-${selectedVideo.name}`;
+        const videoUrl = await upload(selectedVideo, videoName);
+        if (videoUrl) {
+          processedContent = {
+            ...processedContent,
+            type: "video" as const,
+            video: videoUrl
+          };
+        } else {
+          toast({
+            title: "Erro",
+            description: "Não foi possível fazer upload do vídeo.",
+            variant: "destructive"
+          });
+          setIsLoading(false);
+          return;
+        }
+      }
+      if (linkData) {
+        processedContent = {
+          ...processedContent,
+          type: "link" as const,
+          link: linkData
+        };
+      }
+      if (pollData) {
+        processedContent = {
+          ...processedContent,
+          type: "poll" as const,
+          poll: pollData
+        };
+      }
+      const newPost: Post = {
+        content: processedContent,
+        group: eventId ? "Feed do Evento" : (isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral")),
+        groupId: eventId || selectedGroup, // Use eventId if provided, otherwise use selectedGroup
+        featured: false,
+        isPinned: false
+      };
 
-            {/* Group Selector - Only show in main feed */}
-            {!isInGroup && (
-              <div className="flex items-center">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-muted-foreground hover:text-foreground transition-colors border-none bg-transparent h-auto p-2"
-                    >
-                      <Users className="h-4 w-4 mr-2" />
-                      <span className="text-sm">
-                        {selectedGroupData 
-                          ? `${selectedGroupData.name.length > 25 
-                              ? selectedGroupData.name.substring(0, 25) + '...' 
-                              : selectedGroupData.name}`
-                          : "Escolher grupo (opcional)"
-                        }
-                      </span>
-                      <ChevronDown className="h-3 w-3 ml-2" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent 
-                    align="start" 
-                    className="w-64 max-h-60 overflow-y-auto bg-gaming-surface border-border/50"
-                  >
-                    <DropdownMenuItem
-                      onSelect={() => setSelectedGroup(null)}
-                      className={`${!selectedGroup ? 'bg-accent' : ''} hover:bg-accent/50 cursor-pointer`}
-                    >
-                      <div className="flex items-center space-x-2">
-                        <div className="w-4 h-4 rounded-full bg-gradient-primary flex-shrink-0" />
-                        <span className="text-sm">Feed Geral da Comunidade</span>
-                      </div>
-                    </DropdownMenuItem>
-                    
-                    {joinedGroups.map((group) => (
-                      <DropdownMenuItem
-                        key={group.id}
-                        onSelect={() => setSelectedGroup(group.id)}
-                        className={`${selectedGroup === group.id ? 'bg-accent' : ''} hover:bg-accent/50 cursor-pointer`}
-                        title={group.name} // Tooltip para nomes longos
-                      >
-                        <div className="flex items-center space-x-2 w-full">
-                          <div className="w-4 h-4 rounded-full bg-gaming-accent flex-shrink-0" />
-                          <span className="text-sm truncate">
-                            {group.name}
-                          </span>
-                          <div className="flex items-center space-x-1 ml-auto flex-shrink-0">
-                            <span className="text-xs text-muted-foreground">
-                              {group.members}
-                            </span>
-                            {group.isPrivate && (
-                              <div className="w-2 h-2 rounded-full bg-gaming-neon-purple" title="Privado" />
-                            )}
-                          </div>
-                        </div>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </div>
-            )}
-            
-            {/* Group indicator when inside a group */}
-            {isInGroup && groupName && (
-              <div className="flex items-center">
-                <div className="flex items-center space-x-2 text-muted-foreground">
-                  <Users className="h-4 w-4" />
-                  <span className="text-sm">Publicando em {groupName}</span>
-                </div>
-              </div>
-            )}
-            
-            {/* Actions */}
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="flex items-center space-x-1 overflow-x-auto flex-shrink-0">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-blue transition-colors flex-shrink-0"
-                  onClick={() => setImageModalOpen(true)}
-                >
-                  <Image className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Imagem</span>
+      // Pass eventId to the post creation if it's an event post
+      if (eventId) {
+        (newPost as any).eventId = eventId;
+      }
+
+      await onPostCreated?.(newPost);
+      
+      setContent("");
+      setSelectedImage(null);
+      setSelectedVideo(null);
+      setPollData(null);
+      setLinkData(null);
+      
+    } catch (error) {
+      console.error('Erro ao criar post:', error);
+      toast({
+        title: "Erro",
+        description: "Erro ao criar post",
+        variant: "destructive"
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+  return <Card className="bg-gaming-surface border-border/50">
+      <CardContent className="p-6">
+        <div className="flex items-start space-x-4">
+          <Avatar>
+            {user?.user_metadata?.avatar_url ? <AvatarImage src={user?.user_metadata.avatar_url} alt={user?.user_metadata.name as string} /> : <AvatarFallback>{user?.user_metadata?.name?.toString().charAt(0).toUpperCase() || 'U'}</AvatarFallback>}
+          </Avatar>
+          <div className="flex-1 space-y-2">
+            <Textarea ref={textareaRef} placeholder="Compartilhe algo com a comunidade..." value={content} onChange={e => setContent(e.target.value)} className="bg-gaming-dark border-border/50 focus:border-primary resize-none" rows={3} />
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-2">
+                <Button variant="ghost" size="icon" onClick={() => textareaRef.current?.focus()}>
+                  <EmojiPicker onEmojiSelect={insertEmoji} />
                 </Button>
-
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-green transition-colors flex-shrink-0"
-                  onClick={() => setPollModalOpen(true)}
-                >
-                  <BarChart3 className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Enquete</span>
+                <Label htmlFor="image-upload" className="cursor-pointer">
+                  <Input type="file" id="image-upload" accept="image/*" className="hidden" onChange={handleImageChange} />
+                  <Button variant="ghost" size="icon">
+                    <ImageIcon className="h-5 w-5 text-gaming-neon-purple" />
+                  </Button>
+                </Label>
+                <Label htmlFor="video-upload" className="cursor-pointer">
+                  <Input type="file" id="video-upload" accept="video/*" className="hidden" onChange={handleVideoChange} />
+                  <Button variant="ghost" size="icon">
+                    <Youtube className="h-5 w-5 text-gaming-neon-red" />
+                  </Button>
+                </Label>
+                <Button variant="ghost" size="icon" onClick={handleOpenLinkModal}>
+                  <Link className="h-5 w-5 text-gaming-neon-blue" />
                 </Button>
-                
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-purple transition-colors flex-shrink-0"
-                  onClick={() => setLinkModalOpen(true)}
-                >
-                  <Link className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Link</span>
+                <Button variant="ghost" size="icon" onClick={handleOpenPollModal}>
+                  <BarChart3 className="h-5 w-5 text-gaming-neon-green" />
                 </Button>
-
-                <EmojiPicker 
-                  onEmojiSelect={insertEmoji}
-                  className="hover:text-gaming-neon-orange transition-colors"
-                />
               </div>
-              
-              <Button 
-                variant="gaming" 
-                size="sm"
-                className="ml-auto space-x-1 md:space-x-2 flex-shrink-0"
-                disabled={!content.trim()}
-                onClick={() => {
-                  if (content.trim()) {
-                    const newPost = {
-                      content: {
-                        text: content,
-                        type: "text" as const
-                      },
-                      group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-                      groupId: selectedGroup
-                    };
-                    onPostCreated?.(newPost as any);
-                    setContent("");
-                  }
-                }}
-              >
-                <Send className="h-3 w-3 md:h-4 md:w-4" />
-                <span className="text-xs md:text-sm">Publicar</span>
+              <Button onClick={handleSubmit} disabled={isLoading || !content.trim() && !selectedImage && !selectedVideo && !pollData && !linkData} className="bg-gaming-neon-blue hover:bg-gaming-neon-blue/80" isLoading={isLoading}>
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                Postar
               </Button>
             </div>
           </div>
         </div>
+        {selectedImage && <Card className="mt-4 bg-gaming-dark border-border/50">
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <ImageIcon className="h-5 w-5 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  {selectedImage.name}
+                </span>
+                <Badge variant="secondary" className="text-xs">
+                  {Number(selectedImage.size / 1024).toFixed(0)} KB
+                </Badge>
+              </div>
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-red-500" onClick={handleRemoveImage}>
+                <X className="h-4 w-4 mr-2" />
+                Remover
+              </Button>
+            </CardContent>
+          </Card>}
+        {selectedVideo && <Card className="mt-4 bg-gaming-dark border-border/50">
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center space-x-4">
+                <Youtube className="h-5 w-5 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  {selectedVideo.name}
+                </span>
+                <Badge variant="secondary" className="text-xs">
+                  {Number(selectedVideo.size / 1024).toFixed(0)} KB
+                </Badge>
+              </div>
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-red-500" onClick={handleRemoveVideo}>
+                <X className="h-4 w-4 mr-2" />
+                Remover
+              </Button>
+            </CardContent>
+          </Card>}
+        <LinkModal isOpen={isLinkModalOpen} onClose={handleCloseLinkModal} onSubmit={handleLinkSubmit} />
+        <PollModal isOpen={isPollModalOpen} onClose={handleClosePollModal} onSubmit={handlePollSubmit} />
       </CardContent>
-
-      {/* Modals */}
-      <ImageUploadModal
-        isOpen={imageModalOpen}
-        onClose={() => setImageModalOpen(false)}
-        onSubmit={async (data) => {
-          let imageUrl = undefined;
-          
-          if (data.image) {
-            try {
-              // Upload da imagem para o Supabase Storage
-              const fileName = `${Date.now()}-${data.image.name}`;
-              const filePath = `posts/${fileName}`;
-              
-              const { data: uploadData, error: uploadError } = await supabase.storage
-                .from('feed_posts')
-                .upload(filePath, data.image, {
-                  cacheControl: '3600',
-                  upsert: false
-                });
-
-              if (uploadError) {
-                console.error('Erro no upload:', uploadError);
-                toast({
-                  title: "Erro no upload",
-                  description: "Não foi possível fazer upload da imagem",
-                  variant: "destructive",
-                });
-                return;
-              }
-
-              // Obter URL pública da imagem
-              const { data: urlData } = supabase.storage
-                .from('feed_posts')
-                .getPublicUrl(filePath);
-              
-              imageUrl = urlData.publicUrl;
-            } catch (error) {
-              console.error('Erro no upload:', error);
-              toast({
-                title: "Erro no upload",
-                description: "Não foi possível fazer upload da imagem",
-                variant: "destructive",
-              });
-              return;
-            }
-          }
-
-          const newPost = {
-            content: {
-              text: data.text,
-              type: "text" as const,
-              image: imageUrl
-            },
-            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
-          };
-          onPostCreated?.(newPost as any);
-          setImageModalOpen(false);
-        }}
-      />
-
-      <PollModal
-        isOpen={pollModalOpen}
-        onClose={() => setPollModalOpen(false)}
-        onSubmit={(data) => {
-          const newPost = {
-            content: {
-              text: data.title,
-              type: "poll" as const,
-              poll: {
-                options: data.options.map(option => ({ text: option, votes: 0 })),
-                multipleChoice: data.multipleChoice,
-                totalVotes: 0
-              }
-            },
-            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
-          };
-          onPostCreated?.(newPost as any);
-          setPollModalOpen(false);
-        }}
-      />
-
-      <LinkModal
-        isOpen={linkModalOpen}
-        onClose={() => setLinkModalOpen(false)}
-        onSubmit={(data) => {
-          const newPost = {
-            content: {
-              text: data.text || data.title || "",
-              type: "link" as const,
-              link: {
-                url: data.url,
-                title: data.title,
-                description: data.description
-              }
-            },
-            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
-          };
-          onPostCreated?.(newPost as any);
-          setLinkModalOpen(false);
-          
-          // Redirecionar para o feed se não estivermos já nele
-          if (window.location.pathname !== '/') {
-            navigate('/');
-          }
-        }}
-      />
-    </Card>
-  );
+    </Card>;
 }
