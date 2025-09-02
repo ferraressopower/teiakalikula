@@ -1,15 +1,17 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Heart, MessageCircle, Users, Plus } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { Heart, MessageCircle, Users, Send } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { PostEditorModal } from '@/components/modals/PostEditorModal';
+import { CreatePost } from '@/components/CreatePost';
+import { Post } from '@/contexts/PostContext';
 
 interface EventPost {
   id: string;
@@ -47,13 +49,13 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
   const [posts, setPosts] = useState<EventPost[]>([]);
   const [comments, setComments] = useState<{ [key: string]: EventComment[] }>({});
   const [showComments, setShowComments] = useState<{ [key: string]: boolean }>({});
-  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
+  const [newComment, setNewComment] = useState<{ [key: string]: string }>({});
   const [loading, setLoading] = useState(false);
 
   // Fetch event posts
   const fetchPosts = async () => {
     try {
-      const { data: postsData, error } = await (supabase as any)
+      const { data: postsData, error } = await supabase
         .from('event_posts')
         .select('*')
         .eq('event_id', eventId)
@@ -88,7 +90,7 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
   // Fetch comments for a post
   const fetchComments = async (postId: string) => {
     try {
-      const { data: commentsData, error } = await (supabase as any)
+      const { data: commentsData, error } = await supabase
         .from('event_post_comments')
         .select('*')
         .eq('post_id', postId)
@@ -118,29 +120,18 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
     }
   };
 
-  // Handle post creation from modal
-  const handlePostSubmit = async (data: {
-    title?: string;
-    content: string;
-    image?: File | null;
-    video?: File | string;
-    poll?: {
-      title: string;
-      options: string[];
-      multipleChoice: boolean;
-    };
-    tags?: string[];
-  }) => {
+  // Handle post creation from CreatePost component
+  const handlePostCreated = async (newPost: Post) => {
     if (!user) return;
 
     try {
       setLoading(true);
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from('event_posts')
         .insert({
           user_id: user.id,
           event_id: eventId,
-          content: data.content
+          content: newPost.content.text
         });
 
       if (error) throw error;
@@ -161,13 +152,13 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
 
     try {
       if (isLiked) {
-        await (supabase as any)
+        await supabase
           .from('event_post_likes')
           .delete()
           .eq('post_id', postId)
           .eq('user_id', user.id);
       } else {
-        await (supabase as any)
+        await supabase
           .from('event_post_likes')
           .insert({
             post_id: postId,
@@ -186,6 +177,31 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
       fetchComments(postId);
     }
     setShowComments(prev => ({ ...prev, [postId]: !prev[postId] }));
+  };
+
+  // Add comment
+  const addComment = async (postId: string) => {
+    if (!user || !newComment[postId]?.trim()) return;
+
+    try {
+      const { error } = await supabase
+        .from('event_post_comments')
+        .insert({
+          post_id: postId,
+          user_id: user.id,
+          content: newComment[postId].trim()
+        });
+
+      if (error) throw error;
+
+      setNewComment(prev => ({ ...prev, [postId]: '' }));
+      fetchComments(postId);
+      fetchPosts(); // Refresh to update comments count
+      toast.success('Comentário adicionado!');
+    } catch (error) {
+      console.error('Error adding comment:', error);
+      toast.error('Erro ao adicionar comentário');
+    }
   };
 
   useEffect(() => {
@@ -226,29 +242,11 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Create Post Button */}
-          <div className="flex items-center gap-3 p-4 bg-card rounded-lg border border-border/30">
-            <Avatar className="h-10 w-10">
-              <AvatarImage src={user?.user_metadata?.avatar_url} />
-              <AvatarFallback>
-                {user?.user_metadata?.display_name?.charAt(0).toUpperCase() || 'U'}
-              </AvatarFallback>
-            </Avatar>
-            <Button
-              variant="ghost"
-              className="flex-1 justify-start text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-muted"
-              onClick={() => setIsPostModalOpen(true)}
-            >
-              Compartilhe suas ideias sobre o evento...
-            </Button>
-            <Button
-              size="sm"
-              variant="gaming"
-              onClick={() => setIsPostModalOpen(true)}
-            >
-              <Plus className="h-4 w-4" />
-            </Button>
-          </div>
+          {/* Create Post Component - Same as main feed */}
+          <CreatePost 
+            onPostCreated={handlePostCreated} 
+            groupName="Feed do Evento"
+          />
 
           {/* Posts List */}
           <div className="space-y-4">
@@ -312,6 +310,32 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
                     {/* Comments Section */}
                     {showComments[post.id] && (
                       <div className="mt-4 pt-4 border-t border-border/30 space-y-3">
+                        {/* Comment Input */}
+                        <div className="flex gap-3">
+                          <Avatar className="h-8 w-8">
+                            <AvatarImage src={user?.user_metadata?.avatar_url} />
+                            <AvatarFallback className="text-xs">
+                              {user?.user_metadata?.display_name?.charAt(0).toUpperCase() || 'U'}
+                            </AvatarFallback>
+                          </Avatar>
+                          <div className="flex-1 flex gap-2">
+                            <Textarea
+                              placeholder="Escreva um comentário..."
+                              value={newComment[post.id] || ''}
+                              onChange={(e) => setNewComment(prev => ({ ...prev, [post.id]: e.target.value }))}
+                              className="min-h-[80px] resize-none"
+                            />
+                            <Button
+                              size="sm"
+                              onClick={() => addComment(post.id)}
+                              disabled={!newComment[post.id]?.trim()}
+                            >
+                              <Send className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        {/* Comments List */}
                         {comments[post.id]?.map((comment) => (
                           <div key={comment.id} className="flex gap-3">
                             <Avatar className="h-8 w-8">
@@ -347,14 +371,6 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
           </div>
         </CardContent>
       </Card>
-
-      {/* Post Editor Modal */}
-      <PostEditorModal
-        isOpen={isPostModalOpen}
-        onClose={() => setIsPostModalOpen(false)}
-        onSubmit={handlePostSubmit}
-        groupName="Feed do Evento"
-      />
     </div>
   );
 }
