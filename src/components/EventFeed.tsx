@@ -245,7 +245,6 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
           <CreatePost 
             onPostCreated={handlePostCreated} 
             groupName="Feed do Evento"
-            eventId={eventId}
           />
 
           {/* Posts List */}

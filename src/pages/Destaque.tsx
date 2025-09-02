@@ -1,3 +1,4 @@
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Header } from "@/components/Header";
@@ -40,8 +41,8 @@ const Destaque = () => {
   const { registeredUsers, loading: usersLoading, refetch: refetchUsers } = useEventRegisteredUsers(event?.id);
   
   const { user } = useAuth();
-  const { profile } = useUserProfile();
-  const isAdmin = profile?.role === 'admin';
+  const { userProfile } = useUserProfile();
+  const isAdmin = userProfile?.role === 'admin';
 
   const [coverImage, setCoverImage] = useState(event?.cover_image || '');
 
