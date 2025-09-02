@@ -211,6 +211,33 @@ export type Database = {
         }
         Relationships: []
       }
+      group_last_visits: {
+        Row: {
+          created_at: string
+          group_id: string
+          id: string
+          last_visited_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          group_id: string
+          id?: string
+          last_visited_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          group_id?: string
+          id?: string
+          last_visited_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       group_members: {
         Row: {
           group_id: string

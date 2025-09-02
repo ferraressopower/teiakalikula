@@ -1,3 +1,4 @@
+
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Header } from "@/components/Header";
@@ -17,6 +18,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { format, isBefore } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { LimitedAvatarGallery } from "@/components/LimitedAvatarGallery";
+import { EventFeed } from "@/components/EventFeed";
 
 const Destaque = () => {
   const { slug } = useParams();
@@ -363,6 +365,9 @@ const Destaque = () => {
                   </CardContent>
                 </Card>
               )}
+
+              {/* Event Feed - Mobile */}
+              <EventFeed eventId={event.id} isRegistered={isRegistered} />
             </div>
           </div>
         </div>
@@ -454,6 +459,9 @@ const Destaque = () => {
                     </CardContent>
                   </Card>
                 )}
+
+                {/* Event Feed - Desktop */}
+                <EventFeed eventId={event.id} isRegistered={isRegistered} />
               </div>
 
               {/* Sidebar */}
