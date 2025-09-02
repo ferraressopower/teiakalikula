@@ -6,17 +6,13 @@ import { toast } from 'sonner';
 import { Post } from '@/contexts/PostContext';
 import { useGameActions } from './useGameActions';
 
-export interface EventPost extends Post {
-  eventId: string;
-}
-
 export function useEventPosts(eventId: string) {
   const [eventPosts, setEventPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { actions } = useGameActions();
 
-  // Convert database post to frontend format
+  // Converter com tipos flexíveis para evitar profundidade excessiva
   const convertDbPostToPost = (dbPost: any): Post => {
     const userProfile = dbPost.profiles;
     return {
@@ -42,7 +38,7 @@ export function useEventPosts(eventId: string) {
         likes: dbPost.likes_count,
         comments: dbPost.comments_count,
         shares: dbPost.shares_count,
-        isLiked: false, // Will be loaded by usePostInteractions
+        isLiked: false,
         isBookmarked: false,
       },
       timestamp: formatTimestamp(dbPost.created_at),
@@ -54,7 +50,6 @@ export function useEventPosts(eventId: string) {
     };
   };
 
-  // Format timestamp
   const formatTimestamp = (timestamp: string) => {
     const now = new Date();
     const postDate = new Date(timestamp);
@@ -70,14 +65,12 @@ export function useEventPosts(eventId: string) {
     return postDate.toLocaleDateString();
   };
 
-  // Fetch event posts
   const fetchEventPosts = async () => {
     if (!eventId) return;
 
     try {
       setLoading(true);
 
-      // First check if user is registered for the event
       if (user) {
         const { data: registration, error: regError } = await supabase
           .from('event_registrations')
@@ -97,7 +90,6 @@ export function useEventPosts(eventId: string) {
         }
       }
 
-      // Fetch posts for this event using event_id column
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
         .select('*')
@@ -111,10 +103,8 @@ export function useEventPosts(eventId: string) {
         return;
       }
 
-      // Get unique user IDs from posts
-      const userIds = [...new Set(postsData.map(post => post.user_id))];
-      
-      // Fetch profiles for these users
+      const userIds = [...new Set(postsData.map((post: any) => post.user_id))];
+
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
         .select('user_id, display_name, avatar_url, gamification_level, gamification_points')
@@ -124,13 +114,11 @@ export function useEventPosts(eventId: string) {
         console.error('Error fetching profiles:', profilesError);
       }
 
-      // Create a map of profiles by user_id
       const profilesMap = new Map(
-        profilesData?.map(profile => [profile.user_id, profile]) || []
+        (profilesData as any[])?.map((profile: any) => [profile.user_id, profile]) || []
       );
 
-      // Convert posts with profile data
-      const convertedPosts = postsData.map(post => {
+      const convertedPosts = (postsData as any[]).map((post) => {
         const profile = profilesMap.get(post.user_id);
         return convertDbPostToPost({ ...post, profiles: profile });
       });
@@ -144,8 +132,7 @@ export function useEventPosts(eventId: string) {
     }
   };
 
-  // Create event post
-  const createEventPost = async (postData: Omit<Post, 'id' | 'author' | 'engagement' | 'timestamp'>) => {
+  const createEventPost = async (postData: any) => {
     if (!user) {
       toast.error('Você precisa estar logado para criar um post');
       return;
@@ -162,42 +149,36 @@ export function useEventPosts(eventId: string) {
         content_embed_url: postData.content.embedUrl,
         content_poll: postData.content.poll,
         content_link: postData.content.link,
-        event_id: eventId, // Link to event
+        event_id: eventId,
         group_name: 'Feed do Evento',
         is_featured: postData.featured || false,
         is_pinned: postData.isPinned || false,
       };
 
-      const { data, error } = await supabase
-        .from('posts')
-        .insert(insertData)
-        .select()
-        .single();
-
+      const { data, error } = await supabase.from('posts').insert(insertData).select().single();
       if (error) throw error;
 
-      // Create activity for the post
       try {
         await supabase.rpc('create_activity', {
           p_user_id: user.id,
           p_activity_type: 'post',
           p_action_text: 'publicou no evento',
-          p_target_text: postData.content.text.length > 50 
-            ? `${postData.content.text.substring(0, 50)}...`
-            : postData.content.text,
+          p_target_text:
+            postData.content.text && postData.content.text.length > 50
+              ? `${postData.content.text.substring(0, 50)}...`
+              : postData.content.text || '',
           p_target_id: data.id,
-          p_target_type: 'post'
+          p_target_type: 'post',
         });
       } catch (activityError) {
         console.error('Error creating activity:', activityError);
       }
 
-      // Track the action for gamification
       await actions.createPost({
         content_type: postData.content.type,
         has_image: !!postData.content.image,
         has_video: !!postData.content.video,
-        group_id: eventId
+        group_id: eventId,
       });
 
       toast.success('Post criado com sucesso!');
@@ -208,23 +189,16 @@ export function useEventPosts(eventId: string) {
     }
   };
 
-  // Set up real-time listener
   useEffect(() => {
     if (!user || !eventId) return;
 
     fetchEventPosts();
 
-    // Set up real-time listener for posts in this event
     const channel = supabase
       .channel(`event_posts_${eventId}`)
       .on(
         'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'posts',
-          filter: `event_id=eq.${eventId}`
-        },
+        { event: '*', schema: 'public', table: 'posts', filter: `event_id=eq.${eventId}` },
         () => {
           fetchEventPosts();
         }
