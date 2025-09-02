@@ -3,17 +3,51 @@ import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-import { Post } from '@/contexts/PostContext';
 import { useGameActions } from './useGameActions';
 
+// Simple interface to avoid type complexity
+interface SimplePost {
+  id: string;
+  authorUserId: string;
+  author: {
+    name: string;
+    avatar: string;
+    level: number;
+    badge?: string;
+  };
+  content: {
+    text: string;
+    type: string;
+    image?: string;
+    video?: string;
+    videoUrl?: string;
+    embedUrl?: string;
+    poll?: any;
+    link?: any;
+  };
+  engagement: {
+    likes: number;
+    comments: number;
+    shares: number;
+    isLiked: boolean;
+    isBookmarked: boolean;
+  };
+  timestamp: string;
+  group: string;
+  groupId?: string | null;
+  featured?: boolean;
+  isPinned?: boolean;
+  pinnedAt?: string;
+}
+
 export function useEventPosts(eventId: string) {
-  const [eventPosts, setEventPosts] = useState<Post[]>([]);
+  const [eventPosts, setEventPosts] = useState<SimplePost[]>([]);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { actions } = useGameActions();
 
   // Simplified converter to avoid deep type instantiation
-  const convertDbPostToPost = (dbPost: Record<string, any>): Post => {
+  const convertDbPostToPost = (dbPost: any): SimplePost => {
     const userProfile = dbPost.profiles || {};
     return {
       id: dbPost.id,
@@ -103,7 +137,7 @@ export function useEventPosts(eventId: string) {
         return;
       }
 
-      const userIds = [...new Set(postsData.map((post: any) => post.user_id))];
+      const userIds = [...new Set(postsData.map(post => post.user_id))];
 
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
@@ -115,10 +149,10 @@ export function useEventPosts(eventId: string) {
       }
 
       const profilesMap = new Map(
-        (profilesData || []).map((profile: any) => [profile.user_id, profile])
+        (profilesData || []).map(profile => [profile.user_id, profile])
       );
 
-      const convertedPosts = postsData.map((post: any) => {
+      const convertedPosts = postsData.map(post => {
         const profile = profilesMap.get(post.user_id);
         return convertDbPostToPost({ ...post, profiles: profile });
       });
@@ -132,7 +166,7 @@ export function useEventPosts(eventId: string) {
     }
   };
 
-  const createEventPost = async (postData: Record<string, any>) => {
+  const createEventPost = async (postData: any) => {
     if (!user) {
       toast.error('Você precisa estar logado para criar um post');
       return;
