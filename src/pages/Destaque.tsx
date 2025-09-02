@@ -209,263 +209,49 @@ const Destaque = () => {
           </div>
 
           {/* Conteúdo Principal Mobile */}
-          <div className="flex-1 p-4 space-y-6">
+          <div className="flex-1">
             
-            {/* Back Button */}
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/')}
-              className="mb-4"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar
-            </Button>
-
-            {/* Header */}
-            <div className="space-y-4">
-              <div className="flex items-center space-x-3">
-                <Badge className={`border ${getTypeColor()}`}>
-                  {getTypeLabel()}
-                </Badge>
-                <span className="text-sm text-muted-foreground flex items-center">
-                  <Calendar className="h-4 w-4 mr-1" />
-                  {formatEventDate(event.date_time)}
-                </span>
+            {/* Event Cover Image */}
+            {event.cover_image && (
+              <div className="relative w-full h-48 sm:h-64 overflow-hidden">
+                <img
+                  src={event.cover_image}
+                  alt={event.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
               </div>
-              
-              <h1 className="text-4xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-                {event.title}
-              </h1>
-            </div>
+            )}
 
-            <div className="space-y-6">
-              
-              {/* Stats Card */}
-              <Card className="bg-gaming-surface border-border/50">
-                <CardContent className="p-6 space-y-4">
-                  
-                  <div className="flex items-center space-x-3">
-                    <Clock className="h-5 w-5 text-primary" />
-                    <div>
-                      <p className="font-medium">Horário</p>
-                      <p className="text-sm text-muted-foreground">{formatEventTime(event.date_time)}</p>
-                    </div>
-                  </div>
+            <div className="p-4 space-y-6">
+              {/* Back Button */}
+              <Button 
+                variant="ghost" 
+                onClick={() => navigate('/')}
+                className="mb-4"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Voltar
+              </Button>
 
-                  <div className="flex items-center space-x-3">
-                    <MapPin className="h-5 w-5 text-primary" />
-                    <div>
-                      <p className="font-medium">Local</p>
-                      <p className="text-sm text-muted-foreground">{event.location}</p>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-3">
-                    <Users className="h-5 w-5 text-primary" />
-                    <div className="flex-1">
-                      <p className="font-medium">Participantes</p>
-                      <p className="text-sm text-muted-foreground mb-3">
-                        {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
-                      </p>
-                      
-                      {/* Participants Gallery - Always show for registered users */}
-                      {isRegistered && (
-                        <div className="mt-3">
-                          {usersLoading ? (
-                            <div className="flex justify-center py-2">
-                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-                            </div>
-                          ) : (
-                            <LimitedAvatarGallery
-                              participants={registeredUsers}
-                              eventTitle={event.title}
-                              maxVisible={3}
-                              isMobile={true}
-                            />
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                </CardContent>
-              </Card>
-
-              {/* Action Button */}
-              <div className="flex justify-center">
-                <Button 
-                  className={`w-full relative transition-all duration-300`}
-                  variant={isRegistered ? "secondary" : isEventPast() ? "outline" : "gaming"}
-                  disabled={isButtonDisabled()}
-                  onClick={handleRegistration}
-                >
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Processando...
-                    </>
-                  ) : isRegistered && !isEventPast() ? (
-                    <>
-                      <Check className="h-4 w-4 mr-2" />
-                      {getButtonText()}
-                    </>
-                  ) : (
-                    getButtonText()
-                  )}
-                </Button>
-              </div>
-              
-              {/* Description */}
-              <Card className="bg-gaming-surface border-border/50">
-                <CardHeader>
-                  <CardTitle>Sobre o evento</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-muted-foreground leading-relaxed mb-4">
-                    {event.description}
-                  </p>
-                  
-                  {event.details && Array.isArray(event.details) && (
-                    <div>
-                      <h4 className="font-semibold mb-3">Programação:</h4>
-                      <ul className="space-y-2">
-                        {event.details.map((detail: string, index: number) => (
-                          <li key={index} className="flex items-start">
-                            <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                            <span className="text-sm text-muted-foreground">{detail}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                    
-                </CardContent>
-              </Card>
-
-              {/* Additional Info */}
-              {(event.speaker || event.requirements) && (
-                <Card className="bg-gaming-surface border-border/50">
-                  <CardHeader>
-                    <CardTitle>Informações adicionais</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    {event.speaker && (
-                      <div>
-                        <span className="font-medium">Palestrante: </span>
-                        <span className="text-muted-foreground">{event.speaker}</span>
-                      </div>
-                    )}
-                    
-                    {event.requirements && (
-                      <div>
-                        <span className="font-medium">Pré-requisitos: </span>
-                        <span className="text-muted-foreground">{event.requirements}</span>
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Event Feed - Mobile */}
-              <EventFeed eventId={event.id} isRegistered={isRegistered} />
-            </div>
-          </div>
-        </div>
-      ) : (
-        // Layout Desktop
-        <div className="flex w-full">
-          <Sidebar />
-          <div className="flex-1 max-w-4xl mx-auto p-6 space-y-6">
-            
-            {/* Back Button */}
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/')}
-              className="mb-4"
-            >
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar
-            </Button>
-
-            {/* Header */}
-            <div className="space-y-4">
-              <div className="flex items-center space-x-3">
-                <Badge className={`border ${getTypeColor()}`}>
-                  {getTypeLabel()}
-                </Badge>
-                <span className="text-sm text-muted-foreground flex items-center">
-                  <Calendar className="h-4 w-4 mr-1" />
-                  {formatEventDate(event.date_time)}
-                </span>
-              </div>
-              
-              <h1 className="text-4xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-                {event.title}
-              </h1>
-            </div>
-
-            <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              
-              {/* Main Content */}
-              <div className="lg:col-span-2 space-y-6">
-                
-                {/* Description */}
-                <Card className="bg-gaming-surface border-border/50">
-                  <CardHeader>
-                    <CardTitle>Sobre o evento</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-muted-foreground leading-relaxed mb-4">
-                      {event.description}
-                    </p>
-                    
-                    {event.details && Array.isArray(event.details) && (
-                      <div>
-                        <h4 className="font-semibold mb-3">Programação:</h4>
-                        <ul className="space-y-2">
-                          {event.details.map((detail: string, index: number) => (
-                            <li key={index} className="flex items-start">
-                              <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
-                              <span className="text-sm text-muted-foreground">{detail}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-                    
-                  </CardContent>
-                </Card>
-
-                {/* Additional Info */}
-                {(event.speaker || event.requirements) && (
-                  <Card className="bg-gaming-surface border-border/50">
-                    <CardHeader>
-                      <CardTitle>Informações adicionais</CardTitle>
-                    </CardHeader>
-                    <CardContent className="space-y-3">
-                      {event.speaker && (
-                        <div>
-                          <span className="font-medium">Palestrante: </span>
-                          <span className="text-muted-foreground">{event.speaker}</span>
-                        </div>
-                      )}
-                      
-                      {event.requirements && (
-                        <div>
-                          <span className="font-medium">Pré-requisitos: </span>
-                          <span className="text-muted-foreground">{event.requirements}</span>
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* Event Feed - Desktop */}
-                <EventFeed eventId={event.id} isRegistered={isRegistered} />
-              </div>
-
-              {/* Sidebar */}
+              {/* Header */}
               <div className="space-y-4">
+                <div className="flex items-center space-x-3">
+                  <Badge className={`border ${getTypeColor()}`}>
+                    {getTypeLabel()}
+                  </Badge>
+                  <span className="text-sm text-muted-foreground flex items-center">
+                    <Calendar className="h-4 w-4 mr-1" />
+                    {formatEventDate(event.date_time)}
+                  </span>
+                </div>
+                
+                <h1 className="text-4xl font-bold bg-gradient-neon bg-clip-text text-transparent">
+                  {event.title}
+                </h1>
+              </div>
+
+              <div className="space-y-6">
                 
                 {/* Stats Card */}
                 <Card className="bg-gaming-surface border-border/50">
@@ -507,7 +293,7 @@ const Destaque = () => {
                                 participants={registeredUsers}
                                 eventTitle={event.title}
                                 maxVisible={3}
-                                isMobile={false}
+                                isMobile={true}
                               />
                             )}
                           </div>
@@ -521,9 +307,7 @@ const Destaque = () => {
                 {/* Action Button */}
                 <div className="flex justify-center">
                   <Button 
-                    className={`w-full relative transition-all duration-300 ${
-                      isRegistered ? 'hover:scale-100' : ''
-                    }`}
+                    className={`w-full relative transition-all duration-300`}
                     variant={isRegistered ? "secondary" : isEventPast() ? "outline" : "gaming"}
                     disabled={isButtonDisabled()}
                     onClick={handleRegistration}
@@ -542,6 +326,250 @@ const Destaque = () => {
                       getButtonText()
                     )}
                   </Button>
+                </div>
+                
+                {/* Description */}
+                <Card className="bg-gaming-surface border-border/50">
+                  <CardHeader>
+                    <CardTitle>Sobre o evento</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground leading-relaxed mb-4">
+                      {event.description}
+                    </p>
+                    
+                    {event.details && Array.isArray(event.details) && (
+                      <div>
+                        <h4 className="font-semibold mb-3">Programação:</h4>
+                        <ul className="space-y-2">
+                          {event.details.map((detail: string, index: number) => (
+                            <li key={index} className="flex items-start">
+                              <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                              <span className="text-sm text-muted-foreground">{detail}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                      
+                  </CardContent>
+                </Card>
+
+                {/* Additional Info */}
+                {(event.speaker || event.requirements) && (
+                  <Card className="bg-gaming-surface border-border/50">
+                    <CardHeader>
+                      <CardTitle>Informações adicionais</CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-3">
+                      {event.speaker && (
+                        <div>
+                          <span className="font-medium">Palestrante: </span>
+                          <span className="text-muted-foreground">{event.speaker}</span>
+                        </div>
+                      )}
+                      
+                      {event.requirements && (
+                        <div>
+                          <span className="font-medium">Pré-requisitos: </span>
+                          <span className="text-muted-foreground">{event.requirements}</span>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Event Feed - Mobile */}
+                <EventFeed eventId={event.id} isRegistered={isRegistered} />
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        // Layout Desktop
+        <div className="flex w-full">
+          <Sidebar />
+          <div className="flex-1 max-w-4xl mx-auto">
+            
+            {/* Event Cover Image */}
+            {event.cover_image && (
+              <div className="relative w-full h-64 lg:h-80 overflow-hidden">
+                <img
+                  src={event.cover_image}
+                  alt={event.title}
+                  className="w-full h-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+              </div>
+            )}
+
+            <div className="p-6 space-y-6">
+              {/* Back Button */}
+              <Button 
+                variant="ghost" 
+                onClick={() => navigate('/')}
+                className="mb-4"
+              >
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Voltar
+              </Button>
+
+              {/* Header */}
+              <div className="space-y-4">
+                <div className="flex items-center space-x-3">
+                  <Badge className={`border ${getTypeColor()}`}>
+                    {getTypeLabel()}
+                  </Badge>
+                  <span className="text-sm text-muted-foreground flex items-center">
+                    <Calendar className="h-4 w-4 mr-1" />
+                    {formatEventDate(event.date_time)}
+                  </span>
+                </div>
+                
+                <h1 className="text-4xl font-bold bg-gradient-neon bg-clip-text text-transparent">
+                  {event.title}
+                </h1>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                
+                {/* Main Content */}
+                <div className="lg:col-span-2 space-y-6">
+                  
+                  {/* Description */}
+                  <Card className="bg-gaming-surface border-border/50">
+                    <CardHeader>
+                      <CardTitle>Sobre o evento</CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <p className="text-muted-foreground leading-relaxed mb-4">
+                        {event.description}
+                      </p>
+                      
+                      {event.details && Array.isArray(event.details) && (
+                        <div>
+                          <h4 className="font-semibold mb-3">Programação:</h4>
+                          <ul className="space-y-2">
+                            {event.details.map((detail: string, index: number) => (
+                              <li key={index} className="flex items-start">
+                                <span className="w-2 h-2 bg-primary rounded-full mt-2 mr-3 flex-shrink-0"></span>
+                                <span className="text-sm text-muted-foreground">{detail}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      
+                    </CardContent>
+                  </Card>
+
+                  {/* Additional Info */}
+                  {(event.speaker || event.requirements) && (
+                    <Card className="bg-gaming-surface border-border/50">
+                      <CardHeader>
+                        <CardTitle>Informações adicionais</CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {event.speaker && (
+                          <div>
+                            <span className="font-medium">Palestrante: </span>
+                            <span className="text-muted-foreground">{event.speaker}</span>
+                          </div>
+                        )}
+                        
+                        {event.requirements && (
+                          <div>
+                            <span className="font-medium">Pré-requisitos: </span>
+                            <span className="text-muted-foreground">{event.requirements}</span>
+                          </div>
+                        )}
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {/* Event Feed - Desktop */}
+                  <EventFeed eventId={event.id} isRegistered={isRegistered} />
+                </div>
+
+                {/* Sidebar */}
+                <div className="space-y-4">
+                  
+                  {/* Stats Card */}
+                  <Card className="bg-gaming-surface border-border/50">
+                    <CardContent className="p-6 space-y-4">
+                      
+                      <div className="flex items-center space-x-3">
+                        <Clock className="h-5 w-5 text-primary" />
+                        <div>
+                          <p className="font-medium">Horário</p>
+                          <p className="text-sm text-muted-foreground">{formatEventTime(event.date_time)}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-3">
+                        <MapPin className="h-5 w-5 text-primary" />
+                        <div>
+                          <p className="font-medium">Local</p>
+                          <p className="text-sm text-muted-foreground">{event.location}</p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center space-x-3">
+                        <Users className="h-5 w-5 text-primary" />
+                        <div className="flex-1">
+                          <p className="font-medium">Participantes</p>
+                          <p className="text-sm text-muted-foreground mb-3">
+                            {registrations.length} participantes{event.max_participants ? ` (máx: ${event.max_participants})` : ''}
+                          </p>
+                          
+                          {/* Participants Gallery - Always show for registered users */}
+                          {isRegistered && (
+                            <div className="mt-3">
+                              {usersLoading ? (
+                                <div className="flex justify-center py-2">
+                                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
+                                </div>
+                              ) : (
+                                <LimitedAvatarGallery
+                                  participants={registeredUsers}
+                                  eventTitle={event.title}
+                                  maxVisible={3}
+                                  isMobile={false}
+                                />
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                    </CardContent>
+                  </Card>
+
+                  {/* Action Button */}
+                  <div className="flex justify-center">
+                    <Button 
+                      className={`w-full relative transition-all duration-300 ${
+                        isRegistered ? 'hover:scale-100' : ''
+                      }`}
+                      variant={isRegistered ? "secondary" : isEventPast() ? "outline" : "gaming"}
+                      disabled={isButtonDisabled()}
+                      onClick={handleRegistration}
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Processando...
+                        </>
+                      ) : isRegistered && !isEventPast() ? (
+                        <>
+                          <Check className="h-4 w-4 mr-2" />
+                          {getButtonText()}
+                        </>
+                      ) : (
+                        getButtonText()
+                      )}
+                    </Button>
+                  </div>
                 </div>
               </div>
             </div>

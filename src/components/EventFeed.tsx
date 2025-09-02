@@ -2,14 +2,14 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { Heart, MessageCircle, Send, Users } from 'lucide-react';
+import { Heart, MessageCircle, Users, Plus } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
+import { PostEditorModal } from '@/components/modals/PostEditorModal';
 
 interface EventPost {
   id: string;
@@ -45,10 +45,9 @@ interface EventFeedProps {
 export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
   const { user } = useAuth();
   const [posts, setPosts] = useState<EventPost[]>([]);
-  const [newPostContent, setNewPostContent] = useState('');
   const [comments, setComments] = useState<{ [key: string]: EventComment[] }>({});
-  const [newComments, setNewComments] = useState<{ [key: string]: string }>({});
   const [showComments, setShowComments] = useState<{ [key: string]: boolean }>({});
+  const [isPostModalOpen, setIsPostModalOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
   // Fetch event posts
@@ -119,9 +118,20 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
     }
   };
 
-  // Create new post
-  const createPost = async () => {
-    if (!user || !newPostContent.trim()) return;
+  // Handle post creation from modal
+  const handlePostSubmit = async (data: {
+    title?: string;
+    content: string;
+    image?: File | null;
+    video?: File | string;
+    poll?: {
+      title: string;
+      options: string[];
+      multipleChoice: boolean;
+    };
+    tags?: string[];
+  }) => {
+    if (!user) return;
 
     try {
       setLoading(true);
@@ -130,12 +140,11 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
         .insert({
           user_id: user.id,
           event_id: eventId,
-          content: newPostContent.trim()
+          content: data.content
         });
 
       if (error) throw error;
 
-      setNewPostContent('');
       toast.success('Post criado com sucesso!');
       fetchPosts();
     } catch (error) {
@@ -146,27 +155,28 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
     }
   };
 
-  // Add comment
-  const addComment = async (postId: string) => {
-    if (!user || !newComments[postId]?.trim()) return;
+  // Toggle like on post
+  const toggleLike = async (postId: string, isLiked: boolean) => {
+    if (!user) return;
 
     try {
-      const { error } = await (supabase as any)
-        .from('event_post_comments')
-        .insert({
-          user_id: user.id,
-          post_id: postId,
-          content: newComments[postId].trim()
-        });
-
-      if (error) throw error;
-
-      setNewComments(prev => ({ ...prev, [postId]: '' }));
-      toast.success('Comentário adicionado!');
-      fetchComments(postId);
+      if (isLiked) {
+        await (supabase as any)
+          .from('event_post_likes')
+          .delete()
+          .eq('post_id', postId)
+          .eq('user_id', user.id);
+      } else {
+        await (supabase as any)
+          .from('event_post_likes')
+          .insert({
+            post_id: postId,
+            user_id: user.id
+          });
+      }
+      fetchPosts();
     } catch (error) {
-      console.error('Error adding comment:', error);
-      toast.error('Erro ao adicionar comentário');
+      console.error('Error toggling like:', error);
     }
   };
 
@@ -179,8 +189,10 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
   };
 
   useEffect(() => {
-    fetchPosts();
-  }, [eventId]);
+    if (isRegistered) {
+      fetchPosts();
+    }
+  }, [eventId, isRegistered]);
 
   if (!isRegistered) {
     return (
@@ -214,24 +226,28 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Create Post */}
-          <div className="space-y-3">
-            <Textarea
-              placeholder="Compartilhe suas ideias sobre o evento..."
-              value={newPostContent}
-              onChange={(e) => setNewPostContent(e.target.value)}
-              className="min-h-[100px]"
-            />
-            <div className="flex justify-end">
-              <Button 
-                onClick={createPost}
-                disabled={!newPostContent.trim() || loading}
-                className="flex items-center gap-2"
-              >
-                <Send className="h-4 w-4" />
-                Publicar
-              </Button>
-            </div>
+          {/* Create Post Button */}
+          <div className="flex items-center gap-3 p-4 bg-card rounded-lg border border-border/30">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={user?.user_metadata?.avatar_url} />
+              <AvatarFallback>
+                {user?.user_metadata?.display_name?.charAt(0).toUpperCase() || 'U'}
+              </AvatarFallback>
+            </Avatar>
+            <Button
+              variant="ghost"
+              className="flex-1 justify-start text-muted-foreground hover:text-foreground bg-muted/50 hover:bg-muted"
+              onClick={() => setIsPostModalOpen(true)}
+            >
+              Compartilhe suas ideias sobre o evento...
+            </Button>
+            <Button
+              size="sm"
+              variant="gaming"
+              onClick={() => setIsPostModalOpen(true)}
+            >
+              <Plus className="h-4 w-4" />
+            </Button>
           </div>
 
           {/* Posts List */}
@@ -273,7 +289,12 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
 
                     {/* Post Actions */}
                     <div className="flex items-center gap-4 pt-2 border-t border-border/30">
-                      <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary">
+                      <Button 
+                        variant="ghost" 
+                        size="sm" 
+                        className="text-muted-foreground hover:text-primary"
+                        onClick={() => toggleLike(post.id, false)}
+                      >
                         <Heart className="h-4 w-4 mr-1" />
                         {post.likes_count || 0}
                       </Button>
@@ -291,7 +312,6 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
                     {/* Comments Section */}
                     {showComments[post.id] && (
                       <div className="mt-4 pt-4 border-t border-border/30 space-y-3">
-                        {/* Comments List */}
                         {comments[post.id]?.map((comment) => (
                           <div key={comment.id} className="flex gap-3">
                             <Avatar className="h-8 w-8">
@@ -318,34 +338,6 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
                             </div>
                           </div>
                         ))}
-
-                        {/* Add Comment */}
-                        <div className="flex gap-3">
-                          <Avatar className="h-8 w-8">
-                            <AvatarImage src={user?.user_metadata?.avatar_url} />
-                            <AvatarFallback className="text-xs">
-                              {user?.user_metadata?.display_name?.charAt(0).toUpperCase() || 'U'}
-                            </AvatarFallback>
-                          </Avatar>
-                          <div className="flex-1 flex gap-2">
-                            <Textarea
-                              placeholder="Escreva um comentário..."
-                              value={newComments[post.id] || ''}
-                              onChange={(e) => setNewComments(prev => ({ 
-                                ...prev, 
-                                [post.id]: e.target.value 
-                              }))}
-                              className="min-h-[60px] text-sm"
-                            />
-                            <Button
-                              size="sm"
-                              onClick={() => addComment(post.id)}
-                              disabled={!newComments[post.id]?.trim()}
-                            >
-                              <Send className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </div>
                       </div>
                     )}
                   </CardContent>
@@ -355,6 +347,14 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
           </div>
         </CardContent>
       </Card>
+
+      {/* Post Editor Modal */}
+      <PostEditorModal
+        isOpen={isPostModalOpen}
+        onClose={() => setIsPostModalOpen(false)}
+        onSubmit={handlePostSubmit}
+        groupName="Feed do Evento"
+      />
     </div>
   );
 }
