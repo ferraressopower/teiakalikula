@@ -27,12 +27,16 @@ interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
   groupId?: string;
   groupName?: string;
+  eventId?: string; // Adicionar suporte para eventos
 }
 
-export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProps) {
+export function CreatePost({ onPostCreated, groupId, groupName, eventId }: CreatePostProps) {
   const [content, setContent] = useState("");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(groupId || null);
   const [imageModalOpen, setImageModalOpen] = useState(false);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [isUploading, setIsUploading] = useState(false);
   
   const [pollModalOpen, setPollModalOpen] = useState(false);
   const [linkModalOpen, setLinkModalOpen] = useState(false);
@@ -58,6 +62,128 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
     ? groups.find(g => g.id === selectedGroup) 
     : null;
 
+  const handleImageSelect = (file: File) => {
+    setSelectedImage(file);
+    setPreviewUrl(URL.createObjectURL(file));
+    setImageModalOpen(false);
+  };
+
+  const removeImage = () => {
+    setSelectedImage(null);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+  };
+
+  const uploadImage = async (imageFile: File): Promise<string | null> => {
+    try {
+      setIsUploading(true);
+      
+      // Gerar nome único para o arquivo
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}-${imageFile.name}`;
+      const filePath = eventId ? `events/${fileName}` : `posts/${fileName}`;
+      
+      // Upload da imagem para o Supabase Storage
+      const { data: uploadData, error: uploadError } = await supabase.storage
+        .from('feed_posts')
+        .upload(filePath, imageFile, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) {
+        console.error('Erro no upload:', uploadError);
+        toast({
+          title: "Erro no upload",
+          description: "Não foi possível fazer upload da imagem",
+          variant: "destructive",
+        });
+        return null;
+      }
+
+      // Obter URL pública da imagem
+      const { data: urlData } = supabase.storage
+        .from('feed_posts')
+        .getPublicUrl(filePath);
+      
+      return urlData.publicUrl;
+    } catch (error) {
+      console.error('Erro no upload:', error);
+      toast({
+        title: "Erro no upload",
+        description: "Não foi possível fazer upload da imagem",
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const handlePublish = async () => {
+    if (!content.trim() && !selectedImage) {
+      toast({
+        title: "Conteúdo necessário",
+        description: "Adicione texto ou uma imagem para publicar",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!user) {
+      toast({
+        title: "Login necessário",
+        description: "Você precisa estar logado para criar um post",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      setIsUploading(true);
+
+      let imageUrl = null;
+      if (selectedImage) {
+        imageUrl = await uploadImage(selectedImage);
+        if (!imageUrl) {
+          return; // Upload falhou, erro já foi mostrado
+        }
+      }
+
+      const newPost = {
+        content: {
+          text: content.trim(),
+          type: "text" as const,
+          image: imageUrl || undefined
+        },
+        group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+        groupId: selectedGroup,
+        eventId: eventId || undefined
+      };
+
+      onPostCreated?.(newPost as any);
+      
+      // Limpar formulário
+      setContent("");
+      removeImage();
+      
+      toast({
+        title: "Sucesso!",
+        description: "Post publicado com sucesso",
+      });
+    } catch (error) {
+      console.error('Erro ao publicar:', error);
+      toast({
+        title: "Erro",
+        description: "Não foi possível publicar o post",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
   return (
     <Card className="bg-gaming-surface border-border/50 mb-6">
       <CardContent className="p-4 md:p-6">
@@ -75,8 +201,27 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               className="min-h-[100px] md:min-h-[120px] bg-gaming-dark border-border/50 focus:border-primary resize-none placeholder:text-muted-foreground/70 text-sm md:text-base"
             />
 
+            {/* Preview da imagem selecionada */}
+            {previewUrl && (
+              <div className="relative">
+                <img
+                  src={previewUrl}
+                  alt="Preview"
+                  className="w-full max-h-96 object-cover rounded-lg border border-border/50"
+                />
+                <Button
+                  variant="destructive"
+                  size="sm"
+                  className="absolute top-2 right-2"
+                  onClick={removeImage}
+                >
+                  ✕
+                </Button>
+              </div>
+            )}
+
             {/* Group Selector - Only show in main feed */}
-            {!isInGroup && (
+            {!isInGroup && !eventId && (
               <div className="flex items-center">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -116,7 +261,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                         key={group.id}
                         onSelect={() => setSelectedGroup(group.id)}
                         className={`${selectedGroup === group.id ? 'bg-accent' : ''} hover:bg-accent/50 cursor-pointer`}
-                        title={group.name} // Tooltip para nomes longos
+                        title={group.name}
                       >
                         <div className="flex items-center space-x-2 w-full">
                           <div className="w-4 h-4 rounded-full bg-gaming-accent flex-shrink-0" />
@@ -139,12 +284,20 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               </div>
             )}
             
-            {/* Group indicator when inside a group */}
-            {isInGroup && groupName && (
+            {/* Group indicator when inside a group or event */}
+            {(isInGroup && groupName) && (
               <div className="flex items-center">
                 <div className="flex items-center space-x-2 text-muted-foreground">
                   <Users className="h-4 w-4" />
                   <span className="text-sm">Publicando em {groupName}</span>
+                </div>
+              </div>
+            )}
+
+            {eventId && (
+              <div className="flex items-center">
+                <div className="flex items-center space-x-2 text-muted-foreground">
+                  <span className="text-sm">📅 Publicando no evento</span>
                 </div>
               </div>
             )}
@@ -192,88 +345,30 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                 variant="gaming" 
                 size="sm"
                 className="ml-auto space-x-1 md:space-x-2 flex-shrink-0"
-                disabled={!content.trim()}
-                onClick={() => {
-                  if (content.trim()) {
-                    const newPost = {
-                      content: {
-                        text: content,
-                        type: "text" as const
-                      },
-                      group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-                      groupId: selectedGroup
-                    };
-                    onPostCreated?.(newPost as any);
-                    setContent("");
-                  }
-                }}
+                disabled={(!content.trim() && !selectedImage) || isUploading}
+                onClick={handlePublish}
               >
                 <Send className="h-3 w-3 md:h-4 md:w-4" />
-                <span className="text-xs md:text-sm">Publicar</span>
+                <span className="text-xs md:text-sm">
+                  {isUploading ? 'Publicando...' : 'Publicar'}
+                </span>
               </Button>
             </div>
           </div>
         </div>
       </CardContent>
 
-      {/* Modals */}
+      {/* Modais */}
       <ImageUploadModal
         isOpen={imageModalOpen}
         onClose={() => setImageModalOpen(false)}
-        onSubmit={async (data) => {
-          let imageUrl = undefined;
-          
+        onSubmit={(data) => {
           if (data.image) {
-            try {
-              // Upload da imagem para o Supabase Storage
-              const fileName = `${Date.now()}-${data.image.name}`;
-              const filePath = `posts/${fileName}`;
-              
-              const { data: uploadData, error: uploadError } = await supabase.storage
-                .from('feed_posts')
-                .upload(filePath, data.image, {
-                  cacheControl: '3600',
-                  upsert: false
-                });
-
-              if (uploadError) {
-                console.error('Erro no upload:', uploadError);
-                toast({
-                  title: "Erro no upload",
-                  description: "Não foi possível fazer upload da imagem",
-                  variant: "destructive",
-                });
-                return;
-              }
-
-              // Obter URL pública da imagem
-              const { data: urlData } = supabase.storage
-                .from('feed_posts')
-                .getPublicUrl(filePath);
-              
-              imageUrl = urlData.publicUrl;
-            } catch (error) {
-              console.error('Erro no upload:', error);
-              toast({
-                title: "Erro no upload",
-                description: "Não foi possível fazer upload da imagem",
-                variant: "destructive",
-              });
-              return;
+            handleImageSelect(data.image);
+            if (data.text) {
+              setContent(data.text);
             }
           }
-
-          const newPost = {
-            content: {
-              text: data.text,
-              type: "text" as const,
-              image: imageUrl
-            },
-            group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
-          };
-          onPostCreated?.(newPost as any);
-          setImageModalOpen(false);
         }}
       />
 
@@ -292,7 +387,8 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               }
             },
             group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
+            groupId: selectedGroup,
+            eventId: eventId || undefined
           };
           onPostCreated?.(newPost as any);
           setPollModalOpen(false);
@@ -314,7 +410,8 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               }
             },
             group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-            groupId: selectedGroup
+            groupId: selectedGroup,
+            eventId: eventId || undefined
           };
           onPostCreated?.(newPost as any);
           setLinkModalOpen(false);
