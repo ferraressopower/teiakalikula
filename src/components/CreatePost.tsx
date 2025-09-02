@@ -62,7 +62,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
     <Card className="bg-gaming-surface border-border/50 mb-6">
       <CardContent className="p-4 md:p-6">
         <div className="flex space-x-3 md:space-x-4">
-          {/* User Avatar - Using StableUserAvatar to prevent flickering */}
+          {/* User Avatar */}
           <StableUserAvatar className="h-10 w-10 md:h-12 md:w-12 flex-shrink-0" />
           
           {/* Content */}
@@ -74,7 +74,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               onChange={(e) => setContent(e.target.value)}
               className="min-h-[100px] md:min-h-[120px] bg-gaming-dark border-border/50 focus:border-primary resize-none placeholder:text-muted-foreground/70 text-sm md:text-base"
             />
-            
+
             {/* Group Selector - Only show in main feed */}
             {!isInGroup && (
               <div className="flex items-center">
@@ -150,7 +150,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
             )}
             
             {/* Actions */}
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center space-x-1 overflow-x-auto flex-shrink-0">
                 <Button 
                   variant="ghost" 
@@ -161,8 +161,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   <Image className="h-4 w-4" />
                   <span className="hidden sm:inline text-xs md:text-sm">Imagem</span>
                 </Button>
-                
-                
+
                 <Button 
                   variant="ghost" 
                   size="sm" 
@@ -182,7 +181,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   <Link className="h-4 w-4" />
                   <span className="hidden sm:inline text-xs md:text-sm">Link</span>
                 </Button>
-                
+
                 <EmojiPicker 
                   onEmojiSelect={insertEmoji}
                   className="hover:text-gaming-neon-orange transition-colors"
@@ -192,23 +191,22 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               <Button 
                 variant="gaming" 
                 size="sm"
-                className="space-x-1 md:space-x-2 flex-shrink-0"
+                className="ml-auto space-x-1 md:space-x-2 flex-shrink-0"
                 disabled={!content.trim()}
-              onClick={() => {
-                if (content.trim()) {
-                  const newPost = {
-                    content: {
-                      text: content,
-                      type: "text" as const
-                    },
-                    group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-                    groupId: selectedGroup
-                  };
-                  onPostCreated?.(newPost as any);
-                  setContent("");
-                  // Não resetar o grupo selecionado para melhor UX
-                }
-              }}
+                onClick={() => {
+                  if (content.trim()) {
+                    const newPost = {
+                      content: {
+                        text: content,
+                        type: "text" as const
+                      },
+                      group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+                      groupId: selectedGroup
+                    };
+                    onPostCreated?.(newPost as any);
+                    setContent("");
+                  }
+                }}
               >
                 <Send className="h-3 w-3 md:h-4 md:w-4" />
                 <span className="text-xs md:text-sm">Publicar</span>
