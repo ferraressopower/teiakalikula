@@ -1,3 +1,4 @@
+
 import { Image, BarChart3, Link, Send, ChevronDown, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,7 +28,7 @@ interface CreatePostProps {
   onPostCreated?: (post: Post) => void;
   groupId?: string;
   groupName?: string;
-  eventId?: string; // Adicionar suporte para eventos
+  eventId?: string;
 }
 
 export function CreatePost({ onPostCreated, groupId, groupName, eventId }: CreatePostProps) {
@@ -151,18 +152,34 @@ export function CreatePost({ onPostCreated, groupId, groupName, eventId }: Creat
         }
       }
 
-      const newPost = {
-        content: {
-          text: content.trim(),
-          type: "text" as const,
-          image: imageUrl || undefined
-        },
-        group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
-        groupId: selectedGroup,
-        eventId: eventId || undefined
-      };
+      // Para eventos, criar um post mais simples que é compatível com EventFeed
+      if (eventId) {
+        const simplePost = {
+          content: {
+            text: content.trim(),
+            type: "text" as const,
+            image: imageUrl || undefined
+          },
+          eventId: eventId,
+          // Incluir a URL da imagem diretamente para compatibilidade
+          imageUrl: imageUrl || undefined
+        };
+        
+        onPostCreated?.(simplePost as any);
+      } else {
+        // Para posts normais, usar a estrutura completa
+        const newPost = {
+          content: {
+            text: content.trim(),
+            type: "text" as const,
+            image: imageUrl || undefined
+          },
+          group: isInGroup ? (groupName || "Feed Geral") : (selectedGroupData ? selectedGroupData.name : "Feed Geral"),
+          groupId: selectedGroup,
+        };
 
-      onPostCreated?.(newPost as any);
+        onPostCreated?.(newPost as any);
+      }
       
       // Limpar formulário
       setContent("");
@@ -312,7 +329,7 @@ export function CreatePost({ onPostCreated, groupId, groupName, eventId }: Creat
                   onClick={() => setImageModalOpen(true)}
                 >
                   <Image className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Imagem</span>
+                  <span className="hidden sm:inline text-xs md:text-sm">Foto</span>
                 </Button>
 
                 <Button 

@@ -1,3 +1,4 @@
+
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -17,6 +18,7 @@ interface EventPost {
   user_id: string;
   event_id: string;
   content: string;
+  image_url?: string;
   created_at: string;
   likes_count: number;
   comments_count: number;
@@ -125,12 +127,20 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
 
     try {
       setLoading(true);
+      
+      // Extrair o texto e imagem do post
+      const contentText = newPost.content.text;
+      const imageUrl = newPost.content.image || (newPost as any).imageUrl;
+      
+      console.log('Creating post with image:', imageUrl); // Debug log
+      
       const { error } = await supabase
         .from('event_posts')
         .insert({
           user_id: user.id,
           event_id: eventId,
-          content: newPost.content.text
+          content: contentText,
+          image_url: imageUrl || null
         });
 
       if (error) throw error;
@@ -245,6 +255,7 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
           <CreatePost 
             onPostCreated={handlePostCreated} 
             groupName="Feed do Evento"
+            eventId={eventId}
           />
 
           {/* Posts List */}
@@ -283,6 +294,17 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
 
                     {/* Post Content */}
                     <p className="text-sm mb-3 leading-relaxed">{post.content}</p>
+
+                    {/* Post Image */}
+                    {post.image_url && (
+                      <div className="mb-3">
+                        <img
+                          src={post.image_url}
+                          alt="Post image"
+                          className="w-full max-h-96 object-cover rounded-lg border border-border/50"
+                        />
+                      </div>
+                    )}
 
                     {/* Post Actions */}
                     <div className="flex items-center gap-4 pt-2 border-t border-border/30">
