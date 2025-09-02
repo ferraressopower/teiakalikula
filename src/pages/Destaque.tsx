@@ -1,4 +1,3 @@
-
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Header } from "@/components/Header";
@@ -21,7 +20,7 @@ import { LimitedAvatarGallery } from "@/components/LimitedAvatarGallery";
 import { EventFeed } from "@/components/EventFeed";
 import { EventCoverUploadModal } from "@/components/modals/EventCoverUploadModal";
 import { useAuth } from "@/contexts/AuthContext";
-import { useUserProfile } from "@/hooks/useUserProfile";
+import { useUserPermissions } from "@/hooks/useUserPermissions";
 
 const Destaque = () => {
   const { slug } = useParams();
@@ -41,8 +40,8 @@ const Destaque = () => {
   const { registeredUsers, loading: usersLoading, refetch: refetchUsers } = useEventRegisteredUsers(event?.id);
   
   const { user } = useAuth();
-  const { userProfile } = useUserProfile();
-  const isAdmin = userProfile?.role === 'admin';
+  const { permissions } = useUserPermissions();
+  const isAdmin = permissions.isAdmin;
 
   const [coverImage, setCoverImage] = useState(event?.cover_image || '');
 
