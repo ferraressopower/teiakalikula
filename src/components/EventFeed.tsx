@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
@@ -242,10 +241,11 @@ export function EventFeed({ eventId, isRegistered }: EventFeedProps) {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          {/* Create Post Component - Same as main feed */}
+          {/* Create Post Component */}
           <CreatePost 
             onPostCreated={handlePostCreated} 
             groupName="Feed do Evento"
+            eventId={eventId}
           />
 
           {/* Posts List */}

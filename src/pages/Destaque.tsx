@@ -1,4 +1,3 @@
-
 import { useParams, useNavigate } from "react-router-dom";
 import { useState } from "react";
 import { Header } from "@/components/Header";
@@ -9,16 +8,19 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Calendar, Users, Trophy, MapPin, Clock, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, Calendar, Users, Trophy, MapPin, Clock, Check, Loader2, Edit } from "lucide-react";
 import { useEventDetails } from "@/hooks/useEventDetails";
 import { useEventRegistrations } from "@/hooks/useEvents";
 import { useEventRegisteredUsers } from "@/hooks/useEventRegisteredUsers";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { format, isBefore } from "date-fns";
-import { ptBR } from "date-fns/locale";
+import { ptBR from "date-fns/locale";
 import { LimitedAvatarGallery } from "@/components/LimitedAvatarGallery";
 import { EventFeed } from "@/components/EventFeed";
+import { EventCoverUploadModal } from "@/components/modals/EventCoverUploadModal";
+import { useAuth } from "@/contexts/AuthContext";
+import { useUserProfile } from "@/hooks/useUserProfile";
 
 const Destaque = () => {
   const { slug } = useParams();
@@ -37,6 +39,12 @@ const Destaque = () => {
   const { registrations, isRegistered, registerForEvent, unregisterFromEvent, refetch: refetchRegistrations } = useEventRegistrations(event?.id);
   const { registeredUsers, loading: usersLoading, refetch: refetchUsers } = useEventRegisteredUsers(event?.id);
   
+  const { user } = useAuth();
+  const { profile } = useUserProfile();
+  const isAdmin = profile?.role === 'admin';
+
+  const [coverImage, setCoverImage] = useState(event?.cover_image || '');
+
   // Debug logs
   console.log('Event ID:', event?.id);
   console.log('Is registered:', isRegistered);
@@ -186,6 +194,12 @@ const Destaque = () => {
            (event?.max_participants && registrations.length >= event.max_participants && !isRegistered);
   };
 
+  const handleCoverImageUpdate = (newUrl: string) => {
+    setCoverImage(newUrl);
+    // Optionally refresh event data
+    window.location.reload();
+  };
+
   return (
     <div className="min-h-screen bg-background">
       <Header onMenuToggle={toggleSidebar} />
@@ -211,17 +225,35 @@ const Destaque = () => {
           {/* Conteúdo Principal Mobile */}
           <div className="flex-1">
             
-            {/* Event Cover Image */}
-            {event.cover_image && (
-              <div className="relative w-full h-48 sm:h-64 overflow-hidden">
-                <img
-                  src={event.cover_image}
-                  alt={event.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-              </div>
-            )}
+            {/* Event Cover Image with Admin Edit Option */}
+            <div className="relative">
+              {(event.cover_image || coverImage) && (
+                <div className="relative w-full h-48 sm:h-64 overflow-hidden">
+                  <img
+                    src={coverImage || event.cover_image}
+                    alt={event.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                </div>
+              )}
+              
+              {/* Admin Edit Button */}
+              {isAdmin && (
+                <div className="absolute top-4 right-4">
+                  <EventCoverUploadModal
+                    eventId={event.id}
+                    currentCoverUrl={coverImage || event.cover_image}
+                    onImageUploaded={handleCoverImageUpdate}
+                  >
+                    <Button size="sm" variant="secondary" className="bg-black/50 hover:bg-black/70 text-white border-0">
+                      <Edit className="h-4 w-4 mr-2" />
+                      Editar Capa
+                    </Button>
+                  </EventCoverUploadModal>
+                </div>
+              )}
+            </div>
 
             <div className="p-4 space-y-6">
               {/* Back Button */}
@@ -391,17 +423,35 @@ const Destaque = () => {
           <Sidebar />
           <div className="flex-1 max-w-4xl mx-auto">
             
-            {/* Event Cover Image */}
-            {event.cover_image && (
-              <div className="relative w-full h-64 lg:h-80 overflow-hidden">
-                <img
-                  src={event.cover_image}
-                  alt={event.title}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
-              </div>
-            )}
+            {/* Event Cover Image with Admin Edit Option */}
+            <div className="relative">
+              {(event.cover_image || coverImage) && (
+                <div className="relative w-full h-64 lg:h-80 overflow-hidden">
+                  <img
+                    src={coverImage || event.cover_image}
+                    alt={event.title}
+                    className="w-full h-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
+                </div>
+              )}
+              
+              {/* Admin Edit Button */}
+              {isAdmin && (
+                <div className="absolute top-6 right-6">
+                  <EventCoverUploadModal
+                    eventId={event.id}
+                    currentCoverUrl={coverImage || event.cover_image}
+                    onImageUploaded={handleCoverImageUpdate}
+                  >
+                    <Button size="sm" variant="secondary" className="bg-black/50 hover:bg-black/70 text-white border-0">
+                      <Edit className="h-4 w-4 mr-2" />
+                      Editar Capa
+                    </Button>
+                  </EventCoverUploadModal>
+                </div>
+              )}
+            </div>
 
             <div className="p-6 space-y-6">
               {/* Back Button */}
