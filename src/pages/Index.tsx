@@ -16,9 +16,11 @@ const Index = () => {
     setSidebarOpen(!sidebarOpen);
   };
 
-  // Handle scroll to element from search results
+  // Handle scroll to element from search results or notification posts
   useEffect(() => {
     const scrollTo = searchParams.get('scrollTo');
+    const postId = searchParams.get('post');
+    
     if (scrollTo) {
       const timer = setTimeout(() => {
         const element = document.getElementById(scrollTo);
@@ -34,6 +36,24 @@ const Index = () => {
           }, 3000);
         }
       }, 500); // Wait for content to load
+      return () => clearTimeout(timer);
+    }
+    
+    if (postId) {
+      const timer = setTimeout(() => {
+        const postElement = document.getElementById(`post-${postId}`);
+        if (postElement) {
+          postElement.scrollIntoView({ 
+            behavior: 'smooth', 
+            block: 'center' 
+          });
+          // Add highlight effect for notifications
+          postElement.classList.add('ring-2', 'ring-primary', 'ring-opacity-50', 'bg-primary/5');
+          setTimeout(() => {
+            postElement.classList.remove('ring-2', 'ring-primary', 'ring-opacity-50', 'bg-primary/5');
+          }, 4000);
+        }
+      }, 1000); // Wait longer for posts to load
       return () => clearTimeout(timer);
     }
   }, [searchParams]);

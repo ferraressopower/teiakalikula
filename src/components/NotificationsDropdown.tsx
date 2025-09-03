@@ -42,6 +42,9 @@ export function NotificationsDropdown() {
 
     if (notification.link) {
       navigate(notification.link);
+    } else if (notification.related_post_id) {
+      // Fallback for notifications without link - navigate to home with post parameter
+      navigate(`/?post=${notification.related_post_id}`);
     }
   };
 
