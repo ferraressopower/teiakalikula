@@ -97,14 +97,13 @@ export function useSubscription() {
 
     const plan = subscription.plan;
     
-    switch (feature) {
+  switch (feature) {
       case 'spaces':
       case 'events':
-        return ['monthly', 'intermediate', 'premium'].includes(plan);
+        return ['monthly'].includes(plan);
       case 'exclusive_content':
-        return ['intermediate', 'premium'].includes(plan);
       case 'lovable_remix':
-        return plan === 'premium';
+        return ['monthly'].includes(plan);
       default:
         return false;
     }
@@ -135,10 +134,8 @@ export function useSubscription() {
     if (!subscription) return null;
     
     switch (subscription.plan) {
-      case 'intermediate':
-        return '⚡Intermediário';
-      case 'premium':
-        return '⚡Premium';
+      case 'monthly':
+        return '⚡Pro';
       default:
         return null;
     }
