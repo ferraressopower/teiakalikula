@@ -4,16 +4,16 @@ import { supabase } from '@/integrations/supabase/client';
 
 export type SubscriptionPlan = 'free' | 'pro';
 
-export interface Subscription {
+export type UserSubscription = {
   user_id: string;
   subscription_tier: SubscriptionPlan;
   subscribed: boolean;
   subscription_end?: string;
-}
+};
 
 export function useSubscription() {
   const { user } = useAuth();
-  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [monthlyQuizCount, setMonthlyQuizCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
