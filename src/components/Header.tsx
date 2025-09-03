@@ -1,4 +1,3 @@
-
 import { Search, Settings, Menu, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,6 +11,8 @@ import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Badge } from "@/components/ui/badge";
 
 interface HeaderProps {
   onMenuToggle?: () => void;
@@ -23,6 +24,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
   const isMobile = useIsMobile();
   const [showOnlineUsersModal, setShowOnlineUsersModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
+  const { subscription, getQuizProgress } = useSubscription();
 
   const handleAdminSettings = () => {
     navigate('/admin');
@@ -86,6 +88,12 @@ export function Header({ onMenuToggle }: HeaderProps) {
 
         {/* Actions */}
         <div className="flex items-center space-x-2">
+          {/* Quiz Counter */}
+          {subscription && (
+            <Badge variant="secondary" className="px-2 py-1 whitespace-nowrap">
+              {subscription.plan === 'free' ? `Quizzes ${getQuizProgress().current}/3` : 'Quizzes ilimitados'}
+            </Badge>
+          )}
           {/* Theme Toggle */}
           <ThemeToggle />
           
