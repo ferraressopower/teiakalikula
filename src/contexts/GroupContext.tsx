@@ -88,7 +88,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
       setGroups(convertedGroups);
     } catch (error) {
       console.error('Error fetching groups:', error);
-      toast.error('Erro ao carregar grupos');
+      toast.error('Erro ao carregar espaços');
     }
   }, [user, getMemberCount]);
 
@@ -101,7 +101,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
 
   const joinGroup = useCallback((groupId: string) => {
     if (!user) {
-      toast.error('Você precisa estar logado para entrar em um grupo');
+      toast.error('Você precisa estar logado para entrar em um espaço');
       return;
     }
 
@@ -115,9 +115,9 @@ export function GroupProvider({ children }: { children: ReactNode }) {
       .then(({ error }) => {
         if (error) {
           console.error('Error joining group:', error);
-          toast.error('Erro ao entrar no grupo');
+          toast.error('Erro ao entrar no espaço');
         } else {
-          toast.success('Você entrou no grupo!');
+          toast.success('Você entrou no espaço!');
           // Fetch updated data
           fetchGroups();
         }
@@ -126,7 +126,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
 
   const leaveGroup = useCallback((groupId: string) => {
     if (!user) {
-      toast.error('Você precisa estar logado para sair de um grupo');
+      toast.error('Você precisa estar logado para sair de um espaço');
       return;
     }
 
@@ -138,9 +138,9 @@ export function GroupProvider({ children }: { children: ReactNode }) {
       .then(({ error }) => {
         if (error) {
           console.error('Error leaving group:', error);
-          toast.error('Erro ao sair do grupo');
+          toast.error('Erro ao sair do espaço');
         } else {
-          toast.success('Você saiu do grupo');
+          toast.success('Você saiu do espaço');
           // Fetch updated data
           fetchGroups();
         }
