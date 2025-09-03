@@ -9,7 +9,7 @@ export function PlanBanner() {
   const { subscription } = useSubscription();
 
   // Só mostra a faixa para usuários free
-  if (!subscription || subscription.plan !== 'free') {
+  if (!subscription || subscription.subscription_tier !== 'free') {
     return null;
   }
 

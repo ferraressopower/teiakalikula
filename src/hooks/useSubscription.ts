@@ -2,17 +2,13 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
-export type SubscriptionPlan = 'free' | 'monthly' | 'intermediate' | 'premium';
+export type SubscriptionPlan = 'free' | 'pro';
 
 export interface Subscription {
-  id: string;
   user_id: string;
-  plan: SubscriptionPlan;
-  status: string;
-  started_at: string;
-  expires_at?: string;
-  created_at: string;
-  updated_at: string;
+  subscription_tier: SubscriptionPlan;
+  subscribed: boolean;
+  subscription_end?: string;
 }
 
 export function useSubscription() {
@@ -21,28 +17,40 @@ export function useSubscription() {
   const [monthlyQuizCount, setMonthlyQuizCount] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  const fetchSubscription = async () => {
-    if (!user?.id) {
+  const checkSubscription = async () => {
+    if (!user) {
       setSubscription(null);
       setLoading(false);
       return;
     }
 
     try {
-      const { data, error } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id)
-        .single();
-
-      if (error && error.code !== 'PGRST116') {
-        console.error('Error fetching subscription:', error);
+      const { data, error } = await supabase.functions.invoke('check-subscription');
+      
+      if (error) {
+        console.error('Error checking subscription:', error);
+        // Set default free subscription on error
+        setSubscription({
+          user_id: user.id,
+          subscription_tier: 'free',
+          subscribed: false
+        });
         return;
       }
 
-      setSubscription(data);
+      setSubscription({
+        user_id: user.id,
+        subscription_tier: data.subscription_tier || 'free',
+        subscribed: data.subscribed || false,
+        subscription_end: data.subscription_end
+      });
     } catch (error) {
-      console.error('Error fetching subscription:', error);
+      console.error('Error checking subscription:', error);
+      setSubscription({
+        user_id: user.id,
+        subscription_tier: 'free',
+        subscribed: false
+      });
     } finally {
       setLoading(false);
     }
@@ -94,77 +102,69 @@ export function useSubscription() {
 
   const canAccessFeature = (feature: string): boolean => {
     if (!subscription) return false;
-
-    const plan = subscription.plan;
     
     switch (feature) {
       case 'spaces':
       case 'events':
-        return ['monthly', 'intermediate', 'premium'].includes(plan);
-      case 'exclusive_content':
-        return ['intermediate', 'premium'].includes(plan);
-      case 'lovable_remix':
-        return plan === 'premium';
+        return subscription.subscription_tier === 'pro' && subscription.subscribed;
       default:
-        return false;
+        return true;
     }
   };
 
   const canTakeQuiz = (): boolean => {
     if (!subscription) return false;
     
-    if (subscription.plan === 'free') {
-      return monthlyQuizCount < 3;
-    }
+    // Pro users have unlimited quizzes
+    if (subscription.subscription_tier === 'pro' && subscription.subscribed) return true;
     
-    return true;
+    // Free users are limited to 5 quizzes per month
+    return monthlyQuizCount < 5;
   };
 
-  const getQuizProgress = (): { current: number; max: number; percentage: number } => {
-    if (subscription?.plan !== 'free') {
-      return { current: monthlyQuizCount, max: -1, percentage: 100 }; // Unlimited
-    }
-    
-    const current = Math.min(monthlyQuizCount, 3);
-    const percentage = (current / 3) * 100;
-    
-    return { current, max: 3, percentage };
+  const getQuizProgress = () => {
+    if (!subscription || (subscription.subscription_tier === 'pro' && subscription.subscribed)) return null;
+    return {
+      current: monthlyQuizCount,
+      limit: 5,
+      percentage: (monthlyQuizCount / 5) * 100
+    };
   };
 
   const getPlanBadge = (): string | null => {
-    if (!subscription) return null;
+    if (!subscription || !subscription.subscribed) return null;
     
-    switch (subscription.plan) {
-      case 'intermediate':
-        return '⚡Intermediário';
-      case 'premium':
-        return '⚡Premium';
+    switch (subscription.subscription_tier) {
+      case 'pro':
+        return '⚡Pro';
       default:
         return null;
     }
   };
 
   const isExpired = (): boolean => {
-    if (!subscription?.expires_at) return false;
-    return new Date(subscription.expires_at) < new Date();
+    if (!subscription?.subscription_end) return false;
+    return new Date(subscription.subscription_end) < new Date();
   };
 
   useEffect(() => {
-    fetchSubscription();
-    fetchQuizCount();
-  }, [user?.id]);
+    if (user) {
+      checkSubscription();
+      fetchQuizCount();
+    }
+  }, [user]);
 
   return {
     subscription,
     monthlyQuizCount,
     loading,
+    checkSubscription,
+    fetchQuizCount,
     incrementQuizCount,
     canAccessFeature,
     canTakeQuiz,
     getQuizProgress,
     getPlanBadge,
     isExpired,
-    refreshSubscription: fetchSubscription,
-    refreshQuizCount: fetchQuizCount
   };
 }

@@ -4,6 +4,7 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Check, Zap, Crown, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -66,15 +67,37 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
     }
   ];
 
-  const handleUpgrade = (planId: string) => {
-    toast({
-      title: 'Redirecionando para pagamento',
-      description: `Você será redirecionado para completar a assinatura do plano ${planId}.`,
-    });
-    
-    // TODO: Implement payment integration
-    console.log('Upgrading to plan:', planId);
-    onClose();
+  const handleUpgrade = async (planId: string) => {
+    if (planId === 'monthly') {
+      try {
+        toast({
+          title: 'Redirecionando para pagamento',
+          description: 'Você será redirecionado para o Stripe para completar sua assinatura.',
+        });
+
+        const { data, error } = await supabase.functions.invoke('create-checkout');
+        
+        if (error) {
+          toast({
+            title: 'Erro',
+            description: 'Erro ao criar sessão de pagamento. Tente novamente.',
+            variant: 'destructive'
+          });
+          return;
+        }
+
+        // Open Stripe checkout in a new tab
+        window.open(data.url, '_blank');
+        onClose();
+      } catch (error) {
+        console.error('Error creating checkout:', error);
+        toast({
+          title: 'Erro',
+          description: 'Erro ao processar pagamento. Tente novamente.',
+          variant: 'destructive'
+        });
+      }
+    }
   };
 
   return (

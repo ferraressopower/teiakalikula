@@ -6,9 +6,13 @@ import { Trophy, Zap } from 'lucide-react';
 export function QuizProgressBar() {
   const { subscription, getQuizProgress } = useSubscription();
   
-  if (!subscription || subscription.plan !== 'free') return null;
+  if (!subscription || subscription.subscription_tier !== 'free') return null;
 
-  const { current, max, percentage } = getQuizProgress();
+  const progress = getQuizProgress();
+  if (!progress) return null;
+  
+  const { current, percentage } = progress;
+  const max = 5;
 
   return (
     <Card className="p-4 mb-6 bg-gradient-to-r from-primary/5 to-secondary/5 border-primary/20">
