@@ -2,19 +2,22 @@ import { PostCard } from "./PostCard";
 import { CreatePost } from "./CreatePost";
 import { QuizGallery } from "./QuizGallery";
 import { EventsGallery } from "./EventsGallery";
+import { AccessRestrictionMessage } from "./AccessRestrictionMessage";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Flame, TrendingUp, Calendar, Brain, ChevronDown } from "lucide-react";
+import { Flame, TrendingUp, Calendar, Brain, ChevronDown, Lock } from "lucide-react";
 import { useState } from "react";
 import { Post } from "@/contexts/PostContext";
 import { usePosts } from "@/hooks/usePosts";
+import { useSubscription } from "@/hooks/useSubscription";
 
 export function MainFeed() {
   const { posts: allPosts, createPost, loading } = usePosts();
   const [activeFilter, setActiveFilter] = useState("recent");
   const [postsToShow, setPostsToShow] = useState(15);
+  const { canAccessFeature } = useSubscription();
 
   const handlePostCreated = async (newPost: Post) => {
     await createPost({
@@ -79,9 +82,16 @@ export function MainFeed() {
                 <Flame className="h-4 w-4 mr-2" />
                 Eventos
               </TabsTrigger>
-              <TabsTrigger value="learning" className="data-[state=active]:bg-gaming-neon-green/20 data-[state=active]:text-gaming-neon-green">
+              <TabsTrigger 
+                value="learning" 
+                className={`data-[state=active]:bg-gaming-neon-green/20 data-[state=active]:text-gaming-neon-green ${
+                  !canAccessFeature('spaces') ? 'opacity-50 cursor-not-allowed' : ''
+                }`}
+                disabled={!canAccessFeature('spaces')}
+              >
                 <Brain className="h-4 w-4 mr-2" />
                 Aprendizado
+                {!canAccessFeature('spaces') && <Lock className="h-3 w-3 ml-2" />}
               </TabsTrigger>
             </TabsList>
             
@@ -90,7 +100,15 @@ export function MainFeed() {
             </TabsContent>
             
             <TabsContent value="learning" className="mt-6">
-              <QuizGallery />
+              {canAccessFeature('spaces') ? (
+                <QuizGallery />
+              ) : (
+                <AccessRestrictionMessage 
+                  feature="spaces"
+                  title="Aprendizado Exclusivo"
+                  description="O acesso aos quizzes de aprendizado é exclusivo para membros Pro."
+                />
+              )}
             </TabsContent>
           </Tabs>
         </CardContent>
