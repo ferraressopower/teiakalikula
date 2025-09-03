@@ -234,7 +234,7 @@ export function PostCard({
   };
   const handleDeletePost = async () => {
     if (postId) {
-      const success = await deletePost(postId);
+      const success = await deletePost(postId, permissions.isAdmin);
       if (success) {
         setShowDeleteDialog(false);
       }

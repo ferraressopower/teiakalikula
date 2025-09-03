@@ -309,24 +309,32 @@ export function usePosts() {
   };
 
   // Excluir post
-  const deletePost = async (postId: string) => {
+  const deletePost = async (postId: string, asAdmin = false) => {
     if (!user) {
       toast.error('Você precisa estar logado para excluir um post');
       return false;
     }
 
     try {
-      const { error } = await supabase
+      let query = supabase
         .from('posts')
         .delete()
-        .eq('id', postId)
-        .eq('user_id', user.id); // Garantir que apenas o autor pode excluir
+        .eq('id', postId);
+
+      // Se não for admin, aplicar restrição de user_id
+      if (!asAdmin) {
+        query = query.eq('user_id', user.id);
+      }
+
+      const { error } = await query;
 
       if (error) throw error;
 
       toast.success('Post excluído com sucesso!');
-      // Recarregar posts após exclusão
-      await fetchPosts();
+      
+      // Atualizar o estado local imediatamente
+      setPosts(prevPosts => prevPosts.filter(post => post.id !== postId));
+      
       return true;
     } catch (error) {
       console.error('Erro ao excluir post:', error);
