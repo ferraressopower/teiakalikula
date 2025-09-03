@@ -24,7 +24,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
   const isMobile = useIsMobile();
   const [showOnlineUsersModal, setShowOnlineUsersModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const { subscription, getQuizProgress } = useSubscription();
+  const { subscription, getQuizProgress, monthlyQuizCount } = useSubscription();
 
   const handleAdminSettings = () => {
     navigate('/admin');
@@ -89,11 +89,13 @@ export function Header({ onMenuToggle }: HeaderProps) {
         {/* Actions */}
         <div className="flex items-center space-x-2">
           {/* Quiz Counter */}
-          {subscription && (
-            <Badge variant="secondary" className="px-2 py-1 whitespace-nowrap">
-              {subscription.plan === 'free' ? `Quizzes ${getQuizProgress().current}/3` : 'Quizzes ilimitados'}
-            </Badge>
-          )}
+          <Badge variant="secondary" className="px-2 py-1 whitespace-nowrap">
+            {subscription?.plan === 'free'
+              ? `Quizzes ${getQuizProgress().current}/3`
+              : !subscription
+                ? `Quizzes ${monthlyQuizCount}/3`
+                : 'Quizzes ilimitados'}
+          </Badge>
           {/* Theme Toggle */}
           <ThemeToggle />
           
