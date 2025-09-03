@@ -6,7 +6,12 @@ import { useSubscription } from '@/hooks/useSubscription';
 
 export function PlanBanner() {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
-  const { subscription } = useSubscription();
+  const { subscription, loading } = useSubscription();
+
+  // Se ainda está carregando, não mostra nada para evitar flash visual
+  if (loading) {
+    return null;
+  }
 
   // Só mostra a faixa para usuários free
   if (!subscription || subscription.subscription_tier !== 'free') {

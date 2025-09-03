@@ -4,7 +4,10 @@ import { Card } from '@/components/ui/card';
 import { Trophy, Zap } from 'lucide-react';
 
 export function QuizProgressBar() {
-  const { subscription, getQuizProgress } = useSubscription();
+  const { subscription, getQuizProgress, loading } = useSubscription();
+  
+  // Se ainda está carregando, não mostra nada para evitar flash visual
+  if (loading) return null;
   
   if (!subscription || subscription.subscription_tier !== 'free') return null;
 

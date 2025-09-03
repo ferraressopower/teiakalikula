@@ -60,7 +60,7 @@ export function Sidebar() {
     loading: rankingLoading,
     hasUsers
   } = useRealRanking();
-  const { canAccessFeature } = useSubscription();
+  const { canAccessFeature, loading: subscriptionLoading } = useSubscription();
 
   // Marcar espaço como lido quando navegado
   useEffect(() => {
@@ -112,8 +112,10 @@ export function Sidebar() {
         <div className="space-y-1">
           {navigationItems.map(item => {
             // Verificar se o usuário pode acessar Espaços e Aprendizado
-            const isRestrictedItem = (item.path === '/groups' && !canAccessFeature('spaces')) || 
-                                   (item.path === '/learning' && !canAccessFeature('spaces'));
+            // Se ainda está carregando a assinatura, permitir acesso para evitar flash visual
+            const isRestrictedItem = !subscriptionLoading && 
+                                   ((item.path === '/groups' && !canAccessFeature('spaces')) || 
+                                    (item.path === '/learning' && !canAccessFeature('spaces')));
             
             if (isRestrictedItem) {
               return (
@@ -153,7 +155,7 @@ export function Sidebar() {
           <h3 className="text-sm font-medium text-muted-foreground">ESPAÇOS DA COMUNIDADE</h3>
         </div>
 
-        {canAccessFeature('spaces') ? (
+        {(subscriptionLoading || canAccessFeature('spaces')) ? (
           <div className="relative h-32 overflow-hidden">
             <ScrollArea className="h-full">
               <div className="space-y-2 pr-2">

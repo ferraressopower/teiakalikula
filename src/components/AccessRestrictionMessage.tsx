@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Lock, Crown, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
+import { useSubscription } from '@/hooks/useSubscription';
 
 interface AccessRestrictionMessageProps {
   feature: 'spaces' | 'events' | 'exclusive_content' | 'lovable_remix';
@@ -18,6 +19,12 @@ export function AccessRestrictionMessage({
   className 
 }: AccessRestrictionMessageProps) {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const { loading } = useSubscription();
+
+  // Se ainda está carregando, não mostra nada para evitar flash visual
+  if (loading) {
+    return null;
+  }
 
   const getFeatureConfig = () => {
     switch (feature) {
