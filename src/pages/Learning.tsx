@@ -5,14 +5,52 @@ import { RightSidebar } from "@/components/RightSidebar";
 import { QuizGallery } from "@/components/QuizGallery";
 import { QuizProgressBar } from "@/components/QuizProgressBar";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useSubscription } from "@/hooks/useSubscription";
+import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
 
 const Learning = () => {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const { canAccessFeature } = useSubscription();
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
+
+  // Se não pode acessar aprendizado, mostrar mensagem de restrição
+  if (!canAccessFeature('spaces')) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header onMenuToggle={toggleSidebar} />
+        
+        {isMobile ? (
+          <div className="flex flex-col w-full">
+            <div className="flex-1 p-4">
+              <AccessRestrictionMessage 
+                feature="spaces"
+                title="Área de Aprendizado Exclusiva"
+                description="O acesso completo ao aprendizado com quizzes ilimitados é exclusivo para membros Pro."
+                className="max-w-2xl mx-auto mt-8"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="flex w-full">
+            <Sidebar />
+            <div className="flex-1 max-w-4xl mx-auto p-6">
+              <AccessRestrictionMessage 
+                feature="spaces"
+                title="Área de Aprendizado Exclusiva"
+                description="O acesso completo ao aprendizado com quizzes ilimitados é exclusivo para membros Pro."
+                className="mt-8"
+              />
+            </div>
+            <RightSidebar />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

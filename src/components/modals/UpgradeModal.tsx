@@ -107,11 +107,6 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
                 </Badge>
               )}
 
-              {plan.discount && (
-                <Badge className="absolute -top-3 right-4 bg-gradient-to-r from-orange-500 to-red-500 text-white">
-                  {plan.discount}
-                </Badge>
-              )}
 
               <div className="text-center mb-6">
                 <div className="flex items-center justify-center mb-3">
@@ -125,11 +120,6 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
                 <h3 className="text-xl font-bold mb-2">{plan.name}</h3>
                 
                 <div className="space-y-1">
-                  {plan.originalPrice && (
-                    <div className="text-sm text-muted-foreground line-through">
-                      {plan.originalPrice}
-                    </div>
-                  )}
                   <div className="text-3xl font-bold text-primary">
                     {plan.price}
                     <span className="text-sm text-muted-foreground font-normal">

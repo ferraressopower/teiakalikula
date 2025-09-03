@@ -11,6 +11,8 @@ import { useRealRanking } from "@/hooks/useRealRanking";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMemo, useEffect } from "react";
+import { useSubscription } from "@/hooks/useSubscription";
+import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
 const navigationItems = [{
   icon: Home,
   label: "Início",
@@ -58,6 +60,7 @@ export function Sidebar() {
     loading: rankingLoading,
     hasUsers
   } = useRealRanking();
+  const { canAccessFeature } = useSubscription();
 
   // Marcar espaço como lido quando navegado
   useEffect(() => {
@@ -107,12 +110,40 @@ export function Sidebar() {
       {/* Navigation */}
       <div className="p-4">
         <div className="space-y-1">
-          {navigationItems.map(item => <Button key={item.label} variant={location.pathname === item.path ? "gaming" : "ghost"} className="w-full justify-start h-11" asChild>
-              <Link to={item.path}>
-                <item.icon className="h-5 w-5 mr-3" />
-                <span className="flex-1 text-left">{item.label}</span>
-              </Link>
-            </Button>)}
+          {navigationItems.map(item => {
+            // Verificar se o usuário pode acessar Espaços e Aprendizado
+            const isRestrictedItem = (item.path === '/groups' && !canAccessFeature('spaces')) || 
+                                   (item.path === '/learning' && !canAccessFeature('spaces'));
+            
+            if (isRestrictedItem) {
+              return (
+                <Button 
+                  key={item.label} 
+                  variant="ghost" 
+                  className="w-full justify-start h-11 opacity-50 cursor-not-allowed" 
+                  disabled
+                >
+                  <item.icon className="h-5 w-5 mr-3" />
+                  <span className="flex-1 text-left">{item.label}</span>
+                  <Crown className="h-4 w-4 text-primary" />
+                </Button>
+              );
+            }
+            
+            return (
+              <Button 
+                key={item.label} 
+                variant={location.pathname === item.path ? "gaming" : "ghost"} 
+                className="w-full justify-start h-11" 
+                asChild
+              >
+                <Link to={item.path}>
+                  <item.icon className="h-5 w-5 mr-3" />
+                  <span className="flex-1 text-left">{item.label}</span>
+                </Link>
+              </Button>
+            );
+          })}
         </div>
       </div>
 
@@ -122,33 +153,45 @@ export function Sidebar() {
           <h3 className="text-sm font-medium text-muted-foreground">ESPAÇOS DA COMUNIDADE</h3>
         </div>
 
-        <div className="relative h-32 overflow-hidden">
-          <ScrollArea className="h-full">
-            <div className="space-y-2 pr-2">
-              {sidebarGroups.map(group => <Button key={group.id} variant="ghost" className="w-full justify-start h-auto p-3 hover:bg-gaming-surface hover:border-gaming-neon-blue/30 transition-all duration-300 border border-border/30" asChild>
-                  <Link to={group.isJoined ? `/groups/${group.id}` : '/groups'}>
-                    <div className="flex items-center w-full">
-                      <div className="flex-1 text-left">
-                        <div className="flex items-center space-x-2">
-                          <span className="text-sm font-medium truncate">{group.name}</span>
-                          {hasUnreadPosts(group.id) && <div className="h-2 w-2 bg-gaming-neon-blue rounded-full animate-pulse flex-shrink-0" />}
-                          {group.isFavorite && <Star className="h-3 w-3 text-yellow-400 fill-current flex-shrink-0" />}
-                          {group.level === "vip" && <Crown className="h-3 w-3 text-gaming-neon-purple flex-shrink-0" />}
-                          {group.new}
+        {canAccessFeature('spaces') ? (
+          <div className="relative h-32 overflow-hidden">
+            <ScrollArea className="h-full">
+              <div className="space-y-2 pr-2">
+                {sidebarGroups.map(group => <Button key={group.id} variant="ghost" className="w-full justify-start h-auto p-3 hover:bg-gaming-surface hover:border-gaming-neon-blue/30 transition-all duration-300 border border-border/30" asChild>
+                    <Link to={group.isJoined ? `/groups/${group.id}` : '/groups'}>
+                      <div className="flex items-center w-full">
+                        <div className="flex-1 text-left">
+                          <div className="flex items-center space-x-2">
+                            <span className="text-sm font-medium truncate">{group.name}</span>
+                            {hasUnreadPosts(group.id) && <div className="h-2 w-2 bg-gaming-neon-blue rounded-full animate-pulse flex-shrink-0" />}
+                            {group.isFavorite && <Star className="h-3 w-3 text-yellow-400 fill-current flex-shrink-0" />}
+                            {group.level === "vip" && <Crown className="h-3 w-3 text-gaming-neon-purple flex-shrink-0" />}
+                            {group.new}
+                          </div>
+                          <p className="text-xs text-muted-foreground truncate">
+                            {group.members.toLocaleString()} membros
+                          </p>
                         </div>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {group.members.toLocaleString()} membros
-                        </p>
                       </div>
-                    </div>
-                  </Link>
-                </Button>)}
-            </div>
-          </ScrollArea>
+                    </Link>
+                  </Button>)}
+              </div>
+            </ScrollArea>
 
-          {/* Degradê inferior para indicar mais conteúdo */}
-          <div className="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-t from-card to-transparent pointer-events-none" />
-        </div>
+            {/* Degradê inferior para indicar mais conteúdo */}
+            <div className="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-t from-card to-transparent pointer-events-none" />
+          </div>
+        ) : (
+          <div className="text-center py-4 px-2">
+            <Crown className="h-8 w-8 text-primary mx-auto mb-2 opacity-50" />
+            <p className="text-xs text-muted-foreground mb-2">Espaços exclusivos para membros Pro</p>
+            <Button size="sm" variant="outline" className="text-xs" asChild>
+              <Link to="/groups">
+                Ver Planos
+              </Link>
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* REMOVIDO: espaçador que empurrava a barra para baixo */}

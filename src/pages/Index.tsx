@@ -3,6 +3,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
 import { MainFeed } from "@/components/MainFeed";
 import { MobileActivities } from "@/components/MobileActivities";
+import { PlanBanner } from "@/components/PlanBanner";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -89,6 +90,7 @@ const Index = () => {
             
             {/* Feed principal */}
             <div className="px-4">
+              <PlanBanner />
               <MainFeed />
             </div>
           </div>
@@ -97,7 +99,10 @@ const Index = () => {
         // Layout Desktop
         <div className="flex w-full">
           <Sidebar />
-          <MainFeed />
+          <div className="flex-1 max-w-4xl mx-auto p-6">
+            <PlanBanner />
+            <MainFeed />
+          </div>
           <RightSidebar />
         </div>
       )}

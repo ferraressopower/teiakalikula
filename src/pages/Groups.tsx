@@ -4,6 +4,8 @@ import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { useSubscription } from "@/hooks/useSubscription";
+import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
 import { GroupThumbnail } from "@/components/GroupThumbnail";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -35,6 +37,7 @@ export default function Groups() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
+  const { canAccessFeature } = useSubscription();
 
   const {
     permissions,
@@ -154,6 +157,37 @@ export default function Groups() {
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
+
+  // Se não pode acessar espaços, mostrar mensagem de restrição
+  if (!canAccessFeature('spaces')) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header onMenuToggle={toggleSidebar} />
+        
+        {isMobile ? (
+          <div className="flex flex-col w-full">
+            <div className="flex-1 p-4">
+              <AccessRestrictionMessage 
+                feature="spaces"
+                className="max-w-2xl mx-auto mt-8"
+              />
+            </div>
+          </div>
+        ) : (
+          <div className="flex w-full">
+            <Sidebar />
+            <div className="flex-1 max-w-4xl mx-auto p-6">
+              <AccessRestrictionMessage 
+                feature="spaces"
+                className="mt-8"
+              />
+            </div>
+            <RightSidebar />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
