@@ -166,7 +166,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
                 variant={plan.popular ? "default" : "outline"}
                 className="w-full"
               >
-                {plan.popular ? 'Escolher Plano' : 'Selecionar'}
+                Escolher Plano
               </Button>
             </Card>
           ))}
