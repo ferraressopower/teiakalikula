@@ -1,4 +1,3 @@
-
 import { Home, Users, Hash, Zap, Trophy, Bookmark, Plus, Crown, Star, Shield, Brain } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -12,14 +11,13 @@ import { useRealRanking } from "@/hooks/useRealRanking";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMemo, useEffect } from "react";
-
 const navigationItems = [{
   icon: Home,
   label: "Início",
   path: "/"
 }, {
   icon: Users,
-  label: "Espaços",
+  label: "Grupos",
   path: "/groups"
 }, {
   icon: Hash,
@@ -42,16 +40,26 @@ const navigationItems = [{
   label: "Salvos",
   path: "/saved"
 }];
-
 export function Sidebar() {
   const location = useLocation();
-  const { groups } = useGroups();
-  const { isFavorite } = useFavorites();
-  const { hasUnreadPosts, markGroupAsRead } = useGroupNotifications();
+  const {
+    groups
+  } = useGroups();
+  const {
+    isFavorite
+  } = useFavorites();
+  const {
+    hasUnreadPosts,
+    markGroupAsRead
+  } = useGroupNotifications();
   const userLevel = useRealUserLevel();
-  const { ranking, loading: rankingLoading, hasUsers } = useRealRanking();
+  const {
+    ranking,
+    loading: rankingLoading,
+    hasUsers
+  } = useRealRanking();
 
-  // Marcar espaço como lido quando navegado
+  // Marcar grupo como lido quando navegado
   useEffect(() => {
     const currentPath = location.pathname;
     const groupMatch = currentPath.match(/^\/groups\/(\d+)$/);
@@ -64,9 +72,9 @@ export function Sidebar() {
     }
   }, [location.pathname, markGroupAsRead]);
 
-  // Processar espaços do contexto para o formato do sidebar, ordenando favoritos primeiro
+  // Processar grupos do contexto para o formato do sidebar, ordenando favoritos primeiro
   const sidebarGroups = useMemo(() => {
-    // Primeiro, processar todos os espaços
+    // Primeiro, processar todos os grupos
     const allProcessedGroups = groups.map(group => ({
       id: group.id,
       name: group.name,
@@ -83,10 +91,10 @@ export function Sidebar() {
     const joinedNonFavorites = allProcessedGroups.filter(group => group.isJoined && !group.isFavorite);
     const otherGroups = allProcessedGroups.filter(group => !group.isJoined && !group.isFavorite);
 
-    // Combinar: favoritos primeiro, depois espaços que o usuário é membro, depois outros
+    // Combinar: favoritos primeiro, depois grupos que o usuário é membro, depois outros
     let finalGroups = [...favoriteGroups, ...joinedNonFavorites, ...otherGroups];
 
-    // Garantir pelo menos 4 espaços para manter o equilíbrio visual
+    // Garantir pelo menos 4 grupos para manter o equilíbrio visual
     if (finalGroups.length < 4) {
       finalGroups = finalGroups.slice(0, 4);
     } else {
@@ -95,52 +103,35 @@ export function Sidebar() {
     }
     return finalGroups;
   }, [groups, isFavorite]);
-
-  return (
-    <aside className="w-64 h-screen bg-card border-r border-border flex flex-col">
+  return <aside className="w-64 h-screen bg-card border-r border-border flex flex-col">
       {/* Navigation */}
       <div className="p-4">
         <div className="space-y-1">
-          {navigationItems.map(item => (
-            <Button
-              key={item.label}
-              variant={location.pathname === item.path ? "gaming" : "ghost"}
-              className="w-full justify-start h-11"
-              asChild
-            >
+          {navigationItems.map(item => <Button key={item.label} variant={location.pathname === item.path ? "gaming" : "ghost"} className="w-full justify-start h-11" asChild>
               <Link to={item.path}>
                 <item.icon className="h-5 w-5 mr-3" />
                 <span className="flex-1 text-left">{item.label}</span>
               </Link>
-            </Button>
-          ))}
+            </Button>)}
         </div>
       </div>
 
       {/* Groups Section */}
       <div className="px-4 mb-2">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-medium text-muted-foreground">ESPAÇOS</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">ESPAÇOS DA COMUNIDADE</h3>
         </div>
 
         <div className="relative h-32 overflow-hidden">
           <ScrollArea className="h-full">
             <div className="space-y-2 pr-2">
-              {sidebarGroups.map(group => (
-                <Button
-                  key={group.id}
-                  variant="ghost"
-                  className="w-full justify-start h-auto p-3 hover:bg-gaming-surface hover:border-gaming-neon-blue/30 transition-all duration-300 border border-border/30"
-                  asChild
-                >
+              {sidebarGroups.map(group => <Button key={group.id} variant="ghost" className="w-full justify-start h-auto p-3 hover:bg-gaming-surface hover:border-gaming-neon-blue/30 transition-all duration-300 border border-border/30" asChild>
                   <Link to={group.isJoined ? `/groups/${group.id}` : '/groups'}>
                     <div className="flex items-center w-full">
                       <div className="flex-1 text-left">
                         <div className="flex items-center space-x-2">
                           <span className="text-sm font-medium truncate">{group.name}</span>
-                          {hasUnreadPosts(group.id) && (
-                            <div className="h-2 w-2 bg-gaming-neon-blue rounded-full animate-pulse flex-shrink-0" />
-                          )}
+                          {hasUnreadPosts(group.id) && <div className="h-2 w-2 bg-gaming-neon-blue rounded-full animate-pulse flex-shrink-0" />}
                           {group.isFavorite && <Star className="h-3 w-3 text-yellow-400 fill-current flex-shrink-0" />}
                           {group.level === "vip" && <Crown className="h-3 w-3 text-gaming-neon-purple flex-shrink-0" />}
                           {group.new}
@@ -151,8 +142,7 @@ export function Sidebar() {
                       </div>
                     </div>
                   </Link>
-                </Button>
-              ))}
+                </Button>)}
             </div>
           </ScrollArea>
 
@@ -174,16 +164,14 @@ export function Sidebar() {
             </div>
           </div>
           <div className="w-full bg-gaming-dark rounded-full h-2">
-            <div
-              className="bg-gradient-neon h-2 rounded-full transition-all duration-300"
-              style={{ width: `${userLevel.progressPercentage}%` }}
-            />
+            <div className="bg-gradient-neon h-2 rounded-full transition-all duration-300" style={{
+            width: `${userLevel.progressPercentage}%`
+          }} />
           </div>
           <p className="text-xs text-muted-foreground">
             {userLevel.currentXP}/{userLevel.currentXP + userLevel.xpForNextLevel} XP para próximo nível
           </p>
         </div>
       </div>
-    </aside>
-  );
+    </aside>;
 }
