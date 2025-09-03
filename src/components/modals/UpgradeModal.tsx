@@ -4,8 +4,6 @@ import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Check, Zap, Crown, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
-import { useAuth } from '@/contexts/AuthContext';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -68,45 +66,15 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
     }
   ];
 
-  const { user } = useAuth();
-
-  const handleUpgrade = async (planId: string) => {
-    if (!user?.id) return;
-
-    try {
-      // Ensure a single active subscription per user
-      const { data: existing } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      const expires = new Date();
-      expires.setMonth(expires.getMonth() + 1);
-
-      if (existing) {
-        await supabase
-          .from('subscriptions')
-          .update({ plan: planId, status: 'active', expires_at: expires.toISOString() })
-          .eq('id', existing.id);
-      } else {
-        await supabase
-          .from('subscriptions')
-          .insert({ user_id: user.id, plan: planId, status: 'active', expires_at: expires.toISOString() });
-      }
-
-      // Notify UI
-      window.dispatchEvent(new Event('subscription-changed'));
-
-      toast({
-        title: 'Assinatura atualizada com sucesso',
-        description: `Plano ${planId} ativado.`,
-      });
-      onClose();
-    } catch (e) {
-      console.error('Erro ao atualizar assinatura', e);
-      toast({ title: 'Erro ao atualizar assinatura', description: 'Tente novamente.', variant: 'destructive' });
-    }
+  const handleUpgrade = (planId: string) => {
+    toast({
+      title: 'Redirecionando para pagamento',
+      description: `Você será redirecionado para completar a assinatura do plano ${planId}.`,
+    });
+    
+    // TODO: Implement payment integration
+    console.log('Upgrading to plan:', planId);
+    onClose();
   };
 
   return (

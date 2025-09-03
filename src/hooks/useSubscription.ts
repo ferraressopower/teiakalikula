@@ -33,25 +33,14 @@ export function useSubscription() {
         .from('subscriptions')
         .select('*')
         .eq('user_id', user.id)
-        .maybeSingle();
+        .single();
 
-      if (error) {
+      if (error && error.code !== 'PGRST116') {
         console.error('Error fetching subscription:', error);
+        return;
       }
 
-      if (!data) {
-        const { data: created, error: insertError } = await supabase
-          .from('subscriptions')
-          .insert({ user_id: user.id, plan: 'free', status: 'active' })
-          .select()
-          .single();
-        if (insertError) {
-          console.error('Error creating free subscription:', insertError);
-        }
-        setSubscription(created || null);
-      } else {
-        setSubscription(data);
-      }
+      setSubscription(data);
     } catch (error) {
       console.error('Error fetching subscription:', error);
     } finally {
@@ -108,13 +97,14 @@ export function useSubscription() {
 
     const plan = subscription.plan;
     
-  switch (feature) {
+    switch (feature) {
       case 'spaces':
       case 'events':
-        return ['monthly'].includes(plan);
+        return ['monthly', 'intermediate', 'premium'].includes(plan);
       case 'exclusive_content':
+        return ['intermediate', 'premium'].includes(plan);
       case 'lovable_remix':
-        return ['monthly'].includes(plan);
+        return plan === 'premium';
       default:
         return false;
     }
@@ -145,8 +135,10 @@ export function useSubscription() {
     if (!subscription) return null;
     
     switch (subscription.plan) {
-      case 'monthly':
-        return '⚡Pro';
+      case 'intermediate':
+        return '⚡Intermediário';
+      case 'premium':
+        return '⚡Premium';
       default:
         return null;
     }
@@ -160,15 +152,6 @@ export function useSubscription() {
   useEffect(() => {
     fetchSubscription();
     fetchQuizCount();
-  }, [user?.id]);
-
-  useEffect(() => {
-    const handler = () => {
-      fetchSubscription();
-      fetchQuizCount();
-    };
-    window.addEventListener('subscription-changed', handler as EventListener);
-    return () => window.removeEventListener('subscription-changed', handler as EventListener);
   }, [user?.id]);
 
   return {
