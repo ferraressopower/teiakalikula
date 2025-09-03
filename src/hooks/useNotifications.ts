@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useUserSettings } from '@/hooks/useUserSettings';
 
 export interface Notification {
   id: string;
@@ -25,7 +24,6 @@ export function useNotifications() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const { settings, showBrowserNotification } = useUserSettings();
 
   // Fetch notifications
   const fetchNotifications = async () => {
@@ -134,10 +132,11 @@ export function useNotifications() {
           setNotifications(prev => [newNotification, ...prev]);
           setUnreadCount(prev => prev + 1);
           
-          // Show browser notification if enabled
-          if (settings?.push_notifications) {
-            showBrowserNotification(newNotification.title, {
+          // Show browser notification if supported and allowed
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification(newNotification.title, {
               body: newNotification.message,
+              icon: '/favicon.ico',
               tag: newNotification.id,
             });
           }
