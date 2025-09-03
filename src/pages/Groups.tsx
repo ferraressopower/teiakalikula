@@ -49,7 +49,7 @@ export default function Groups() {
     getMemberCount
   } = useGroupMembers();
 
-  // Filtrar grupos baseado na pesquisa e categoria, com favoritos primeiro
+  // Filtrar espaços baseado na pesquisa e categoria, com favoritos primeiro
   const filteredGroups = useMemo(() => {
     let filtered = groups;
 
@@ -69,7 +69,7 @@ export default function Groups() {
       });
     }
 
-    // Ordenar grupos com favoritos primeiro
+    // Ordenar espaços com favoritos primeiro
     return filtered.sort((a, b) => {
       const aIsFavorite = isFavorite(parseInt(a.id));
       const bIsFavorite = isFavorite(parseInt(b.id));
@@ -89,7 +89,7 @@ export default function Groups() {
     setEditModalOpen(true);
   };
 
-  // Função corrigida para entrar no grupo - única fonte de verdade
+  // Função corrigida para entrar no espaço - única fonte de verdade
   const handleJoinGroup = async (groupId: string) => {
     try {
       console.log('[Groups] Join group clicked:', groupId);
@@ -99,7 +99,7 @@ export default function Groups() {
         }
       } = await supabase.auth.getUser();
       if (!user) {
-        toast.error("Você precisa estar logado para entrar no grupo.");
+        toast.error("Você precisa estar logado para entrar no espaço.");
         return;
       }
 
@@ -108,7 +108,7 @@ export default function Groups() {
         data: existingMember
       } = await supabase.from('group_members').select('id').eq('group_id', groupId).eq('user_id', user.id).single();
       if (existingMember) {
-        toast.error("Você já é membro deste grupo.");
+        toast.error("Você já é membro deste espaço.");
         return;
       }
 
@@ -121,8 +121,8 @@ export default function Groups() {
         role: 'member'
       });
       if (error) {
-        console.error('Erro ao entrar no grupo (Supabase):', error);
-        toast.error("Erro ao entrar no grupo.");
+        console.error('Erro ao entrar no espaço (Supabase):', error);
+        toast.error("Erro ao entrar no espaço.");
         return;
       }
 
@@ -132,16 +132,16 @@ export default function Groups() {
         isJoined: true,
         members: group.members + 1
       } : group));
-      toast.success("Você entrou no grupo!");
+      toast.success("Você entrou no espaço!");
     } catch (error) {
-      console.error('Erro inesperado ao entrar no grupo:', error);
-      toast.error("Erro inesperado ao entrar no grupo.");
+      console.error('Erro inesperado ao entrar no espaço:', error);
+      toast.error("Erro inesperado ao entrar no espaço.");
     }
   };
   const handleFavoriteToggle = (groupId: string) => {
     toggleFavorite(parseInt(groupId));
     const isNowFavorite = isFavorite(parseInt(groupId));
-    toast(isNowFavorite ? "Grupo removido dos favoritos" : "Grupo adicionado aos favoritos!");
+    toast(isNowFavorite ? "Espaço removido dos favoritos" : "Espaço adicionado aos favoritos!");
   };
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
@@ -169,15 +169,15 @@ export default function Groups() {
                 <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                   <div>
                     <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-                      Grupos da Comunidade
+                  Espaços da Comunidade
                     </h1>
                     <p className="text-muted-foreground mt-2">
-                      Descubra e participe de grupos incríveis sobre seus temas favoritos
+                    Descubra e participe de espaços incríveis sobre seus temas favoritos
                     </p>
                   </div>
                   {!permissionsLoading && permissions.canCreateGroups && <Button variant="gaming" onClick={() => setCreateModalOpen(true)}>
                       <Plus className="h-4 w-4 mr-2" />
-                      Criar Grupo
+                    Criar Espaço
                     </Button>}
                 </div>
 
@@ -185,7 +185,7 @@ export default function Groups() {
                 <div className="flex flex-col md:flex-row gap-4">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                    <Input placeholder="Buscar grupos..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10 bg-gaming-surface border-gaming-accent" />
+                  <Input placeholder="Buscar espaços..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10 bg-gaming-surface border-gaming-accent" />
                   </div>
                   <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                     <SelectTrigger className="w-full md:w-48 bg-gaming-surface border-gaming-accent">
@@ -242,7 +242,7 @@ export default function Groups() {
                            
                            {group.isJoined ? <Button asChild variant="gaming" className="flex-1">
                                <Link to={`/groups/${group.id}`}>
-                                 Ver Grupo
+                                 Ver Espaço
                                </Link>
                              </Button> : <Button variant="gaming" className="flex-1" onClick={() => handleJoinGroup(group.id)}>
                              Entrar
@@ -256,10 +256,10 @@ export default function Groups() {
                   </div> : <div className="flex flex-col items-center justify-center py-16 space-y-4">
                     <div className="text-6xl opacity-20">🔍</div>
                     <h3 className="text-xl font-semibold text-muted-foreground">
-                      Nenhum grupo encontrado
+                    Nenhum espaço encontrado
                     </h3>
                     <p className="text-muted-foreground text-center max-w-md">
-                      {searchTerm.trim() ? `Não encontramos grupos com o termo "${searchTerm}"` : "Não há grupos disponíveis nesta categoria"}
+                    {searchTerm.trim() ? `Não encontramos espaços com o termo "${searchTerm}"` : "Não há espaços disponíveis nesta categoria"}
                     </p>
                     {searchTerm.trim() && <Button variant="ghost" onClick={() => setSearchTerm("")} className="text-gaming-neon-blue hover:text-gaming-neon-blue/80">
                         Limpar pesquisa
@@ -269,7 +269,7 @@ export default function Groups() {
                 {/* Load More */}
                 {filteredGroups.length > 0 && <div className="flex justify-center pt-8">
                     <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
-                      Carregar Mais Grupos
+                    Carregar Mais Espaços
                     </Button>
                   </div>}
               </div>
@@ -287,15 +287,15 @@ export default function Groups() {
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                   <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-                    Grupos da Comunidade
+                    Espaços da Comunidade
                   </h1>
                   <p className="text-muted-foreground mt-2">
-                    Descubra e participe de grupos incríveis sobre seus temas favoritos
+                    Descubra e participe de espaços incríveis sobre seus temas favoritos
                   </p>
                 </div>
                 {!permissionsLoading && permissions.canCreateGroups && <Button variant="gaming" onClick={() => setCreateModalOpen(true)}>
                     <Plus className="h-4 w-4 mr-2" />
-                    Criar Grupo
+                    Criar Espaço
                   </Button>}
               </div>
 
@@ -303,7 +303,7 @@ export default function Groups() {
               <div className="flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input placeholder="Buscar grupos..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10 bg-gaming-surface border-gaming-accent" />
+                  <Input placeholder="Buscar espaços..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10 bg-gaming-surface border-gaming-accent" />
                 </div>
                 <Select value={selectedCategory} onValueChange={setSelectedCategory}>
                   <SelectTrigger className="w-full md:w-48 bg-gaming-surface border-gaming-accent">
@@ -372,10 +372,10 @@ export default function Groups() {
                 </div> : <div className="flex flex-col items-center justify-center py-16 space-y-4">
                   <div className="text-6xl opacity-20">🔍</div>
                   <h3 className="text-xl font-semibold text-muted-foreground">
-                    Nenhum grupo encontrado
+                    Nenhum espaço encontrado
                   </h3>
                   <p className="text-muted-foreground text-center max-w-md">
-                    {searchTerm.trim() ? `Não encontramos grupos com o termo "${searchTerm}"` : "Não há grupos disponíveis nesta categoria"}
+                    {searchTerm.trim() ? `Não encontramos espaços com o termo "${searchTerm}"` : "Não há espaços disponíveis nesta categoria"}
                   </p>
                   {searchTerm.trim() && <Button variant="ghost" onClick={() => setSearchTerm("")} className="text-gaming-neon-blue hover:text-gaming-neon-blue/80">
                       Limpar pesquisa
@@ -385,7 +385,7 @@ export default function Groups() {
               {/* Load More */}
               {filteredGroups.length > 0 && <div className="flex justify-center pt-8">
                   <Button variant="outline" className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
-                    Carregar Mais Grupos
+                    Carregar Mais Espaços
                   </Button>
                 </div>}
             </div>
@@ -393,10 +393,10 @@ export default function Groups() {
           <RightSidebar />
         </div>}
 
-      {/* Modal de Criação de Grupo */}
+      {/* Modal de Criação de Espaço */}
       <CreateGroupModal open={createModalOpen} onOpenChange={setCreateModalOpen} onGroupCreated={handleGroupCreated} />
 
-      {/* Modal de Edição de Grupo */}
+      {/* Modal de Edição de Espaço */}
       <EditGroupModal open={editModalOpen} onOpenChange={setEditModalOpen} group={selectedGroup} onGroupUpdated={handleGroupUpdated} />
     </div>;
 }
