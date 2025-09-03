@@ -33,14 +33,25 @@ export function useSubscription() {
         .from('subscriptions')
         .select('*')
         .eq('user_id', user.id)
-        .single();
+        .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') {
+      if (error) {
         console.error('Error fetching subscription:', error);
-        return;
       }
 
-      setSubscription(data);
+      if (!data) {
+        const { data: created, error: insertError } = await supabase
+          .from('subscriptions')
+          .insert({ user_id: user.id, plan: 'free', status: 'active' })
+          .select()
+          .single();
+        if (insertError) {
+          console.error('Error creating free subscription:', insertError);
+        }
+        setSubscription(created || null);
+      } else {
+        setSubscription(data);
+      }
     } catch (error) {
       console.error('Error fetching subscription:', error);
     } finally {
@@ -149,6 +160,15 @@ export function useSubscription() {
   useEffect(() => {
     fetchSubscription();
     fetchQuizCount();
+  }, [user?.id]);
+
+  useEffect(() => {
+    const handler = () => {
+      fetchSubscription();
+      fetchQuizCount();
+    };
+    window.addEventListener('subscription-changed', handler as EventListener);
+    return () => window.removeEventListener('subscription-changed', handler as EventListener);
   }, [user?.id]);
 
   return {
