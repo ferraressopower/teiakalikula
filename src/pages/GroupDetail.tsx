@@ -84,13 +84,15 @@ export default function GroupDetail() {
   const { events, loading: eventsLoading } = useEvents();
   const { files, loading: filesLoading, uploadFile, deleteFile, downloadFile } = useGroupFiles(groupId);
   const { togglePinPost } = usePostPin();
-  const currentGroup = useMemo(() => getGroupById(groupId), [getGroupById, groupId]);
   
   // Usar o hook para buscar membros do grupo
   const { members: groupMembers, loading: membersLoading } = useGroupMembersProfiles(groupId);
   
+  // Memoizar dados do grupo para evitar re-renders desnecessários
+  const currentGroup = useMemo(() => getGroupById(groupId), [getGroupById, groupId]);
+  
   // Estado local do grupo que só atualiza quando necessário
-  const [groupData, setGroupData] = useState(() => currentGroup);
+  const [groupData, setGroupData] = useState<any>(null);
   
   // Atualizar groupData apenas quando currentGroup muda significativamente
   useEffect(() => {
