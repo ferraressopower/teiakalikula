@@ -258,23 +258,21 @@ export function RightSidebar() {
                         {/* Content */}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 flex-1 pr-2">
-                              <div className="space-y-0.5">
-                                <div>
-                                  <span className="font-medium text-white text-xs">
-                                    {activity.user.name}
-                                  </span>
-                                  <span className="text-white/70 ml-1 text-xs">
-                                    {activity.action}
-                                  </span>
-                                </div>
-                                <p className="text-xs text-foreground truncate">
-                                  {activity.target}
-                                </p>
-                              </div>
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs leading-relaxed">
+                                <span className="font-medium text-white">
+                                  {activity.user.name}
+                                </span>
+                                <span className="text-white/70 ml-1">
+                                  {activity.action}
+                                </span>
+                              </p>
+                              <p className="text-xs text-foreground mt-0.5 truncate">
+                                {activity.target}
+                              </p>
                             </div>
-                            <div className="flex-shrink-0 flex items-center gap-1 ml-2">
-                              <span className="text-xs text-white/50 whitespace-nowrap">
+                            <div className="flex-shrink-0 flex items-center gap-1">
+                              <span className="text-xs text-white/50">
                                 {activity.time}
                               </span>
                               {index === 0 && (
