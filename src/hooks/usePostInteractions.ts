@@ -141,7 +141,7 @@ export function usePostInteractions(postId: string) {
     }
   };
 
-  // Add comment
+  // Add comment with optimistic update
   const addComment = async (content: string) => {
     if (!user) {
       toast.error('Você precisa estar logado para comentar');
@@ -153,25 +153,60 @@ export function usePostInteractions(postId: string) {
       return;
     }
 
+    // Get user profile for optimistic update
+    const { data: userProfile } = await supabase
+      .from('profiles')
+      .select('display_name, avatar_url, gamification_level')
+      .eq('user_id', user.id)
+      .single();
+
+    // Optimistic update - add comment immediately to UI
+    const tempComment: PostComment = {
+      id: `temp-${Date.now()}`,
+      post_id: postId,
+      user_id: user.id,
+      content: content.trim(),
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+      profiles: userProfile || {
+        display_name: user.email?.split('@')[0] || 'Usuário',
+        avatar_url: null,
+        gamification_level: 1
+      }
+    };
+
+    setComments(prev => [...prev, tempComment]);
+
     try {
-      const { error } = await supabase
+      const { data, error } = await supabase
         .from('post_comments')
         .insert([{
           post_id: postId,
           user_id: user.id,
           content: content.trim()
-        }]);
+        }])
+        .select()
+        .single();
 
       if (error) throw error;
       
       // Track the comment action for gamification
       await actions.commentPost(postId);
       
-      // Refresh comments
-      await fetchComments();
+      // Replace temp comment with real one
+      setComments(prev => 
+        prev.map(comment => 
+          comment.id === tempComment.id 
+            ? { ...data, profiles: tempComment.profiles }
+            : comment
+        )
+      );
+      
       toast.success('Comentário adicionado!');
     } catch (error) {
       console.error('Error adding comment:', error);
+      // Remove temp comment on error
+      setComments(prev => prev.filter(comment => comment.id !== tempComment.id));
       toast.error('Erro ao adicionar comentário');
     }
   };

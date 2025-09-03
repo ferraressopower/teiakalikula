@@ -22,6 +22,7 @@ import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { EmojiPicker } from "@/components/EmojiPicker";
 import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
 import { usePostPin } from "@/hooks/usePostPin";
+import { StableUserAvatar } from "@/components/StableUserAvatar";
 interface PostCardProps {
   id?: string | number;
   authorUserId?: string;
@@ -508,9 +509,7 @@ export function PostCard({
         {showComments && <div className="pt-4 border-t border-border/50 mt-4 space-y-4">
             {/* Comment Input */}
             <div className="flex space-x-3">
-              <div className="h-8 w-8 rounded-full bg-gradient-primary flex items-center justify-center text-xs">
-                Y
-              </div>
+              <StableUserAvatar className="h-8 w-8 flex-shrink-0" />
               <div className="flex-1 space-y-2">
                 <Textarea placeholder="Escreva um comentário..." value={newComment} onChange={e => setNewComment(e.target.value)} className="bg-gaming-dark border-border/50 resize-none" rows={2} ref={commentRef} />
                 <div className="flex items-center justify-between">
