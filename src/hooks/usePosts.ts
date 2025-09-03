@@ -308,33 +308,21 @@ export function usePosts() {
     }
   };
 
-  // Excluir post (suporta exclusão por admins)
-  const deletePost = async (postId: string, options?: { asAdmin?: boolean }) => {
+  // Excluir post
+  const deletePost = async (postId: string) => {
     if (!user) {
       toast.error('Você precisa estar logado para excluir um post');
       return false;
     }
 
     try {
-      let query = supabase
+      const { error } = await supabase
         .from('posts')
         .delete()
-        .eq('id', postId);
-
-      // Apenas restringe por autor quando NÃO é admin
-      if (!options?.asAdmin) {
-        query = query.eq('user_id', user.id);
-      }
-
-      // Selecionar IDs para sabermos se algo foi realmente deletado
-      const { data, error } = await query.select('id');
+        .eq('id', postId)
+        .eq('user_id', user.id); // Garantir que apenas o autor pode excluir
 
       if (error) throw error;
-
-      if (!data || data.length === 0) {
-        toast.error('Post não encontrado ou você não tem permissão para excluir.');
-        return false;
-      }
 
       toast.success('Post excluído com sucesso!');
       // Recarregar posts após exclusão
