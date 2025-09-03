@@ -294,7 +294,7 @@ export default function Profile() {
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-muted-foreground" />
                       <span className="font-medium text-foreground">{userGroups?.length || 0}</span>
-                      <span className="text-muted-foreground">Grupos</span>
+                      <span className="text-muted-foreground">Espaços</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Trophy className="h-4 w-4 text-muted-foreground" />
@@ -310,7 +310,7 @@ export default function Profile() {
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
                   <TabsList className="grid w-full grid-cols-3">
                     <TabsTrigger value="posts" className="text-xs">Posts</TabsTrigger>
-                    <TabsTrigger value="groups" className="text-xs">Grupos</TabsTrigger>
+                    <TabsTrigger value="groups" className="text-xs">Espaços</TabsTrigger>
                     <TabsTrigger value="achievements" className="text-xs">Conquistas</TabsTrigger>
                   </TabsList>
                   
@@ -504,7 +504,7 @@ export default function Profile() {
                     <div className="flex items-center gap-2">
                       <Users className="h-4 w-4 text-muted-foreground" />
                       <span className="font-medium text-foreground">{userGroups?.length || 0}</span>
-                      <span className="text-muted-foreground">Grupos</span>
+                      <span className="text-muted-foreground">Espaços</span>
                     </div>
                     <div className="flex items-center gap-2">
                       <Trophy className="h-4 w-4 text-muted-foreground" />
@@ -520,7 +520,7 @@ export default function Profile() {
                 <Tabs value={activeTab} onValueChange={setActiveTab}>
                   <TabsList className="grid w-full grid-cols-3 lg:w-auto lg:grid-cols-3">
                     <TabsTrigger value="posts">Posts Recentes</TabsTrigger>
-                    <TabsTrigger value="groups">Grupos</TabsTrigger>
+                    <TabsTrigger value="groups">Espaços</TabsTrigger>
                     <TabsTrigger value="achievements">Conquistas</TabsTrigger>
                   </TabsList>
                   

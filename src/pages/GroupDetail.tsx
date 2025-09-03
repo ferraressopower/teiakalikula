@@ -141,8 +141,8 @@ export default function GroupDetail() {
     leaveGroup(groupId);
     
     toast({
-      title: "Grupo abandonado",
-      description: `Você saiu do grupo ${displayGroup.name}. Agora você pode entrar novamente na página de grupos.`,
+      title: "Espaço abandonado",
+      description: `Você saiu do espaço ${displayGroup.name}. Agora você pode entrar novamente na página de espaços.`,
     });
     
     setTimeout(() => {

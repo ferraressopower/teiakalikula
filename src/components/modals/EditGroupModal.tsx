@@ -56,7 +56,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
     }
 
     if (!user || !group) {
-      toast.error("Erro: dados insuficientes para editar o grupo.");
+      toast.error("Erro: dados insuficientes para editar o espaço.");
       return;
     }
 
@@ -110,12 +110,12 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
 
       onGroupUpdated?.(groupForCallback);
       
-      toast.success(`O grupo "${formData.name}" foi atualizado com sucesso!`);
+      toast.success(`O espaço "${formData.name}" foi atualizado com sucesso!`);
       
       onOpenChange(false);
     } catch (error) {
       console.error('Error updating group:', error);
-      toast.error("Erro ao atualizar grupo. Verifique suas permissões.");
+      toast.error("Erro ao atualizar espaço. Verifique suas permissões.");
     } finally {
       setIsLoading(false);
     }
@@ -158,7 +158,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
         <DialogHeader>
           <DialogTitle className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent flex items-center gap-2">
             <Settings className="h-5 w-5" />
-            Editar Grupo
+            Editar Espaço
           </DialogTitle>
         </DialogHeader>
         
@@ -167,7 +167,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
             {/* Nome do Grupo */}
             <div className="space-y-2">
               <Label htmlFor="name" className="text-sm font-medium">
-                Nome do Grupo *
+                Nome do Espaço *
               </Label>
               <Input
                 id="name"
@@ -191,7 +191,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="Descreva sobre o que é o grupo, suas regras e objetivos..."
+                placeholder="Descreva sobre o que é o espaço, suas regras e objetivos..."
                 className="bg-gaming-dark border-gaming-accent min-h-[100px]"
                 maxLength={300}
               />
@@ -265,9 +265,9 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
             {/* Visibilidade */}
             <div className="flex items-center justify-between p-4 bg-gaming-dark rounded-lg border border-gaming-accent">
               <div className="space-y-1">
-                <Label className="text-sm font-medium">Grupo Privado</Label>
+                <Label className="text-sm font-medium">Espaço Privado</Label>
                 <p className="text-xs text-muted-foreground">
-                  Grupos privados requerem aprovação para entrada
+                  Espaços privados requerem aprovação para entrada
                 </p>
               </div>
               <Switch

@@ -202,7 +202,7 @@ export default function Settings() {
                       </div>
                       
                       <div className="flex items-center justify-between">
-                        <Label>Atualizações de grupos</Label>
+                        <Label>Atualizações de espaços</Label>
                         <Switch
                           checked={settings.groupUpdates}
                           onCheckedChange={(checked) => handleInputChange("groupUpdates", checked)}

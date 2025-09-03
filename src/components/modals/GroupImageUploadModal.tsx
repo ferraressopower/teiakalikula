@@ -108,7 +108,7 @@ export function GroupImageUploadModal({
       onSave(selectedFile);
       
       toast("Imagem atualizada com sucesso!", {
-        description: "A capa e miniatura do grupo foram atualizadas automaticamente.",
+        description: "A capa e miniatura do espaço foram atualizadas automaticamente.",
       });
       
       handleClose();
@@ -157,7 +157,7 @@ export function GroupImageUploadModal({
       <DialogContent className="max-w-2xl bg-gaming-surface border-gaming-accent">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-white">
-            Alterar imagem do grupo
+            Alterar imagem do espaço
           </DialogTitle>
         </DialogHeader>
 
@@ -278,7 +278,7 @@ export function GroupImageUploadModal({
                         Remover imagem de capa
                       </AlertDialogTitle>
                       <AlertDialogDescription className="text-muted-foreground">
-                        Tem certeza que deseja remover a imagem de capa do grupo? 
+                        Tem certeza que deseja remover a imagem de capa do espaço? 
                         Esta ação não pode ser desfeita.
                       </AlertDialogDescription>
                     </AlertDialogHeader>

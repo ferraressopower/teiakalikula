@@ -44,7 +44,7 @@ export function GroupMembersModal({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Users className="h-5 w-5 text-primary" />
-            Membros do grupo
+            Membros do espaço
           </DialogTitle>
         </DialogHeader>
         

@@ -20,7 +20,7 @@ const notificationTypes = [
   {
     id: "new-post",
     title: "Novas Postagens",
-    description: "Quando alguém publica no grupo",
+    description: "Quando alguém publica no espaço",
     icon: MessageSquare,
     enabled: true,
     email: true,
@@ -191,7 +191,7 @@ export function AdminNotifications() {
                   <Label htmlFor="push-body">Mensagem</Label>
                   <Textarea 
                     id="push-body" 
-                    defaultValue="{{acao}} em {{grupo}}"
+                    defaultValue="{{acao}} em {{espaço}}"
                     rows={3}
                   />
                 </div>
@@ -200,7 +200,7 @@ export function AdminNotifications() {
                   <p className="text-sm text-muted-foreground mb-2">Variáveis disponíveis:</p>
                   <div className="flex flex-wrap gap-1">
                     <Badge variant="outline">{"{{nome}}"}</Badge>
-                    <Badge variant="outline">{"{{grupo}}"}</Badge>
+                    <Badge variant="outline">{"{{espaço}}"}</Badge>
                     <Badge variant="outline">{"{{acao}}"}</Badge>
                   </div>
                 </div>

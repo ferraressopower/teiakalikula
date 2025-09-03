@@ -43,10 +43,10 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const navigate = useNavigate();
   const { textareaRef, insertEmoji } = useTextareaEmoji(content, setContent);
   
-  // Se um groupId foi fornecido, este componente está dentro de um grupo específico
+  // Se um groupId foi fornecido, este componente está dentro de um espaço específico
   const isInGroup = !!groupId;
   
-  // Filtrar apenas grupos que o usuário é membro, ordenados por favoritos primeiro
+  // Filtrar apenas espaços que o usuário é membro, ordenados por favoritos primeiro
   const joinedGroups = groups
     .filter(group => group.isJoined)
     .sort((a, b) => {
@@ -91,7 +91,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                           ? `${selectedGroupData.name.length > 25 
                               ? selectedGroupData.name.substring(0, 25) + '...' 
                               : selectedGroupData.name}`
-                          : "Escolher grupo (opcional)"
+                          : "Escolher espaço (opcional)"
                         }
                       </span>
                       <ChevronDown className="h-3 w-3 ml-2" />

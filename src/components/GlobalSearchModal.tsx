@@ -29,7 +29,7 @@ const filterOptions = [{
   icon: MessageSquare
 }, {
   value: 'group',
-  label: 'Grupos',
+  label: 'Espaços',
   icon: Users
 }, {
   value: 'user',
@@ -110,7 +110,7 @@ export function GlobalSearchModal({
       case 'comment':
         return 'Comentário';
       case 'group':
-        return 'Grupo';
+        return 'Espaço';
       case 'user':
         return 'Membro';
       default:
@@ -146,7 +146,7 @@ export function GlobalSearchModal({
           {/* Search Input */}
           <div className="relative mt-4">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Buscar posts, grupos, membros..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10" autoFocus />
+            <Input placeholder="Buscar posts, espaços, membros..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10" autoFocus />
           </div>
 
           {/* Filter Tabs */}

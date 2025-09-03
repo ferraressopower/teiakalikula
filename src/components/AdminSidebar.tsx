@@ -22,7 +22,7 @@ interface AdminSidebarProps {
 const sidebarItems = [
   { id: "overview", title: "Visão Geral", icon: Home },
   { id: "users", title: "Usuários", icon: Users },
-  { id: "groups", title: "Grupos", icon: MessageSquare },
+  { id: "groups", title: "Espaços", icon: MessageSquare },
   { id: "posts", title: "Postagens", icon: BarChart3 },
   { id: "gamification", title: "Gamificação", icon: Trophy },
   { id: "settings", title: "Configurações", icon: Settings },

@@ -19,7 +19,7 @@ const navigationItems = [{
   path: "/"
 }, {
   icon: Users,
-  label: "Grupos",
+  label: "Espaços",
   path: "/groups"
 }, {
   icon: Hash,
@@ -51,7 +51,7 @@ export function Sidebar() {
   const userLevel = useRealUserLevel();
   const { ranking, loading: rankingLoading, hasUsers } = useRealRanking();
 
-  // Marcar grupo como lido quando navegado
+  // Marcar espaço como lido quando navegado
   useEffect(() => {
     const currentPath = location.pathname;
     const groupMatch = currentPath.match(/^\/groups\/(\d+)$/);
@@ -64,9 +64,9 @@ export function Sidebar() {
     }
   }, [location.pathname, markGroupAsRead]);
 
-  // Processar grupos do contexto para o formato do sidebar, ordenando favoritos primeiro
+  // Processar espaços do contexto para o formato do sidebar, ordenando favoritos primeiro
   const sidebarGroups = useMemo(() => {
-    // Primeiro, processar todos os grupos
+    // Primeiro, processar todos os espaços
     const allProcessedGroups = groups.map(group => ({
       id: group.id,
       name: group.name,
@@ -83,10 +83,10 @@ export function Sidebar() {
     const joinedNonFavorites = allProcessedGroups.filter(group => group.isJoined && !group.isFavorite);
     const otherGroups = allProcessedGroups.filter(group => !group.isJoined && !group.isFavorite);
 
-    // Combinar: favoritos primeiro, depois grupos que o usuário é membro, depois outros
+    // Combinar: favoritos primeiro, depois espaços que o usuário é membro, depois outros
     let finalGroups = [...favoriteGroups, ...joinedNonFavorites, ...otherGroups];
 
-    // Garantir pelo menos 4 grupos para manter o equilíbrio visual
+    // Garantir pelo menos 4 espaços para manter o equilíbrio visual
     if (finalGroups.length < 4) {
       finalGroups = finalGroups.slice(0, 4);
     } else {
@@ -120,7 +120,7 @@ export function Sidebar() {
       {/* Groups Section */}
       <div className="px-4 mb-2">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-medium text-muted-foreground">GRUPOS</h3>
+          <h3 className="text-sm font-medium text-muted-foreground">ESPAÇOS</h3>
         </div>
 
         <div className="relative h-32 overflow-hidden">

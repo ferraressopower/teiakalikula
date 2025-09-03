@@ -40,7 +40,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
     }
 
     if (!user) {
-      toast.error("Você precisa estar logado para criar um grupo.");
+      toast.error("Você precisa estar logado para criar um espaço.");
       return;
     }
 
@@ -99,7 +99,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
 
       onGroupCreated?.(groupForCallback);
       
-      toast.success(`O grupo "${formData.name}" foi criado com sucesso!`);
+      toast.success(`O espaço "${formData.name}" foi criado com sucesso!`);
 
       // Reset form
       setFormData({
@@ -114,7 +114,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
       onOpenChange(false);
     } catch (error) {
       console.error('Error creating group:', error);
-      toast.error("Erro ao criar grupo. Verifique suas permissões.");
+      toast.error("Erro ao criar espaço. Verifique suas permissões.");
     } finally {
       setIsLoading(false);
     }
@@ -154,7 +154,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
       <DialogContent className="sm:max-w-[600px] bg-gaming-surface border-gaming-accent">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-            Criar Novo Grupo
+            Criar Novo Espaço
           </DialogTitle>
         </DialogHeader>
         
@@ -163,7 +163,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
             {/* Nome do Grupo */}
             <div className="space-y-2">
               <Label htmlFor="name" className="text-sm font-medium">
-                Nome do Grupo *
+                Nome do Espaço *
               </Label>
               <Input
                 id="name"
@@ -187,7 +187,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
                 id="description"
                 value={formData.description}
                 onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
-                placeholder="Descreva sobre o que é o grupo, suas regras e objetivos..."
+                placeholder="Descreva sobre o que é o espaço, suas regras e objetivos..."
                 className="bg-gaming-dark border-gaming-accent min-h-[100px]"
                 maxLength={300}
               />
@@ -261,9 +261,9 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
             {/* Visibilidade */}
             <div className="flex items-center justify-between p-4 bg-gaming-dark rounded-lg border border-gaming-accent">
               <div className="space-y-1">
-                <Label className="text-sm font-medium">Grupo Privado</Label>
+                <Label className="text-sm font-medium">Espaço Privado</Label>
                 <p className="text-xs text-muted-foreground">
-                  Grupos privados requerem aprovação para entrada
+                  Espaços privados requerem aprovação para entrada
                 </p>
               </div>
               <Switch
@@ -289,7 +289,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
               disabled={isLoading}
               className="min-w-[120px]"
             >
-              {isLoading ? "Criando..." : "Criar Grupo"}
+              {isLoading ? "Criando..." : "Criar Espaço"}
             </Button>
           </div>
         </form>

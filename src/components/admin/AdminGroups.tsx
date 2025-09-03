@@ -14,7 +14,7 @@ const mockGroups = [
   {
     id: "1",
     name: "Discussões Gerais",
-    description: "Grupo principal para discussões da comunidade",
+    description: "Espaço principal para discussões da comunidade",
     members: 1245,
     posts: 456,
     createdAt: "2024-01-10",
@@ -63,12 +63,12 @@ export function AdminGroups() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row gap-4 justify-between">
         <div>
-          <h2 className="text-2xl font-bold">Gerenciar Grupos</h2>
-          <p className="text-muted-foreground">Configure e monitore todos os grupos da comunidade</p>
+          <h2 className="text-2xl font-bold">Gerenciar Espaços</h2>
+          <p className="text-muted-foreground">Configure e monitore todos os espaços da comunidade</p>
         </div>
         <Button className="gap-2">
           <Plus className="h-4 w-4" />
-          Criar Grupo
+          Criar Espaço
         </Button>
       </div>
 
@@ -77,7 +77,7 @@ export function AdminGroups() {
         <Card>
           <CardContent className="p-4">
             <div className="text-2xl font-bold">{mockGroups.length}</div>
-            <p className="text-sm text-muted-foreground">Total de Grupos</p>
+            <p className="text-sm text-muted-foreground">Total de Espaços</p>
           </CardContent>
         </Card>
         <Card>
@@ -93,7 +93,7 @@ export function AdminGroups() {
             <div className="text-2xl font-bold">
               {mockGroups.filter(g => g.visibility === "public").length}
             </div>
-            <p className="text-sm text-muted-foreground">Grupos Públicos</p>
+            <p className="text-sm text-muted-foreground">Espaços Públicos</p>
           </CardContent>
         </Card>
         <Card>
@@ -101,7 +101,7 @@ export function AdminGroups() {
             <div className="text-2xl font-bold">
               {mockGroups.filter(g => g.visibility === "private").length}
             </div>
-            <p className="text-sm text-muted-foreground">Grupos Privados</p>
+            <p className="text-sm text-muted-foreground">Espaços Privados</p>
           </CardContent>
         </Card>
       </div>
@@ -110,11 +110,11 @@ export function AdminGroups() {
       <Card>
         <CardHeader>
           <div className="flex justify-between items-center">
-            <CardTitle>Lista de Grupos</CardTitle>
+            <CardTitle>Lista de Espaços</CardTitle>
             <div className="relative w-64">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input 
-                placeholder="Buscar grupos..." 
+                placeholder="Buscar espaços..." 
                 className="pl-9"
               />
             </div>

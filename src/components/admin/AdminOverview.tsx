@@ -33,7 +33,7 @@ export function AdminOverview() {
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Grupos Ativos</CardTitle>
+            <CardTitle className="text-sm font-medium">Espaços Ativos</CardTitle>
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
@@ -110,7 +110,7 @@ export function AdminOverview() {
                 <span className="text-muted-foreground">2h atrás</span>
               </div>
               <div className="flex justify-between">
-                <span>Grupo criado</span>
+                <span>Espaço criado</span>
                 <span className="text-muted-foreground">5h atrás</span>
               </div>
               <div className="flex justify-between">

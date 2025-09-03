@@ -116,7 +116,7 @@ export function GroupSettingsModal({ isOpen, onClose, group, onSave }: GroupSett
   const handleRemoveMember = (memberId: number) => {
     const member = members.find(m => m.id === memberId);
     setMembers(prev => prev.filter(m => m.id !== memberId));
-    toast(`${member?.name} foi removido do grupo`);
+    toast(`${member?.name} foi removido do espaço`);
   };
 
   const getRoleBadgeVariant = (role: string) => {
@@ -140,7 +140,7 @@ export function GroupSettingsModal({ isOpen, onClose, group, onSave }: GroupSett
       <DialogContent className="max-w-4xl h-[80vh] bg-gaming-surface border-gaming-accent">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-white">
-            Configurações do Grupo
+            Configurações do Espaço
           </DialogTitle>
         </DialogHeader>
 
@@ -162,7 +162,7 @@ export function GroupSettingsModal({ isOpen, onClose, group, onSave }: GroupSett
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="space-y-2">
-                    <Label htmlFor="groupName">Nome do Grupo</Label>
+                    <Label htmlFor="groupName">Nome do Espaço</Label>
                     <Input
                       id="groupName"
                       value={groupName}
@@ -206,7 +206,7 @@ export function GroupSettingsModal({ isOpen, onClose, group, onSave }: GroupSett
                     />
                     <Label htmlFor="private" className="flex items-center space-x-2">
                       {isPrivate ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      <span>Grupo privado</span>
+                      <span>Espaço privado</span>
                     </Label>
                   </div>
 

@@ -32,7 +32,7 @@ const categories = [{
   icon: MessageCircle,
   count: 3
 }, {
-  label: "Grupos",
+  label: "Espaços",
   value: "groups",
   icon: Users,
   count: 2
@@ -146,7 +146,7 @@ export default function Saved() {
     icon: MessageCircle,
     count: comments.length
   }, {
-    label: "Grupos",
+    label: "Espaços",
     value: "groups",
     icon: Users,
     count: groups.length
@@ -295,7 +295,7 @@ export default function Saved() {
                     {shouldShowSection("groups") && groups.length > 0 && <div className="space-y-4">
                         <h3 className="text-lg font-semibold flex items-center gap-2">
                           <Users className="h-5 w-5 text-gaming-neon-purple" />
-                          Grupos Favoritos
+                          Espaços Favoritos
                         </h3>
                         
                         {groups.map(group => <Card key={group.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
@@ -364,7 +364,7 @@ export default function Saved() {
                   <div>
                     <h3 className="text-xl font-semibold mb-2">Você não possui itens salvos no momento</h3>
                     <p className="text-muted-foreground">
-                      Comece salvando posts, comentários, grupos e links que considera importantes
+                      Comece salvando posts, comentários, espaços e links que considera importantes
                     </p>
                   </div>
                   <Button variant="outline" className="mt-4 bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">
@@ -491,7 +491,7 @@ export default function Saved() {
                       {shouldShowSection("groups") && groups.length > 0 && <div className="space-y-4">
                           <h3 className="text-lg font-semibold flex items-center gap-2">
                             <Users className="h-5 w-5 text-gaming-neon-purple" />
-                            Grupos Favoritos
+                            Espaços Favoritos
                           </h3>
                           {groups.map(group => <Card key={group.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-all duration-300">
                               <CardContent className="p-4">
@@ -558,7 +558,7 @@ export default function Saved() {
                     <div>
                       <h3 className="text-xl font-semibold mb-2">Você não possui itens salvos no momento</h3>
                       <p className="text-muted-foreground">
-                        Comece salvando posts, comentários, grupos e links que considera importantes
+                        Comece salvando posts, comentários, espaços e links que considera importantes
                       </p>
                     </div>
                     <Button variant="outline" className="mt-4 bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue">

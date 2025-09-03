@@ -77,7 +77,7 @@ export function FileUploadModal({ isOpen, onClose, onSubmit, groupName }: FileUp
     if (selectedFile) {
       onSubmit(selectedFile);
       toast("Arquivo enviado com sucesso!", {
-        description: `${selectedFile.name} foi adicionado ao grupo ${groupName}.`
+        description: `${selectedFile.name} foi adicionado ao espaço ${groupName}.`
       });
       handleClose();
     }
@@ -112,7 +112,7 @@ export function FileUploadModal({ isOpen, onClose, onSubmit, groupName }: FileUp
       <DialogContent className="sm:max-w-md bg-gaming-surface border-gaming-accent">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-gaming-neon-blue">
-            Enviar Arquivo para o Grupo
+            Enviar Arquivo para o Espaço
           </DialogTitle>
         </DialogHeader>
         

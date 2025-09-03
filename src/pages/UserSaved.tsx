@@ -144,7 +144,7 @@ export default function UserSaved() {
                 <TabsTrigger value="all">Todos ({allItems.length})</TabsTrigger>
                 <TabsTrigger value="posts">Posts ({mockSavedItems.posts.length})</TabsTrigger>
                 <TabsTrigger value="comments">Comentários ({mockSavedItems.comments.length})</TabsTrigger>
-                <TabsTrigger value="groups">Grupos ({mockSavedItems.groups.length})</TabsTrigger>
+                <TabsTrigger value="groups">Espaços ({mockSavedItems.groups.length})</TabsTrigger>
                 <TabsTrigger value="links">Links ({mockSavedItems.links.length})</TabsTrigger>
               </TabsList>
               

@@ -187,7 +187,7 @@ export function AdminPosts() {
             </div>
             <Select>
               <SelectTrigger className="w-32">
-                <SelectValue placeholder="Grupo" />
+                <SelectValue placeholder="Espaço" />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Todos</SelectItem>
