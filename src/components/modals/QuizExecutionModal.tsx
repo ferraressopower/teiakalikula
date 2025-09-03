@@ -85,7 +85,7 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
     }
   };
 
-  const finishQuiz = (finalAnswers?: number[]) => {
+  const finishQuiz = async (finalAnswers?: number[]) => {
     const quizAnswers = finalAnswers || answers;
     const correctCount = quiz.questions.reduce((count, question, index) => {
       return count + (quizAnswers[index] === question.correctAnswer ? 1 : 0);
@@ -105,7 +105,7 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
     setResult(resultData);
 
     // Save quiz completion to progress
-    completeQuiz({
+    await completeQuiz({
       quizId: quiz.id,
       score,
       correctAnswers: correctCount,

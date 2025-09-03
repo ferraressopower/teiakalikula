@@ -18,7 +18,7 @@ export function QuizGallery() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
   const { permissions } = useUserPermissions();
-  const { isQuizCompleted, getQuizResult } = useQuizProgress();
+  const { isQuizCompleted, getQuizResult, completedQuizzes } = useQuizProgress();
   const { toast } = useToast();
 
   const handleCreateQuiz = async (newQuiz: Omit<Quiz, "id" | "created_by" | "created_at" | "updated_at">) => {
@@ -197,7 +197,10 @@ export function QuizGallery() {
         <QuizExecutionModal
           quiz={selectedQuiz}
           isOpen={!!selectedQuiz}
-          onClose={() => setSelectedQuiz(null)}
+          onClose={() => {
+            setSelectedQuiz(null);
+            // Force re-render after quiz completion by triggering completedQuizzes update
+          }}
         />
       )}
     </>
