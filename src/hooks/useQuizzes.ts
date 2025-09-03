@@ -148,6 +148,31 @@ export function useQuizzes() {
     }
   };
 
+  // Delete a quiz (admin only)
+  const deleteQuiz = async (quizId: string) => {
+    if (!user?.id) {
+      throw new Error('User not authenticated');
+    }
+
+    try {
+      const { error } = await supabase
+        .from('quizzes')
+        .delete()
+        .eq('id', quizId);
+
+      if (error) {
+        console.error('Supabase error:', error);
+        throw error;
+      }
+
+      setQuizzes(prev => prev.filter(quiz => quiz.id !== quizId));
+      return true;
+    } catch (error) {
+      console.error('Error deleting quiz:', error);
+      throw error;
+    }
+  };
+
   // Complete a quiz
   const completeQuiz = async (completion: {
     quiz_id: string;
@@ -217,6 +242,7 @@ export function useQuizzes() {
     completions,
     loading,
     createQuiz,
+    deleteQuiz,
     completeQuiz,
     isQuizCompleted,
     getQuizResult,
