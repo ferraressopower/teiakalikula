@@ -148,9 +148,9 @@ export function MobileActivities() {
                       {/* Content */}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0 flex-1">
+                          <div className="min-w-0 flex-1 pr-2">
                             <p className="text-xs leading-relaxed">
-                              <span className="font-medium text-white">
+                              <span className="font-medium text-white truncate inline-block max-w-[120px] align-bottom">
                                 {activity.user.name}
                               </span>
                               <span className="text-white/70 ml-1">
