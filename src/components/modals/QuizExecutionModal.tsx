@@ -7,6 +7,8 @@ import { Progress } from "@/components/ui/progress";
 import { Clock, CheckCircle, XCircle, ArrowLeft, Trophy, Timer } from "lucide-react";
 import { Quiz } from "@/hooks/useQuizzes";
 import { useQuizProgress } from "@/hooks/useQuizProgress";
+import { UpgradeModal } from "@/components/modals/UpgradeModal";
+import { useSubscription } from "@/hooks/useSubscription";
 
 interface QuizExecutionModalProps {
   quiz: Quiz;

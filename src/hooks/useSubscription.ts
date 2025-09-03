@@ -100,9 +100,9 @@ export function useSubscription() {
     switch (feature) {
       case 'spaces':
       case 'events':
-        return ['monthly', 'intermediate', 'premium'].includes(plan);
+        return ['monthly', 'premium'].includes(plan);
       case 'exclusive_content':
-        return ['intermediate', 'premium'].includes(plan);
+        return ['premium'].includes(plan);
       case 'lovable_remix':
         return plan === 'premium';
       default:
