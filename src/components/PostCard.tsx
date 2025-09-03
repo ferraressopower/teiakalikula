@@ -20,6 +20,7 @@ import { useSavedPosts } from "@/hooks/useSavedPosts";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { EmojiPicker } from "@/components/EmojiPicker";
 import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
+import { usePostPin } from "@/hooks/usePostPin";
 interface PostCardProps {
   id?: string | number;
   authorUserId?: string;
@@ -94,12 +95,13 @@ export function PostCard({
   } = useAuth();
   const {
     updatePost,
-    deletePost,
-    togglePinPost
+    deletePost
   } = usePosts();
   const {
     permissions
   } = useUserPermissions();
+  
+  const { togglePinPost } = usePostPin();
 
   // Convert id to string if needed
   const postId = typeof id === 'string' ? id : id?.toString() || '';

@@ -1,11 +1,14 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams } from "react-router-dom";
-import { toast } from "@/components/ui/sonner";
+import { toast } from "@/hooks/use-toast";
 import { useGroups } from "@/contexts/GroupContext";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useFavorites } from "@/hooks/useFavorites";
 import { usePosts } from "@/hooks/usePosts";
 import { useGroupMembersProfiles } from "@/hooks/useGroupMembersProfiles";
+import { useEvents } from "@/hooks/useEvents";
+import { useGroupFiles } from "@/hooks/useGroupFiles";
+import { usePostPin } from "@/hooks/usePostPin";
 import { PostCard } from "@/components/PostCard";
 import { CreatePost } from "@/components/CreatePost";
 import { Header } from "@/components/Header";
@@ -52,47 +55,6 @@ import {
   Trash2
 } from "lucide-react";
 
-const mockEvents = [
-  {
-    id: 1,
-    title: "Web3 Meetup São Paulo",
-    date: "2024-02-15",
-    time: "19:00",
-    description: "Encontro presencial para discutir as últimas tendências em blockchain e DeFi",
-    participants: 45,
-    maxParticipants: 60,
-    isParticipating: false
-  },
-  {
-    id: 2,
-    title: "Workshop: Smart Contracts",
-    date: "2024-02-20",
-    time: "20:00",
-    description: "Aprenda a desenvolver smart contracts do zero usando Solidity",
-    participants: 28,
-    maxParticipants: 30,
-    isParticipating: true
-  }
-];
-
-const mockFiles = [
-  {
-    id: 1,
-    name: "Guia_Completo_DeFi.pdf",
-    type: "PDF",
-    size: "2.5 MB",
-    uploadedBy: "Admin",
-    uploadDate: "2024-01-15"
-  },
-  {
-    id: 2,
-    name: "roadmap_web3_2024.jpg",
-    type: "Imagem",
-    size: "1.2 MB",
-    uploadedBy: "João Silva",
-    uploadDate: "2024-01-20"
-  }
-];
 
 export default function GroupDetail() {
   const { id } = useParams();
@@ -108,17 +70,20 @@ export default function GroupDetail() {
   const [isPostEditorOpen, setIsPostEditorOpen] = useState(false);
   const [isFileUploadOpen, setIsFileUploadOpen] = useState(false);
   const [isGroupSettingsOpen, setIsGroupSettingsOpen] = useState(false);
-  const [events, setEvents] = useState(mockEvents);
-  const [files, setFiles] = useState(mockFiles);
   const [fileSearchTerm, setFileSearchTerm] = useState("");
   
   const { getGroupById, leaveGroup } = useGroups();
   const { permissions } = useUserPermissions();
   const { toggleFavorite, isFavorite } = useFavorites();
   const { getPostsByGroup, createPost } = usePosts();
-
+  
   // Memoizar dados do grupo para evitar re-renders desnecessários
   const groupId = id || "1";
+  
+  // Real data hooks
+  const { events, loading: eventsLoading } = useEvents();
+  const { files, loading: filesLoading, uploadFile, deleteFile, downloadFile } = useGroupFiles(groupId);
+  const { togglePinPost } = usePostPin();
   const currentGroup = useMemo(() => getGroupById(groupId), [getGroupById, groupId]);
   
   // Usar o hook para buscar membros do grupo
@@ -173,8 +138,9 @@ export default function GroupDetail() {
   const handleLeaveGroup = useCallback(() => {
     leaveGroup(groupId);
     
-    toast(`Você saiu do grupo ${displayGroup.name}`, {
-      description: "Agora você pode entrar novamente na página de grupos.",
+    toast({
+      title: "Grupo abandonado",
+      description: `Você saiu do grupo ${displayGroup.name}. Agora você pode entrar novamente na página de grupos.`,
     });
     
     setTimeout(() => {
@@ -187,14 +153,16 @@ export default function GroupDetail() {
     toggleFavorite(groupIdNum);
     
     const isFav = isFavorite(groupIdNum);
-    toast(isFav ? "Grupo adicionado aos favoritos!" : "Grupo removido dos favoritos", {
-      description: isFav ? "Você pode encontrá-lo na sua lista de favoritos." : "",
+    toast({
+      title: isFav ? "Favorito adicionado" : "Favorito removido",
+      description: isFav ? "Grupo adicionado aos favoritos!" : "Grupo removido dos favoritos",
     });
   }, [toggleFavorite, isFavorite, groupId]);
 
   const handleSettingsClick = useCallback(() => {
     if (!permissions.canModerateGroups && !displayGroup.isAdmin) {
-      toast("Acesso restrito", {
+      toast({
+        title: "Acesso restrito",
         description: "Apenas administradores e moderadores podem acessar as configurações do grupo.",
       });
       return;
@@ -234,47 +202,9 @@ export default function GroupDetail() {
     console.log('Publicando post completo:', data);
   };
 
-  const handleEventParticipation = useCallback((eventId: number) => {
-    setEvents(prev => prev.map(event => {
-      if (event.id === eventId) {
-        const isCurrentlyParticipating = event.isParticipating;
-        const newParticipantCount = isCurrentlyParticipating 
-          ? event.participants - 1 
-          : event.participants + 1;
-        
-        toast(
-          isCurrentlyParticipating 
-            ? "Você cancelou sua participação no evento" 
-            : "Participação confirmada no evento!",
-          {
-            description: isCurrentlyParticipating 
-              ? "Você pode confirmar novamente a qualquer momento." 
-              : "Você receberá lembretes sobre o evento."
-          }
-        );
-
-        return {
-          ...event,
-          isParticipating: !isCurrentlyParticipating,
-          participants: newParticipantCount
-        };
-      }
-      return event;
-    }));
-  }, []);
-
-  const handleFileUpload = useCallback((file: File) => {
-    const newFile = {
-      id: files.length + 1,
-      name: file.name,
-      type: file.type === "application/pdf" ? "PDF" : "Arquivo", 
-      size: formatFileSize(file.size),
-      uploadedBy: "Você",
-      uploadDate: new Date().toISOString().split('T')[0]
-    };
-    
-    setFiles(prev => [newFile, ...prev]);
-  }, [files.length]);
+  const handlePinPost = useCallback(async (postId: string) => {
+    await togglePinPost(postId);
+  }, [togglePinPost]);
 
   const formatFileSize = (bytes: number) => {
     if (bytes === 0) return '0 Bytes';
@@ -284,16 +214,19 @@ export default function GroupDetail() {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
-  const handleFileDownload = useCallback((fileName: string) => {
-    toast("Download iniciado", {
-      description: `Baixando ${fileName}...`
-    });
-  }, []);
+  const handleFileUpload = useCallback(async (file: File) => {
+    await uploadFile(file);
+    setIsFileUploadOpen(false);
+  }, [uploadFile]);
+
+  const handleFileDownload = useCallback((fileUrl: string, fileName: string) => {
+    downloadFile(fileUrl, fileName);
+  }, [downloadFile]);
 
   const filteredFiles = useMemo(() => 
     files.filter(file => 
-      file.name.toLowerCase().includes(fileSearchTerm.toLowerCase()) ||
-      file.type.toLowerCase().includes(fileSearchTerm.toLowerCase())
+      file.file_name.toLowerCase().includes(fileSearchTerm.toLowerCase()) ||
+      file.file_type.toLowerCase().includes(fileSearchTerm.toLowerCase())
     ), [files, fileSearchTerm]
   );
 
@@ -515,61 +448,58 @@ export default function GroupDetail() {
           </div>
           
           <div className="space-y-4">
-            {events
-              .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-              .map((event) => (
-              <Card key={event.id} className="bg-gaming-surface border-gaming-accent">
-                <CardContent className="p-4 sm:p-6">
-                  <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
-                    <div className="flex-1 w-full">
-                      <div className="flex items-center justify-between mb-2">
-                        <h3 className="text-lg sm:text-xl font-semibold">{event.title}</h3>
-                        {permissions.canModerateGroups && (
-                          <div className="flex space-x-2">
-                            <Button size="sm" variant="ghost" className="text-gaming-neon-blue hover:text-gaming-neon-blue hover:bg-gaming-neon-blue/10">
-                              <Edit3 className="h-4 w-4" />
-                            </Button>
-                            <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-400 hover:bg-red-400/10">
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        )}
-                      </div>
-                      <p className="text-muted-foreground mb-4 text-sm sm:text-base">{event.description}</p>
-                      <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-4 text-xs sm:text-sm text-muted-foreground">
-                        <span className="flex items-center space-x-1">
-                          <Calendar className="h-4 w-4" />
-                          <span>{new Date(event.date).toLocaleDateString('pt-BR')} às {event.time}</span>
-                        </span>
-                        <span className="flex items-center space-x-1">
-                          <UserPlus className="h-4 w-4" />
-                          <span>{event.participants}/{event.maxParticipants} participantes</span>
-                        </span>
-                      </div>
-                    </div>
-                    <Button 
-                      variant={event.isParticipating ? "outline" : "gaming"}
-                      onClick={() => handleEventParticipation(event.id)}
-                      disabled={!event.isParticipating && event.participants >= event.maxParticipants}
-                      className={`${event.isParticipating ? "border-gaming-neon-green text-gaming-neon-green hover:bg-gaming-neon-green/10" : ""} w-full sm:w-auto text-sm`}
-                      size="sm"
-                    >
-                      {event.isParticipating ? (
-                        <>
-                          <Check className="h-4 w-4 mr-2" />
-                          Participando
-                        </>
-                      ) : (
-                        <>
-                          <UserPlus className="h-4 w-4 mr-2" />
-                          {event.participants >= event.maxParticipants ? "Lotado" : "Participar"}
-                        </>
-                      )}
-                    </Button>
-                  </div>
+            {eventsLoading ? (
+              <Card className="bg-gaming-surface border-gaming-accent">
+                <CardContent className="p-6 text-center">
+                  <p className="text-muted-foreground">Carregando eventos...</p>
                 </CardContent>
               </Card>
-            ))}
+            ) : events.length === 0 ? (
+              <Card className="bg-gaming-surface border-gaming-accent">
+                <CardContent className="p-6 text-center">
+                  <Calendar className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                  <h3 className="text-lg font-medium mb-2">Nenhum evento disponível</h3>
+                  <p className="text-muted-foreground">Ainda não há eventos criados para este grupo.</p>
+                </CardContent>
+              </Card>
+            ) : (
+              events
+                .sort((a, b) => new Date(a.date_time).getTime() - new Date(b.date_time).getTime())
+                .map((event) => (
+                  <Card key={event.id} className="bg-gaming-surface border-gaming-accent">
+                    <CardContent className="p-4 sm:p-6">
+                      <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+                        <div className="flex-1 w-full">
+                          <div className="flex items-center justify-between mb-2">
+                            <h3 className="text-lg sm:text-xl font-semibold">{event.title}</h3>
+                            {permissions.canModerateGroups && (
+                              <div className="flex space-x-2">
+                                <Button size="sm" variant="ghost" className="text-gaming-neon-blue hover:text-gaming-neon-blue hover:bg-gaming-neon-blue/10">
+                                  <Edit3 className="h-4 w-4" />
+                                </Button>
+                                <Button size="sm" variant="ghost" className="text-red-400 hover:text-red-400 hover:bg-red-400/10">
+                                  <Trash2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                          <p className="text-muted-foreground mb-4 text-sm sm:text-base">{event.description}</p>
+                          <div className="flex flex-col sm:flex-row items-start sm:items-center space-y-2 sm:space-y-0 sm:space-x-4 text-xs sm:text-sm text-muted-foreground">
+                            <span className="flex items-center space-x-1">
+                              <Calendar className="h-4 w-4" />
+                              <span>{new Date(event.date_time).toLocaleDateString('pt-BR')}</span>
+                            </span>
+                            <span className="flex items-center space-x-1">
+                              <UserPlus className="h-4 w-4" />
+                              <span>{event.location}</span>
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))
+            )}
           </div>
         </TabsContent>
 
@@ -609,46 +539,68 @@ export default function GroupDetail() {
             </Card>
           )}
           
-          <div className="space-y-4">
-            {filteredFiles.map((file) => (
-              <Card key={file.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-colors">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3 flex-1 min-w-0">
-                      <div className="w-10 h-10 bg-gaming-neon-blue/20 rounded-lg flex items-center justify-center flex-shrink-0">
-                        <FileText className="h-5 w-5 text-gaming-neon-blue" />
+          {filesLoading ? (
+            <Card className="bg-gaming-surface border-gaming-accent">
+              <CardContent className="p-6 text-center">
+                <p className="text-muted-foreground">Carregando arquivos...</p>
+              </CardContent>
+            </Card>
+          ) : filteredFiles.length === 0 && !fileSearchTerm ? (
+            <Card className="bg-gaming-surface border-gaming-accent">
+              <CardContent className="p-6 sm:p-8 text-center">
+                <FileText className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium mb-2">Nenhum arquivo compartilhado</h3>
+                <p className="text-muted-foreground">
+                  {permissions.canModerateGroups 
+                    ? "Use o botão 'Upload Arquivo' para adicionar arquivos ao grupo" 
+                    : "Administradores podem compartilhar arquivos neste grupo"
+                  }
+                </p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="space-y-4">
+              {filteredFiles.map((file) => (
+                <Card key={file.id} className="bg-gaming-surface border-gaming-accent hover:border-gaming-neon-blue/50 transition-colors">
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3 flex-1 min-w-0">
+                        <div className="w-10 h-10 bg-gaming-neon-blue/20 rounded-lg flex items-center justify-center flex-shrink-0">
+                          <FileText className="h-5 w-5 text-gaming-neon-blue" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <h4 className="font-medium truncate">{file.file_name}</h4>
+                          <p className="text-sm text-muted-foreground">
+                            {formatFileSize(file.file_size)} • Por Admin • {new Date(file.created_at).toLocaleDateString('pt-BR')}
+                          </p>
+                        </div>
                       </div>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="font-medium truncate">{file.name}</h4>
-                        <p className="text-sm text-muted-foreground">
-                          {file.size} • Por {file.uploadedBy} • {new Date(file.uploadDate).toLocaleDateString('pt-BR')}
-                        </p>
-                      </div>
-                    </div>
-                    <div className="flex space-x-2 flex-shrink-0">
-                      <Button 
-                        size="sm" 
-                        variant="ghost" 
-                        className="text-gaming-neon-blue hover:text-gaming-neon-blue hover:bg-gaming-neon-blue/10"
-                        onClick={() => handleFileDownload(file.name)}
-                      >
-                        <Download className="h-4 w-4" />
-                      </Button>
-                      {permissions.canModerateGroups && (
+                      <div className="flex space-x-2 flex-shrink-0">
                         <Button 
                           size="sm" 
                           variant="ghost" 
-                          className="text-red-400 hover:text-red-400 hover:bg-red-400/10"
+                          className="text-gaming-neon-blue hover:text-gaming-neon-blue hover:bg-gaming-neon-blue/10"
+                          onClick={() => handleFileDownload(file.file_url, file.file_name)}
                         >
-                          <Trash2 className="h-4 w-4" />
+                          <Download className="h-4 w-4" />
                         </Button>
-                      )}
+                        {permissions.canModerateGroups && (
+                          <Button 
+                            size="sm" 
+                            variant="ghost" 
+                            className="text-red-400 hover:text-red-400 hover:bg-red-400/10"
+                            onClick={() => deleteFile(file.id)}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
         </TabsContent>
 
         {/* Pinned Tab */}
@@ -685,7 +637,7 @@ export default function GroupDetail() {
         </TabsContent>
       </Tabs>
     </>
-  ), [displayGroup, activeTab, groupPosts, pinnedPosts, events, filteredFiles, fileSearchTerm, permissions, handleLeaveGroup, handleFavoriteToggle, handleSettingsClick, handlePostCreated, handleEventParticipation, handleFileDownload, isFavorite, groupId, groupMembers, membersLoading, isMobile]);
+  ), [displayGroup, activeTab, groupPosts, pinnedPosts, events, filteredFiles, fileSearchTerm, permissions, handleLeaveGroup, handleFavoriteToggle, handleSettingsClick, handlePostCreated, handleFileDownload, isFavorite, groupId, groupMembers, membersLoading, isMobile, eventsLoading, filesLoading, deleteFile, formatFileSize]);
 
   return (
     <div className="min-h-screen bg-background">
