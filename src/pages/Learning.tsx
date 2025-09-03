@@ -3,6 +3,7 @@ import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
 import { QuizGallery } from "@/components/QuizGallery";
+import { QuizProgressBar } from "@/components/QuizProgressBar";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 const Learning = () => {
@@ -38,6 +39,7 @@ const Learning = () => {
           {/* Conteúdo Principal Mobile */}
           <div className="flex-1">
             <div className="max-w-full mx-auto p-4">
+              <QuizProgressBar />
               <QuizGallery />
             </div>
           </div>
@@ -47,6 +49,7 @@ const Learning = () => {
         <div className="flex w-full">
           <Sidebar />
           <div className="flex-1 max-w-6xl mx-auto p-6">
+            <QuizProgressBar />
             <QuizGallery />
           </div>
           <RightSidebar />

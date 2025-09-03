@@ -339,6 +339,33 @@ export type Database = {
         }
         Relationships: []
       }
+      monthly_quiz_usage: {
+        Row: {
+          created_at: string
+          id: string
+          month_year: string
+          quiz_count: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          month_year: string
+          quiz_count?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          month_year?: string
+          quiz_count?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       notifications: {
         Row: {
           created_at: string
@@ -688,6 +715,39 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          plan: Database["public"]["Enums"]["subscription_plan"]
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          plan?: Database["public"]["Enums"]["subscription_plan"]
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          plan?: Database["public"]["Enums"]["subscription_plan"]
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_achievements: {
         Row: {
           achievement_id: number
@@ -798,6 +858,10 @@ export type Database = {
         }
         Returns: number
       }
+      can_access_feature: {
+        Args: { feature_name: string; user_uuid: string }
+        Returns: boolean
+      }
       create_activity: {
         Args: {
           p_action_text: string
@@ -824,9 +888,17 @@ export type Database = {
         }
         Returns: string
       }
+      get_monthly_quiz_count: {
+        Args: { user_uuid: string }
+        Returns: number
+      }
       get_user_role: {
         Args: { user_uuid: string }
         Returns: Database["public"]["Enums"]["user_role"]
+      }
+      get_user_subscription: {
+        Args: { user_uuid: string }
+        Returns: Database["public"]["Enums"]["subscription_plan"]
       }
       global_search: {
         Args: { search_term: string }
@@ -842,8 +914,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      increment_quiz_count: {
+        Args: { user_uuid: string }
+        Returns: number
+      }
     }
     Enums: {
+      subscription_plan: "free" | "monthly" | "intermediate" | "premium"
       user_role: "admin" | "user"
     }
     CompositeTypes: {
@@ -972,6 +1049,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      subscription_plan: ["free", "monthly", "intermediate", "premium"],
       user_role: ["admin", "user"],
     },
   },
