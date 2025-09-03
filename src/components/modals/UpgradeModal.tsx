@@ -2,8 +2,12 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Check, Zap, Crown, Sparkles } from 'lucide-react';
+import { Check, Crown, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
+import { useSubscription } from '@/hooks/useSubscription';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -13,6 +17,9 @@ interface UpgradeModalProps {
 
 export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
+  const { refreshSubscription } = useSubscription();
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
   const plans = [
     {
@@ -21,7 +28,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       price: 'R$ 29,90',
       period: '/mês',
       icon: <Sparkles className="h-5 w-5" />,
-      popular: false,
+      popular: true,
       features: [
         'Quizzes ilimitados',
         'Acesso aos Espaços da Comunidade',
@@ -30,25 +37,8 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       ]
     },
     {
-      id: 'intermediate',
-      name: 'Intermediário',
-      price: 'R$ 143,52',
-      period: '/6 meses',
-      originalPrice: 'R$ 179,40',
-      discount: '20% OFF',
-      icon: <Zap className="h-5 w-5" />,
-      popular: true,
-      features: [
-        'Todos os benefícios do Mensal',
-        'Conteúdos exclusivos nos Espaços',
-        'Projetos Lovable para remix',
-        'Selo ⚡Intermediário no perfil',
-        'Desconto de 20%'
-      ]
-    },
-    {
       id: 'premium',
-      name: 'Premium',
+      name: 'Premium (Anual)',
       price: 'R$ 251,16',
       period: '/ano',
       originalPrice: 'R$ 358,80',
@@ -56,25 +46,71 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       icon: <Crown className="h-5 w-5" />,
       popular: false,
       features: [
-        'Todos os benefícios do Intermediário',
+        'Todos os benefícios do Mensal',
         'Remix completo da comunidade',
         'Prompts exclusivos Premium',
         'Selo ⚡Premium no perfil',
-        'Desconto de 30%',
-        'Acesso vitalício a atualizações'
+        'Desconto de 30%'
       ]
     }
   ];
 
-  const handleUpgrade = (planId: string) => {
-    toast({
-      title: 'Redirecionando para pagamento',
-      description: `Você será redirecionado para completar a assinatura do plano ${planId}.`,
-    });
-    
-    // TODO: Implement payment integration
-    console.log('Upgrading to plan:', planId);
-    onClose();
+  const handleUpgrade = async (planId: string) => {
+    if (!user) {
+      toast({ title: 'Faça login para continuar', variant: 'destructive' });
+      return;
+    }
+    try {
+      setLoadingPlan(planId);
+
+      const now = new Date();
+      const expires = new Date(now);
+      if (planId === 'monthly') {
+        expires.setMonth(expires.getMonth() + 1);
+      } else if (planId === 'premium') {
+        expires.setFullYear(expires.getFullYear() + 1);
+      }
+
+      const { data: existing } = await supabase
+        .from('subscriptions')
+        .select('id')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (existing?.id) {
+        const { error: updateError } = await supabase
+          .from('subscriptions')
+          .update({
+            plan: planId === 'monthly' ? 'monthly' : 'premium',
+            status: 'active',
+            started_at: now.toISOString(),
+            expires_at: expires.toISOString(),
+            updated_at: now.toISOString(),
+          })
+          .eq('id', existing.id);
+        if (updateError) throw updateError;
+      } else {
+        const { error: insertError } = await supabase
+          .from('subscriptions')
+          .insert({
+            user_id: user.id,
+            plan: planId === 'monthly' ? 'monthly' : 'premium',
+            status: 'active',
+            started_at: now.toISOString(),
+            expires_at: expires.toISOString(),
+          });
+        if (insertError) throw insertError;
+      }
+
+      await refreshSubscription();
+      toast({ title: 'Plano ativado com sucesso!' });
+      onClose();
+    } catch (error) {
+      console.error('Erro ao ativar plano', error);
+      toast({ title: 'Erro ao ativar plano', variant: 'destructive' });
+    } finally {
+      setLoadingPlan(null);
+    }
   };
 
   return (
@@ -91,7 +127,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
           )}
         </DialogHeader>
 
-        <div className="grid md:grid-cols-3 gap-6 mt-6">
+        <div className="grid md:grid-cols-2 gap-6 mt-6">
           {plans.map((plan) => (
             <Card 
               key={plan.id} 

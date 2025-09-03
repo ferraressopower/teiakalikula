@@ -39,8 +39,8 @@ export function AccessRestrictionMessage({
         return {
           icon: <Zap className="h-8 w-8 text-amber-500" />,
           title: title || 'Conteúdo Exclusivo',
-          description: description || 'Este conteúdo é exclusivo para membros Intermediário e Premium.',
-          requiredPlan: 'Intermediário ou Premium'
+          description: description || 'Este conteúdo é exclusivo para membros Premium.',
+          requiredPlan: 'Premium'
         };
       case 'lovable_remix':
         return {

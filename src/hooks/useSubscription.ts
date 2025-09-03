@@ -135,8 +135,6 @@ export function useSubscription() {
     if (!subscription) return null;
     
     switch (subscription.plan) {
-      case 'intermediate':
-        return '⚡Intermediário';
       case 'premium':
         return '⚡Premium';
       default:
