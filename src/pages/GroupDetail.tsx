@@ -30,7 +30,19 @@ import { PollModal } from "@/components/modals/PollModal";
 import { PostEditorModal } from "@/components/modals/PostEditorModal";
 import { FileUploadModal } from "@/components/modals/FileUploadModal";
 import { GroupSettingsModal } from "@/components/modals/GroupSettingsModal";
+import { EditGroupModal } from "@/components/modals/EditGroupModal";
 import { Users, Settings, Star, Plus, Image as ImageIcon, Video, BarChart3, Calendar, FileText, Pin, Upload, Heart, MessageCircle, Share2, Download, UserPlus, LogOut, Search, Check, X, Edit3, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 export default function GroupDetail() {
   const {
     id
@@ -47,6 +59,9 @@ export default function GroupDetail() {
   const [isPostEditorOpen, setIsPostEditorOpen] = useState(false);
   const [isFileUploadOpen, setIsFileUploadOpen] = useState(false);
   const [isGroupSettingsOpen, setIsGroupSettingsOpen] = useState(false);
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [fileSearchTerm, setFileSearchTerm] = useState("");
   const {
     getGroupById,
@@ -171,6 +186,38 @@ export default function GroupDetail() {
     }));
     console.log('Salvando alterações do grupo:', updatedGroupData);
   }, []);
+
+  const handleGroupUpdatedEdit = useCallback((updatedGroupData: any) => {
+    setGroupData(prev => ({
+      ...prev,
+      ...updatedGroupData,
+    }));
+  }, []);
+
+  const handleConfirmDelete = useCallback(async () => {
+    try {
+      setDeleting(true);
+      const { error } = await supabase
+        .from('groups')
+        .delete()
+        .eq('id', displayGroup.id);
+      if (error) throw error;
+      toast({
+        title: 'Espaço excluído',
+        description: 'O espaço foi removido com sucesso.'
+      });
+      navigate('/groups');
+    } catch (error) {
+      console.error('Erro ao excluir espaço:', error);
+      toast({
+        title: 'Erro ao excluir',
+        description: 'Verifique se você tem permissão de administrador.'
+      });
+    } finally {
+      setDeleting(false);
+      setDeleteOpen(false);
+    }
+  }, [displayGroup.id, navigate]);
   const handleImageSubmit = (data: {
     text: string;
     image: File | null;
@@ -284,6 +331,28 @@ export default function GroupDetail() {
           <Button size="icon" variant="ghost" className={`bg-black/20 text-white hover:bg-black/40 transition-all duration-300 ${isFavorite(parseInt(groupId)) ? 'text-yellow-400 hover:text-yellow-300' : 'hover:text-yellow-400'}`} onClick={handleFavoriteToggle}>
             <Star className={`h-3 w-3 sm:h-4 sm:w-4 transition-all duration-300 ${isFavorite(parseInt(groupId)) ? 'fill-current' : ''}`} />
           </Button>
+          {permissions.isAdmin && (
+            <>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="bg-black/20 text-white hover:bg-black/40 hover:text-blue-400 transition-all duration-300"
+                onClick={() => setIsEditOpen(true)}
+                aria-label="Editar espaço"
+              >
+                <Edit3 className="h-3 w-3 sm:h-4 sm:w-4" />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="bg-black/20 text-red-400 hover:bg-black/40 hover:text-red-300 transition-all duration-300"
+                onClick={() => setDeleteOpen(true)}
+                aria-label="Excluir espaço"
+              >
+                <Trash2 className="h-3 w-3 sm:h-4 sm:w-4" />
+              </Button>
+            </>
+          )}
           <Button size="icon" variant="ghost" className={`bg-black/20 text-white hover:bg-black/40 transition-all duration-300 ${!permissions.canModerateGroups && !displayGroup.isAdmin ? 'opacity-50 cursor-not-allowed' : 'hover:text-blue-400'}`} onClick={handleSettingsClick}>
             <Settings className="h-3 w-3 sm:h-4 sm:w-4" />
           </Button>
@@ -535,5 +604,31 @@ export default function GroupDetail() {
       <PostEditorModal isOpen={isPostEditorOpen} onClose={() => setIsPostEditorOpen(false)} onSubmit={handlePostSubmit} groupName={displayGroup?.name || ""} />
       <FileUploadModal isOpen={isFileUploadOpen} onClose={() => setIsFileUploadOpen(false)} onSubmit={handleFileUpload} groupName={displayGroup.name} />
       <GroupSettingsModal isOpen={isGroupSettingsOpen} onClose={() => setIsGroupSettingsOpen(false)} group={displayGroup} onSave={handleGroupSave} />
+
+      {/* Edit group (real data) */}
+      <EditGroupModal
+        open={isEditOpen}
+        onOpenChange={setIsEditOpen}
+        group={displayGroup}
+        onGroupUpdated={handleGroupUpdatedEdit}
+      />
+
+      {/* Delete confirmation */}
+      <AlertDialog open={deleteOpen} onOpenChange={setDeleteOpen}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir espaço</AlertDialogTitle>
+            <AlertDialogDescription>
+              Tem certeza que deseja excluir este espaço? Esta ação não pode ser desfeita.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={handleConfirmDelete} className="bg-red-600 hover:bg-red-700">
+              {deleting ? 'Excluindo...' : 'Excluir'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>;
 }
