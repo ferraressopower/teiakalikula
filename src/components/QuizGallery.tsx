@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Clock, BookOpen, Plus, Play, CheckCircle } from "lucide-react";
+import { Clock, BookOpen, Plus, Play, CheckCircle, X } from "lucide-react";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useQuizProgress } from "@/hooks/useQuizProgress";
 import { useQuizzes, Quiz, QuizQuestion } from "@/hooks/useQuizzes";
@@ -14,7 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 export type { Quiz, QuizQuestion };
 
 export function QuizGallery() {
-  const { quizzes, loading, createQuiz, refetch } = useQuizzes();
+  const { quizzes, loading, createQuiz, deleteQuiz, refetch } = useQuizzes();
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [selectedQuiz, setSelectedQuiz] = useState<Quiz | null>(null);
   const { permissions } = useUserPermissions();
@@ -43,6 +43,23 @@ export function QuizGallery() {
       toast({
         title: "Erro ao criar quiz",
         description: "Ocorreu um erro ao salvar o quiz. Tente novamente.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDeleteQuiz = async (quizId: string, quizTitle: string) => {
+    try {
+      await deleteQuiz(quizId);
+      toast({
+        title: "Quiz excluído com sucesso!",
+        description: `O quiz "${quizTitle}" foi removido.`,
+      });
+    } catch (error) {
+      console.error('Erro ao excluir quiz:', error);
+      toast({
+        title: "Erro ao excluir quiz",
+        description: "Ocorreu um erro ao excluir o quiz. Tente novamente.",
         variant: "destructive",
       });
     }
@@ -119,9 +136,21 @@ export function QuizGallery() {
             {quizzes.length > 0 && quizzes.filter(quiz => !isQuizCompleted(quiz.id)).map((quiz) => (
             <Card 
               key={quiz.id} 
-              className="bg-gaming-surface border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group"
+              className="bg-gaming-surface border-border/50 hover:border-gaming-neon-blue/60 hover:shadow-neon hover:scale-105 transition-all duration-300 cursor-pointer group relative"
               onClick={() => setSelectedQuiz(quiz)}
             >
+              {permissions.isAdmin && (
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDeleteQuiz(quiz.id, quiz.title);
+                  }}
+                  className="absolute top-2 right-2 p-1 rounded-full bg-destructive/20 hover:bg-destructive/30 text-destructive hover:text-destructive transition-colors z-10"
+                  title="Excluir quiz"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              )}
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between mb-2">
                   <Badge className={`border ${getDifficultyColor(quiz.difficulty)}`}>
