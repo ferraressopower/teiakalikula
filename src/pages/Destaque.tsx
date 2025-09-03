@@ -3,8 +3,6 @@ import { useState } from "react";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
-import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
-import { useSubscription } from "@/hooks/useSubscription";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +27,6 @@ const Destaque = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const isMobile = useIsMobile();
-  const { canAccessFeature, loading: subscriptionLoading } = useSubscription();
   
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -54,59 +51,13 @@ const Destaque = () => {
   console.log('Registered users:', registeredUsers);
   console.log('Users loading:', usersLoading);
   
-  if (eventLoading || subscriptionLoading) {
+  if (eventLoading) {
     return (
       <div className="min-h-screen bg-background">
         <Header onMenuToggle={toggleSidebar} />
         <div className="flex justify-center items-center min-h-[50vh]">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
         </div>
-      </div>
-    );
-  }
-
-  // Check if user can access events
-  if (!canAccessFeature('events')) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header onMenuToggle={toggleSidebar} />
-        
-        {isMobile ? (
-          <div className="flex flex-col w-full">
-            {sidebarOpen && (
-              <div 
-                className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-                onClick={() => setSidebarOpen(false)}
-              />
-            )}
-            
-            <div className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card border-r border-border z-50 transition-transform duration-300 ease-in-out ${
-              sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-            } w-64 lg:hidden`}>
-              <Sidebar />
-            </div>
-
-            <div className="flex-1 p-4">
-              <AccessRestrictionMessage 
-                feature="events"
-                title="Eventos da Comunidade"
-                description="Os eventos são exclusivos para membros Pro. Faça upgrade para participar e interagir."
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex w-full">
-            <Sidebar />
-            <div className="flex-1 max-w-6xl mx-auto p-6">
-              <AccessRestrictionMessage 
-                feature="events"
-                title="Eventos da Comunidade"
-                description="Os eventos são exclusivos para membros Pro. Faça upgrade para participar e interagir."
-              />
-            </div>
-            <RightSidebar />
-          </div>
-        )}
       </div>
     );
   }

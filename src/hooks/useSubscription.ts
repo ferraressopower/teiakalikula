@@ -15,15 +15,6 @@ export interface Subscription {
   updated_at: string;
 }
 
-export interface QuizUsage {
-  id: string;
-  user_id: string;
-  month_year: string;
-  quiz_count: number;
-  created_at: string;
-  updated_at: string;
-}
-
 export function useSubscription() {
   const { user } = useAuth();
   const [subscription, setSubscription] = useState<Subscription | null>(null);
@@ -161,48 +152,6 @@ export function useSubscription() {
   useEffect(() => {
     fetchSubscription();
     fetchQuizCount();
-  }, [user?.id]);
-
-  // Set up real-time subscription for subscription updates
-  useEffect(() => {
-    if (!user?.id) return;
-
-    const subscription_channel = supabase
-      .channel('subscription_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'subscriptions',
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          fetchSubscription();
-        }
-      )
-      .subscribe();
-
-    const quiz_channel = supabase
-      .channel('quiz_usage_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'monthly_quiz_usage',
-          filter: `user_id=eq.${user.id}`,
-        },
-        () => {
-          fetchQuizCount();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      subscription_channel.unsubscribe();
-      quiz_channel.unsubscribe();
-    };
   }, [user?.id]);
 
   return {

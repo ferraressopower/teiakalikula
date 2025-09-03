@@ -3,8 +3,6 @@ import { useState, useMemo } from "react";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
-import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
-import { useSubscription } from "@/hooks/useSubscription";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { GroupThumbnail } from "@/components/GroupThumbnail";
 import { Button } from "@/components/ui/button";
@@ -37,7 +35,6 @@ export default function Groups() {
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
-  const { canAccessFeature, loading: subscriptionLoading } = useSubscription();
 
   const {
     permissions,
@@ -157,62 +154,6 @@ export default function Groups() {
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
   };
-
-  if (subscriptionLoading) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header onMenuToggle={toggleSidebar} />
-        <div className="flex justify-center items-center min-h-[50vh]">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-        </div>
-      </div>
-    );
-  }
-
-  if (!canAccessFeature('spaces')) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Header onMenuToggle={toggleSidebar} />
-        
-        {isMobile ? (
-          <div className="flex flex-col w-full">
-            {sidebarOpen && (
-              <div 
-                className="fixed inset-0 bg-black/50 z-40 lg:hidden"
-                onClick={() => setSidebarOpen(false)}
-              />
-            )}
-            
-            <div className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card border-r border-border z-50 transition-transform duration-300 ease-in-out ${
-              sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-            } w-64 lg:hidden`}>
-              <Sidebar />
-            </div>
-
-            <div className="flex-1 p-4">
-              <AccessRestrictionMessage 
-                feature="spaces"
-                title="Espaços da Comunidade"
-                description="Os Espaços são exclusivos para membros Pro. Atualize seu plano para participar e interagir com a comunidade."
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex w-full">
-            <Sidebar />
-            <div className="flex-1 max-w-6xl mx-auto p-6">
-              <AccessRestrictionMessage 
-                feature="spaces"
-                title="Espaços da Comunidade"
-                description="Os Espaços são exclusivos para membros Pro. Atualize seu plano para participar e interagir com a comunidade."
-              />
-            </div>
-            <RightSidebar />
-          </div>
-        )}
-      </div>
-    );
-  }
 
   return (
     <div className="min-h-screen bg-background">
