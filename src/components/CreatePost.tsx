@@ -20,7 +20,7 @@ import { LinkModal } from "./modals/LinkModal";
 import { EmojiPicker } from "@/components/EmojiPicker";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
 
 interface CreatePostProps {
@@ -41,10 +41,14 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
   const { textareaRef, insertEmoji } = useTextareaEmoji(content, setContent);
   
   // Se um groupId foi fornecido, este componente está dentro de um espaço específico
   const isInGroup = !!groupId;
+  
+  // Verificar se estamos em uma página de evento/destaque (feed simplificado)
+  const isEventFeed = location.pathname.startsWith('/destaque/');
   
   // Filtrar apenas espaços que o usuário é membro, ordenados por favoritos primeiro
   const joinedGroups = groups
@@ -75,8 +79,8 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
               className="min-h-[100px] md:min-h-[120px] bg-gaming-dark border-border/50 focus:border-primary resize-none placeholder:text-muted-foreground/70 text-sm md:text-base"
             />
 
-            {/* Group Selector - Only show in main feed */}
-            {!isInGroup && (
+            {/* Group Selector - Only show in main feed and not in event feeds */}
+            {!isInGroup && !isEventFeed && (
               <div className="flex items-center">
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
@@ -152,15 +156,18 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
             {/* Actions */}
             <div className="flex flex-wrap items-center gap-2">
               <div className="flex items-center space-x-1 overflow-x-auto flex-shrink-0">
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-blue transition-colors flex-shrink-0"
-                  onClick={() => setImageModalOpen(true)}
-                >
-                  <Image className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Imagem</span>
-                </Button>
+                {/* Show image and link options only if NOT in event feed */}
+                {!isEventFeed && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="space-x-1 md:space-x-2 hover:text-gaming-neon-blue transition-colors flex-shrink-0"
+                    onClick={() => setImageModalOpen(true)}
+                  >
+                    <Image className="h-4 w-4" />
+                    <span className="hidden sm:inline text-xs md:text-sm">Imagem</span>
+                  </Button>
+                )}
 
                 <Button 
                   variant="ghost" 
@@ -172,15 +179,18 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   <span className="hidden sm:inline text-xs md:text-sm">Enquete</span>
                 </Button>
                 
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-purple transition-colors flex-shrink-0"
-                  onClick={() => setLinkModalOpen(true)}
-                >
-                  <Link className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Link</span>
-                </Button>
+                {/* Show link option only if NOT in event feed */}
+                {!isEventFeed && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="space-x-1 md:space-x-2 hover:text-gaming-neon-purple transition-colors flex-shrink-0"
+                    onClick={() => setLinkModalOpen(true)}
+                  >
+                    <Link className="h-4 w-4" />
+                    <span className="hidden sm:inline text-xs md:text-sm">Link</span>
+                  </Button>
+                )}
 
                 <EmojiPicker 
                   onEmojiSelect={insertEmoji}
