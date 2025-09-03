@@ -339,6 +339,57 @@ export type Database = {
         }
         Relationships: []
       }
+      notifications: {
+        Row: {
+          created_at: string
+          icon: string | null
+          id: string
+          link: string | null
+          message: string
+          read: boolean
+          related_comment_id: string | null
+          related_post_id: string | null
+          related_quiz_id: string | null
+          related_user_id: string | null
+          title: string
+          type: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          link?: string | null
+          message: string
+          read?: boolean
+          related_comment_id?: string | null
+          related_post_id?: string | null
+          related_quiz_id?: string | null
+          related_user_id?: string | null
+          title: string
+          type: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          icon?: string | null
+          id?: string
+          link?: string | null
+          message?: string
+          read?: boolean
+          related_comment_id?: string | null
+          related_post_id?: string | null
+          related_quiz_id?: string | null
+          related_user_id?: string | null
+          title?: string
+          type?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       post_comments: {
         Row: {
           content: string
@@ -754,6 +805,21 @@ export type Database = {
           p_target_id?: string
           p_target_text?: string
           p_target_type?: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      create_notification: {
+        Args: {
+          p_icon?: string
+          p_link?: string
+          p_message: string
+          p_related_comment_id?: string
+          p_related_post_id?: string
+          p_related_quiz_id?: string
+          p_related_user_id?: string
+          p_title: string
+          p_type: string
           p_user_id: string
         }
         Returns: string

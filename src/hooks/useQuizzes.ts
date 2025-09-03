@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useNotifications } from './useNotifications';
 
 export interface Quiz {
   id: string;
@@ -35,6 +36,7 @@ export interface QuizCompletion {
 
 export function useQuizzes() {
   const { user } = useAuth();
+  const { createQuizNotification } = useNotifications();
   const [quizzes, setQuizzes] = useState<Quiz[]>([]);
   const [completions, setCompletions] = useState<QuizCompletion[]>([]);
   const [loading, setLoading] = useState(true);
@@ -184,6 +186,15 @@ export function useQuizzes() {
       };
 
       setCompletions(prev => [...prev, newCompletion]);
+      
+      // Create notification for perfect score
+      if (newCompletion.score === 100) {
+        const quiz = quizzes.find(q => q.id === completion.quiz_id);
+        if (quiz) {
+          await createQuizNotification(quiz.title, newCompletion.score);
+        }
+      }
+      
       return newCompletion;
     } catch (error) {
       console.error('Error completing quiz:', error);

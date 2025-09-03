@@ -6,6 +6,7 @@ import { UserAvatarDropdown } from "./UserAvatarDropdown";
 import { OnlineUsersModal } from "./modals/OnlineUsersModal";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { ThemeToggle } from "./ThemeToggle";
+import { NotificationsDropdown } from "./NotificationsDropdown";
 
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
@@ -98,6 +99,9 @@ export function Header({ onMenuToggle }: HeaderProps) {
               <Users className="h-5 w-5" />
             </Button>
           )}
+
+          {/* Notifications */}
+          <NotificationsDropdown />
           
           {permissions.isAdmin && (
             <Button variant="ghost" size="icon" onClick={handleAdminSettings}>

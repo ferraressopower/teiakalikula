@@ -15,6 +15,7 @@ import { useState } from "react";
 import { usePostInteractions } from "@/hooks/usePostInteractions";
 import { usePosts } from "@/hooks/usePosts";
 import { ImageViewModal } from "@/components/modals/ImageViewModal";
+import { PostLikesModal } from "@/components/modals/PostLikesModal";
 import { LinkPreview } from "@/components/LinkPreview";
 import { useSavedPosts } from "@/hooks/useSavedPosts";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
@@ -153,6 +154,9 @@ export function PostCard({
 
   // Image viewer modal
   const [showImageModal, setShowImageModal] = useState(false);
+  
+  // Likes modal
+  const [showLikesModal, setShowLikesModal] = useState(false);
   const handleVote = (optionIndex: number) => {
     if (hasVoted || !pollData) return;
     const updatedOptions = pollData.options.map((option, index) => ({
@@ -446,10 +450,24 @@ export function PostCard({
         {/* Engagement */}
         <div className="flex items-center justify-between pt-3 border-t border-border/50">
           <div className="flex items-center space-x-1">
-            <Button variant="ghost" size="sm" onClick={handleLike} className={`space-x-2 transition-colors duration-200 ${realIsLiked ? 'text-red-500 hover:text-red-600' : 'text-muted-foreground hover:text-red-500'}`}>
-              <Heart className={`h-4 w-4 transition-all duration-200 ${realIsLiked ? 'fill-current' : ''}`} />
-              <span>{realLikesCount}</span>
-            </Button>
+            <div className="flex items-center">
+              <Button variant="ghost" size="sm" onClick={handleLike} className={`space-x-2 transition-colors duration-200 ${realIsLiked ? 'text-red-500 hover:text-red-600' : 'text-muted-foreground hover:text-red-500'}`}>
+                <Heart className={`h-4 w-4 transition-all duration-200 ${realIsLiked ? 'fill-current' : ''}`} />
+              </Button>
+              {realLikesCount > 0 && (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowLikesModal(true)}
+                  className="text-muted-foreground hover:text-foreground p-0 h-auto font-normal"
+                >
+                  {realLikesCount}
+                </Button>
+              )}
+              {realLikesCount === 0 && (
+                <span className="text-sm text-muted-foreground ml-2">0</span>
+              )}
+            </div>
             
             <Button variant="ghost" size="sm" onClick={() => setShowComments(!showComments)} className="space-x-2 hover:text-gaming-neon-blue">
               <MessageCircle className="h-4 w-4" />
@@ -603,6 +621,13 @@ export function PostCard({
 
         {/* Image View Modal */}
         {content.image && <ImageViewModal isOpen={showImageModal} onClose={() => setShowImageModal(false)} imageUrl={content.image} imageAlt="Imagem do post" />}
+        
+        {/* Post Likes Modal */}
+        <PostLikesModal 
+          isOpen={showLikesModal} 
+          onClose={() => setShowLikesModal(false)} 
+          postId={postId} 
+        />
       </CardContent>
     </Card>;
 }
