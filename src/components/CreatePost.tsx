@@ -169,15 +169,18 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   </Button>
                 )}
 
-                <Button 
-                  variant="ghost" 
-                  size="sm" 
-                  className="space-x-1 md:space-x-2 hover:text-gaming-neon-green transition-colors flex-shrink-0"
-                  onClick={() => setPollModalOpen(true)}
-                >
-                  <BarChart3 className="h-4 w-4" />
-                  <span className="hidden sm:inline text-xs md:text-sm">Enquete</span>
-                </Button>
+                {/* Show poll option only if NOT in event feed */}
+                {!isEventFeed && (
+                  <Button 
+                    variant="ghost" 
+                    size="sm" 
+                    className="space-x-1 md:space-x-2 hover:text-gaming-neon-green transition-colors flex-shrink-0"
+                    onClick={() => setPollModalOpen(true)}
+                  >
+                    <BarChart3 className="h-4 w-4" />
+                    <span className="hidden sm:inline text-xs md:text-sm">Enquete</span>
+                  </Button>
+                )}
                 
                 {/* Show link option only if NOT in event feed */}
                 {!isEventFeed && (
