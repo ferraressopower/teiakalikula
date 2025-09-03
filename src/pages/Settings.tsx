@@ -1,55 +1,122 @@
 import { useState } from "react";
-import { Save, Bell, User, Shield, Globe, Smartphone } from "lucide-react";
+import * as React from "react";
+import { Save, User, Shield, Crown, Link2, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
-import { useUserPermissions } from "@/hooks/useUserPermissions";
+import { useUserSettings } from "@/hooks/useUserSettings";
+import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { useToast } from "@/hooks/use-toast";
+import { NotificationsTab } from "@/components/settings/NotificationsTab";
+import { SubscriptionTab } from "@/components/settings/SubscriptionTab";
 
 export default function Settings() {
-  const { user } = useUserPermissions();
+  const { settings, loading, updateSettings, updateProfileInfo, getInviteUrl } = useUserSettings();
+  const { userProfile, getUserAvatar, getDisplayName } = useUserProfileContext();
   const { toast } = useToast();
   
-  const [settings, setSettings] = useState({
-    // Account Settings
-    name: user?.email?.split('@')[0] || 'Usuário',
-    email: user?.email || '',
-    bio: "Desenvolvedor apaixonado por tecnologia e gaming. Sempre em busca de novos desafios!",
-    location: "São Paulo, Brasil",
-    language: "pt-BR",
-    
-    // Notification Settings
-    emailNotifications: true,
-    pushNotifications: true,
-    newFollowers: true,
-    comments: true,
-    mentions: true,
-    groupUpdates: true,
-    weeklyDigest: false,
-    
-    // Privacy Settings
-    profileVisibility: "public",
-    showEmail: false,
-    showLocation: true,
+  const [accountData, setAccountData] = useState({
+    display_name: '',
+    location: '',
+    language: 'pt-BR',
   });
 
-  const handleSave = (section: string) => {
-    toast({
-      title: "Configurações salvas",
-      description: `As configurações de ${section} foram atualizadas com sucesso.`,
-    });
+  // Update account data when profile loads
+  React.useEffect(() => {
+    if (userProfile && settings) {
+      setAccountData({
+        display_name: userProfile.display_name || getDisplayName(),
+        location: settings.location || '',
+        language: settings.language || 'pt-BR',
+      });
+    }
+  }, [userProfile, settings, getDisplayName]);
+
+  const handleSaveAccount = async () => {
+    try {
+      // Update profile info
+      await updateProfileInfo({
+        display_name: accountData.display_name,
+      });
+
+      // Update settings
+      await updateSettings({
+        location: accountData.location,
+        language: accountData.language,
+      });
+
+      toast({
+        title: "Conta atualizada",
+        description: "Suas informações foram salvas com sucesso.",
+      });
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Não foi possível salvar as alterações.",
+        variant: "destructive",
+      });
+    }
   };
 
-  const handleInputChange = (field: string, value: any) => {
-    setSettings(prev => ({ ...prev, [field]: value }));
+  const handleSavePrivacy = async () => {
+    if (!settings) return;
+
+    try {
+      await updateSettings({
+        profile_visibility: settings.profile_visibility,
+        show_location: settings.show_location,
+      });
+
+      toast({
+        title: "Privacidade atualizada",
+        description: "Suas configurações de privacidade foram salvas.",
+      });
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Não foi possível salvar as configurações.",
+        variant: "destructive",
+      });
+    }
   };
+
+  const copyInviteLink = () => {
+    const inviteUrl = getInviteUrl();
+    if (inviteUrl) {
+      navigator.clipboard.writeText(inviteUrl);
+      toast({
+        title: "Link copiado",
+        description: "O link de convite foi copiado para a área de transferência.",
+      });
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Header />
+        <div className="flex">
+          <Sidebar />
+          <main className="flex-1 lg:ml-64">
+            <div className="container mx-auto px-4 py-6 max-w-4xl">
+              <div className="space-y-4">
+                <div className="h-8 bg-muted/20 rounded animate-pulse" />
+                <div className="h-32 bg-muted/20 rounded animate-pulse" />
+                <div className="h-32 bg-muted/20 rounded animate-pulse" />
+              </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -65,221 +132,172 @@ export default function Settings() {
               <p className="text-muted-foreground mt-2">Gerencie suas preferências e configurações da conta</p>
             </div>
 
-            <div className="space-y-6">
-              {/* Account Settings */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <User className="h-5 w-5" />
-                    Informações da Conta
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="name">Nome Completo</Label>
-                      <Input
-                        id="name"
-                        value={settings.name}
-                        onChange={(e) => handleInputChange("name", e.target.value)}
-                      />
+            <Tabs defaultValue="account" className="space-y-6">
+              <TabsList className="grid w-full grid-cols-4">
+                <TabsTrigger value="account">Conta</TabsTrigger>
+                <TabsTrigger value="notifications">Notificações</TabsTrigger>
+                <TabsTrigger value="privacy">Privacidade</TabsTrigger>
+                <TabsTrigger value="subscription">Assinatura</TabsTrigger>
+              </TabsList>
+
+              {/* Account Tab */}
+              <TabsContent value="account" className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <User className="h-5 w-5" />
+                      Informações da Conta
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="name">Nome Completo</Label>
+                        <Input
+                          id="name"
+                          value={accountData.display_name}
+                          onChange={(e) => setAccountData(prev => ({ ...prev, display_name: e.target.value }))}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="email">E-mail</Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          value={userProfile?.user_id || ''}
+                          disabled
+                          className="opacity-60"
+                        />
+                        <p className="text-xs text-muted-foreground">O e-mail não pode ser alterado</p>
+                      </div>
                     </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="email">E-mail</Label>
-                      <Input
-                        id="email"
-                        type="email"
-                        value={settings.email}
-                        onChange={(e) => handleInputChange("email", e.target.value)}
-                      />
+                    
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <div className="space-y-2">
+                        <Label htmlFor="location">Localização</Label>
+                        <Input
+                          id="location"
+                          value={accountData.location}
+                          onChange={(e) => setAccountData(prev => ({ ...prev, location: e.target.value }))}
+                          placeholder="Cidade, País"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="language">Idioma</Label>
+                        <Select 
+                          value={accountData.language} 
+                          onValueChange={(value) => setAccountData(prev => ({ ...prev, language: value }))}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="pt-BR">Português (Brasil)</SelectItem>
+                            <SelectItem value="en-US">English (US)</SelectItem>
+                            <SelectItem value="es-ES">Español</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
                     </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="bio">Bio/Resumo</Label>
-                    <Textarea
-                      id="bio"
-                      value={settings.bio}
-                      onChange={(e) => handleInputChange("bio", e.target.value)}
-                      placeholder="Conte um pouco sobre você..."
-                      className="min-h-[100px]"
-                    />
-                  </div>
-                  
-                  <div className="grid gap-4 md:grid-cols-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="location">Localização</Label>
+                    
+                    <Button onClick={handleSaveAccount} className="w-full sm:w-auto">
+                      <Save className="mr-2 h-4 w-4" />
+                      Salvar Alterações
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* Invite Link */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Link2 className="h-5 w-5" />
+                      Link de Convite
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
+                    <p className="text-sm text-muted-foreground">
+                      Compartilhe este link para convidar novos membros para a comunidade
+                    </p>
+                    <div className="flex gap-2">
                       <Input
-                        id="location"
-                        value={settings.location}
-                        onChange={(e) => handleInputChange("location", e.target.value)}
-                        placeholder="Cidade, País"
+                        value={getInviteUrl()}
+                        readOnly
+                        className="font-mono text-sm"
                       />
+                      <Button variant="outline" onClick={copyInviteLink}>
+                        <Copy className="h-4 w-4" />
+                      </Button>
                     </div>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              {/* Notifications Tab */}
+              <TabsContent value="notifications">
+                <NotificationsTab />
+              </TabsContent>
+
+              {/* Privacy Tab */}
+              <TabsContent value="privacy" className="space-y-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="h-5 w-5" />
+                      Configurações de Privacidade
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-4">
                     <div className="space-y-2">
-                      <Label htmlFor="language">Idioma</Label>
-                      <Select value={settings.language} onValueChange={(value) => handleInputChange("language", value)}>
+                      <Label>Visibilidade do Perfil</Label>
+                      <Select 
+                        value={settings?.profile_visibility || 'public'} 
+                        onValueChange={async (value) => {
+                          if (settings) {
+                            await updateSettings({ profile_visibility: value as 'public' | 'private' });
+                          }
+                        }}
+                      >
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="pt-BR">Português (Brasil)</SelectItem>
-                          <SelectItem value="en-US">English (US)</SelectItem>
-                          <SelectItem value="es-ES">Español</SelectItem>
+                          <SelectItem value="public">Público - visível para todos os membros</SelectItem>
+                          <SelectItem value="private">Privado - não visível para outros membros</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
-                  
-                  <Button onClick={() => handleSave("conta")} className="w-full sm:w-auto">
-                    <Save className="mr-2 h-4 w-4" />
-                    Salvar Alterações
-                  </Button>
-                </CardContent>
-              </Card>
-
-              {/* Notification Settings */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Bell className="h-5 w-5" />
-                    Notificações
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label>Notificações por E-mail</Label>
-                      <p className="text-sm text-muted-foreground">Receba notificações importantes no seu e-mail</p>
-                    </div>
-                    <Switch
-                      checked={settings.emailNotifications}
-                      onCheckedChange={(checked) => handleInputChange("emailNotifications", checked)}
-                    />
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label>Notificações Push</Label>
-                      <p className="text-sm text-muted-foreground">Receba notificações no navegador</p>
-                    </div>
-                    <Switch
-                      checked={settings.pushNotifications}
-                      onCheckedChange={(checked) => handleInputChange("pushNotifications", checked)}
-                    />
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="space-y-4">
-                    <Label className="text-base font-medium">Tipos de Notificações</Label>
                     
-                    <div className="space-y-3 pl-4">
-                      <div className="flex items-center justify-between">
-                        <Label>Novos seguidores</Label>
-                        <Switch
-                          checked={settings.newFollowers}
-                          onCheckedChange={(checked) => handleInputChange("newFollowers", checked)}
-                        />
+                    <Separator />
+                    
+                    <div className="flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <Label>Mostrar Localização</Label>
+                        <p className="text-sm text-muted-foreground">Outros usuários poderão ver sua localização no perfil</p>
                       </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <Label>Comentários nos meus posts</Label>
-                        <Switch
-                          checked={settings.comments}
-                          onCheckedChange={(checked) => handleInputChange("comments", checked)}
-                        />
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <Label>Menções (@você)</Label>
-                        <Switch
-                          checked={settings.mentions}
-                          onCheckedChange={(checked) => handleInputChange("mentions", checked)}
-                        />
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <Label>Atualizações de espaços</Label>
-                        <Switch
-                          checked={settings.groupUpdates}
-                          onCheckedChange={(checked) => handleInputChange("groupUpdates", checked)}
-                        />
-                      </div>
-                      
-                      <div className="flex items-center justify-between">
-                        <Label>Resumo semanal</Label>
-                        <Switch
-                          checked={settings.weeklyDigest}
-                          onCheckedChange={(checked) => handleInputChange("weeklyDigest", checked)}
-                        />
-                      </div>
+                      <Switch
+                        checked={settings?.show_location || false}
+                        onCheckedChange={async (checked) => {
+                          if (settings) {
+                            await updateSettings({ show_location: checked });
+                          }
+                        }}
+                      />
                     </div>
-                  </div>
-                  
-                  <Button onClick={() => handleSave("notificações")} className="w-full sm:w-auto">
-                    <Save className="mr-2 h-4 w-4" />
-                    Salvar Preferências
-                  </Button>
-                </CardContent>
-              </Card>
+                    
+                    <Button onClick={handleSavePrivacy} className="w-full sm:w-auto">
+                      <Save className="mr-2 h-4 w-4" />
+                      Salvar Configurações
+                    </Button>
+                  </CardContent>
+                </Card>
+              </TabsContent>
 
-              {/* Privacy Settings */}
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Shield className="h-5 w-5" />
-                    Privacidade
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="space-y-2">
-                    <Label>Visibilidade do Perfil</Label>
-                    <Select value={settings.profileVisibility} onValueChange={(value) => handleInputChange("profileVisibility", value)}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="public">Público</SelectItem>
-                        <SelectItem value="members">Apenas Membros</SelectItem>
-                        <SelectItem value="private">Privado</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                  
-                  <Separator />
-                  
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label>Mostrar E-mail no Perfil</Label>
-                      <p className="text-sm text-muted-foreground">Outros usuários poderão ver seu e-mail</p>
-                    </div>
-                    <Switch
-                      checked={settings.showEmail}
-                      onCheckedChange={(checked) => handleInputChange("showEmail", checked)}
-                    />
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label>Mostrar Localização</Label>
-                      <p className="text-sm text-muted-foreground">Outros usuários poderão ver sua localização</p>
-                    </div>
-                    <Switch
-                      checked={settings.showLocation}
-                      onCheckedChange={(checked) => handleInputChange("showLocation", checked)}
-                    />
-                  </div>
-                  
-                  <Button onClick={() => handleSave("privacidade")} className="w-full sm:w-auto">
-                    <Save className="mr-2 h-4 w-4" />
-                    Salvar Configurações
-                  </Button>
-                </CardContent>
-              </Card>
-            </div>
+              {/* Subscription Tab */}
+              <TabsContent value="subscription">
+                <SubscriptionTab />
+              </TabsContent>
+            </Tabs>
           </div>
         </main>
       </div>

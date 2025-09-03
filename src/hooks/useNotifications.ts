@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import { useUserSettings } from '@/hooks/useUserSettings';
 
 export interface Notification {
   id: string;
@@ -24,6 +25,7 @@ export function useNotifications() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
+  const { settings, showBrowserNotification } = useUserSettings();
 
   // Fetch notifications
   const fetchNotifications = async () => {
@@ -131,6 +133,14 @@ export function useNotifications() {
           const newNotification = payload.new as Notification;
           setNotifications(prev => [newNotification, ...prev]);
           setUnreadCount(prev => prev + 1);
+          
+          // Show browser notification if enabled
+          if (settings?.push_notifications) {
+            showBrowserNotification(newNotification.title, {
+              body: newNotification.message,
+              tag: newNotification.id,
+            });
+          }
         }
       )
       .on(

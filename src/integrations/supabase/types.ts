@@ -832,6 +832,51 @@ export type Database = {
         }
         Relationships: []
       }
+      user_settings: {
+        Row: {
+          created_at: string | null
+          id: string
+          invite_code: string | null
+          language: string | null
+          location: string | null
+          notification_comments: boolean | null
+          notification_mentions: boolean | null
+          profile_visibility: string | null
+          push_notifications: boolean | null
+          show_location: boolean | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          invite_code?: string | null
+          language?: string | null
+          location?: string | null
+          notification_comments?: boolean | null
+          notification_mentions?: boolean | null
+          profile_visibility?: string | null
+          push_notifications?: boolean | null
+          show_location?: boolean | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          invite_code?: string | null
+          language?: string | null
+          location?: string | null
+          notification_comments?: boolean | null
+          notification_mentions?: boolean | null
+          profile_visibility?: string | null
+          push_notifications?: boolean | null
+          show_location?: boolean | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_stats: {
         Row: {
           content_shared: number | null
@@ -896,6 +941,10 @@ export type Database = {
       }
       can_access_feature: {
         Args: { feature_name: string; user_uuid: string }
+        Returns: boolean
+      }
+      cancel_subscription: {
+        Args: { user_uuid: string }
         Returns: boolean
       }
       create_activity: {
