@@ -151,8 +151,50 @@ export function useSubscription() {
     if (user) {
       checkSubscription();
       fetchQuizCount();
+    } else {
+      setSubscription(null);
+      setMonthlyQuizCount(0);
     }
   }, [user]);
+
+  // Re-check subscription when returning from Stripe or when tab gains focus
+  useEffect(() => {
+    const onFocus = () => {
+      if (user) {
+        checkSubscription();
+        fetchQuizCount();
+      }
+    };
+    window.addEventListener('focus', onFocus);
+
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible' && user) {
+        checkSubscription();
+        fetchQuizCount();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [user]);
+
+  // If returning from Stripe success, refresh status and clean URL
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('checkout') === 'success') {
+      checkSubscription();
+      fetchQuizCount();
+      params.delete('checkout');
+      params.delete('session_id');
+      const newSearch = params.toString();
+      const newUrl = window.location.pathname + (newSearch ? `?${newSearch}` : '');
+      window.history.replaceState({}, '', newUrl);
+    }
+  }, []);
 
   return {
     subscription,
