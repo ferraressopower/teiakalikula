@@ -333,16 +333,22 @@ export function PostCard({
                      </Button>
                    </> : null}
                  
-                 {/* Admin Pin/Unpin option */}
-                 {permissions.isAdmin && <Button variant="ghost" size="sm" onClick={handleTogglePin} className="w-full justify-start text-sm">
-                     {isPinned ? <>
-                         <PinOff className="h-4 w-4 mr-2" />
-                         Desafixar post
-                       </> : <>
-                         <Pin className="h-4 w-4 mr-2" />
-                         Fixar post
-                       </>}
-                   </Button>}
+                  {/* Admin Pin/Unpin option */}
+                  {permissions.isAdmin && <Button variant="ghost" size="sm" onClick={handleTogglePin} className="w-full justify-start text-sm">
+                      {isPinned ? <>
+                          <PinOff className="h-4 w-4 mr-2" />
+                          Desafixar post
+                        </> : <>
+                          <Pin className="h-4 w-4 mr-2" />
+                          Fixar post
+                        </>}
+                    </Button>}
+                  
+                  {/* Admin Delete option */}
+                  {permissions.isAdmin && !isAuthor && <Button variant="ghost" size="sm" onClick={() => setShowDeleteDialog(true)} className="w-full justify-start text-sm text-destructive hover:text-destructive hover:bg-destructive/10">
+                      <Trash2 className="h-4 w-4 mr-2" />
+                      Excluir post
+                    </Button>}
                  
                  {!isAuthor && <>
                      <Button variant="ghost" size="sm" onClick={handleSavePost} className="w-full justify-start text-sm">
