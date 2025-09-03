@@ -21,6 +21,12 @@ serve(async (req) => {
   try {
     logStep("Function started");
 
+    // Parse request body to get plan ID
+    const { planId } = await req.json();
+    if (!planId) throw new Error("Plan ID is required");
+
+    logStep("Plan ID received", { planId });
+
     const authHeader = req.headers.get("Authorization")!;
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
@@ -28,6 +34,18 @@ serve(async (req) => {
     if (!user?.email) throw new Error("User not authenticated or email not available");
 
     logStep("User authenticated", { userId: user.id, email: user.email });
+
+    // Map plan IDs to Stripe price IDs
+    const priceMap = {
+      'monthly': 'price_1S3FwdIqaOs53Plow1zRstIo',
+      'intermediate': 'price_1S3G0dIqaOs53PloccsIqP6m', 
+      'premium': 'price_1S3G2yIqaOs53PloU0Gqo614'
+    };
+
+    const priceId = priceMap[planId as keyof typeof priceMap];
+    if (!priceId) throw new Error(`Invalid plan ID: ${planId}`);
+
+    logStep("Using price ID", { planId, priceId });
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { 
       apiVersion: "2023-10-16" 
@@ -39,19 +57,14 @@ serve(async (req) => {
       customerId = customers.data[0].id;
     }
 
-    logStep("Creating checkout session", { customerId });
+    logStep("Creating checkout session", { customerId, priceId });
 
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
       line_items: [
         {
-          price_data: {
-            currency: "brl",
-            product_data: { name: "Plano Pro - Acesso Total" },
-            unit_amount: 2990, // R$ 29,90 em centavos
-            recurring: { interval: "month" },
-          },
+          price: priceId,
           quantity: 1,
         },
       ],

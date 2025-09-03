@@ -68,35 +68,35 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
   ];
 
   const handleUpgrade = async (planId: string) => {
-    if (planId === 'monthly') {
-      try {
-        toast({
-          title: 'Redirecionando para pagamento',
-          description: 'Você será redirecionado para o Stripe para completar sua assinatura.',
-        });
+    try {
+      toast({
+        title: 'Redirecionando para pagamento',
+        description: 'Você será redirecionado para o Stripe para completar sua assinatura.',
+      });
 
-        const { data, error } = await supabase.functions.invoke('create-checkout');
-        
-        if (error) {
-          toast({
-            title: 'Erro',
-            description: 'Erro ao criar sessão de pagamento. Tente novamente.',
-            variant: 'destructive'
-          });
-          return;
-        }
-
-        // Open Stripe checkout in a new tab
-        window.open(data.url, '_blank');
-        onClose();
-      } catch (error) {
-        console.error('Error creating checkout:', error);
+      const { data, error } = await supabase.functions.invoke('create-checkout', {
+        body: { planId }
+      });
+      
+      if (error) {
         toast({
           title: 'Erro',
-          description: 'Erro ao processar pagamento. Tente novamente.',
+          description: 'Erro ao criar sessão de pagamento. Tente novamente.',
           variant: 'destructive'
         });
+        return;
       }
+
+      // Open Stripe checkout in a new tab
+      window.open(data.url, '_blank');
+      onClose();
+    } catch (error) {
+      console.error('Error creating checkout:', error);
+      toast({
+        title: 'Erro',
+        description: 'Erro ao processar pagamento. Tente novamente.',
+        variant: 'destructive'
+      });
     }
   };
 
