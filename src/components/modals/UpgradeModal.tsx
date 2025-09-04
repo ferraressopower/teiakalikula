@@ -26,6 +26,9 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       features: [
         'Quizzes ilimitados',
         'Acesso aos Espaços da Comunidade',
+        'Conteúdos exclusivos nos Espaços',
+        'Projetos Lovable para remix',
+        'Prompts para criar seus projetos',
         'Participação em Eventos',
         'Suporte prioritário'
       ]
@@ -33,35 +36,35 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
     {
       id: 'intermediate',
       name: 'Intermediário',
-      price: 'R$ 143,52',
+      price: 'R$ 129,90',
       period: '/6 meses',
       originalPrice: 'R$ 179,40',
-      discount: '20% OFF',
+      discount: '28% OFF',
       icon: <Zap className="h-5 w-5" />,
       popular: true,
       features: [
         'Todos os benefícios do Mensal',
-        'Conteúdos exclusivos nos Espaços',
-        'Projetos Lovable para remix',
+        'Prompts para criar seus projetos',
         'Selo ⚡Intermediário no perfil',
-        'Desconto de 20%'
+        'Desconto de 28%'
       ]
     },
     {
       id: 'premium',
       name: 'Premium',
-      price: 'R$ 251,16',
+      price: 'R$ 779,90',
       period: '/ano',
-      originalPrice: 'R$ 358,80',
-      discount: '30% OFF',
+      originalPrice: 'R$ 1.079,40',
+      discount: '28% OFF',
       icon: <Crown className="h-5 w-5" />,
       popular: false,
       features: [
         'Todos os benefícios do Intermediário',
         'Remix completo da comunidade',
         'Prompts exclusivos Premium',
+        'Prompts para criar seus projetos',
         'Selo ⚡Premium no perfil',
-        'Desconto de 30%',
+        'Desconto de 28%',
         'Acesso vitalício a atualizações'
       ]
     }
@@ -102,7 +105,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-muted/20 [&::-webkit-scrollbar-thumb]:bg-primary/60 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-primary/80">
         <DialogHeader>
           <DialogTitle className="text-center text-2xl font-bold">
             Desbloqueie Todo o Potencial da Comunidade
@@ -118,7 +121,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
           {plans.map((plan) => (
             <Card 
               key={plan.id} 
-              className={`relative p-6 ${
+              className={`relative p-6 flex flex-col h-full ${
                 plan.popular 
                   ? 'border-primary shadow-lg scale-105' 
                   : 'border-border'
@@ -129,7 +132,6 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
                   Mais Popular
                 </Badge>
               )}
-
 
               <div className="text-center mb-6">
                 <div className="flex items-center justify-center mb-3">
@@ -152,7 +154,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
                 </div>
               </div>
 
-              <ul className="space-y-3 mb-6">
+              <ul className="space-y-3 mb-6 flex-grow">
                 {plan.features.map((feature, index) => (
                   <li key={index} className="flex items-start gap-2">
                     <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
@@ -161,13 +163,15 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
                 ))}
               </ul>
 
-              <Button 
-                onClick={() => handleUpgrade(plan.id)}
-                variant={plan.popular ? "default" : "outline"}
-                className="w-full"
-              >
-                Escolher Plano
-              </Button>
+              <div className="mt-auto">
+                <Button 
+                  onClick={() => handleUpgrade(plan.id)}
+                  variant={plan.popular ? "default" : "outline"}
+                  className="w-full"
+                >
+                  Escolher Plano
+                </Button>
+              </div>
             </Card>
           ))}
         </div>
