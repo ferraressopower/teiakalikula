@@ -44,7 +44,6 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       popular: true,
       features: [
         'Todos os benefícios do Mensal',
-        'Prompts para criar seus projetos',
         'Selo ⚡Intermediário no perfil',
         'Desconto de 28%'
       ]
@@ -60,11 +59,8 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       popular: false,
       features: [
         'Todos os benefícios do Intermediário',
-        'Remix completo da comunidade',
-        'Prompts exclusivos Premium',
-        'Prompts para criar seus projetos',
+        '🎯 Remix completo da comunidade',
         'Selo ⚡Premium no perfil',
-        'Desconto de 28%',
         'Acesso vitalício a atualizações'
       ]
     }
