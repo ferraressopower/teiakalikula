@@ -127,18 +127,56 @@ export function useNotifications() {
           table: 'notifications',
           filter: `user_id=eq.${user.id}`
         },
-        (payload) => {
+        async (payload) => {
           const newNotification = payload.new as Notification;
           setNotifications(prev => [newNotification, ...prev]);
           setUnreadCount(prev => prev + 1);
           
-          // Show browser notification if supported and allowed
-          if ('Notification' in window && Notification.permission === 'granted') {
-            new Notification(newNotification.title, {
-              body: newNotification.message,
-              icon: '/favicon.ico',
-              tag: newNotification.id,
-            });
+          // Check user notification settings before showing browser notification
+          try {
+            const { data: userSettings, error } = await supabase
+              .from('user_settings')
+              .select('push_notifications, notification_comments, notification_mentions')
+              .eq('user_id', user.id)
+              .single();
+
+            if (error) {
+              console.error('Error fetching user settings for notifications:', error);
+              return;
+            }
+
+            // Determine if we should show notification based on type and user preferences
+            let shouldShowNotification = false;
+            
+            if (userSettings?.push_notifications) {
+              switch (newNotification.type) {
+                case 'comment':
+                  shouldShowNotification = userSettings.notification_comments;
+                  break;
+                case 'mention':
+                  shouldShowNotification = userSettings.notification_mentions;
+                  break;
+                case 'like':
+                case 'quiz_achievement':
+                default:
+                  shouldShowNotification = true; // Show other notifications if push is enabled
+                  break;
+              }
+            }
+
+            // Show browser notification if user has enabled it and browser supports it
+            if (shouldShowNotification && 'Notification' in window && Notification.permission === 'granted') {
+              new Notification(newNotification.title, {
+                body: newNotification.message,
+                icon: '/favicon.ico',
+                tag: newNotification.id,
+                badge: '/favicon.ico',
+                requireInteraction: false,
+                silent: false
+              });
+            }
+          } catch (error) {
+            console.error('Error checking notification settings:', error);
           }
         }
       )

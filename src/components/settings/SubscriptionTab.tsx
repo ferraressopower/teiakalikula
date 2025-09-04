@@ -163,12 +163,12 @@ export function SubscriptionTab() {
                 Fazer Upgrade
               </Button>
             ) : (
-              <>
+              <div className="space-y-3 w-full">
                 <Button 
                   variant="outline" 
                   onClick={handleManageSubscription}
                   disabled={managingSubscription}
-                  className="flex-1"
+                  className="w-full"
                 >
                   <ExternalLink className="mr-2 h-4 w-4" />
                   {managingSubscription ? "Carregando..." : "Gerenciar Assinatura"}
@@ -176,11 +176,11 @@ export function SubscriptionTab() {
                 <Button 
                   variant="destructive" 
                   onClick={() => setCancelModalOpen(true)}
-                  className="flex-1"
+                  className="w-full"
                 >
                   Cancelar Assinatura
                 </Button>
-              </>
+              </div>
             )}
           </div>
         </CardContent>
