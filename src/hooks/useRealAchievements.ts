@@ -155,7 +155,7 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
   }
 ];
 
-export function useRealAchievements() {
+export function useRealAchievements(targetUserId?: string) {
   const { user } = useAuth();
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [userStats, setUserStats] = useState<UserStats | null>(null);
@@ -163,17 +163,18 @@ export function useRealAchievements() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (!user?.id) return;
+    const userId = targetUserId || user?.id;
+    if (!userId) return;
 
     const fetchUserData = async () => {
       try {
-        console.log('Fetching user achievements data for user:', user.id);
+        console.log('Fetching user achievements data for user:', userId);
         
         // Buscar estatísticas do usuário
         const { data: stats, error: statsError } = await supabase
           .from('user_stats')
           .select('*')
-          .eq('user_id', user.id)
+          .eq('user_id', userId)
           .single();
 
         if (statsError && statsError.code !== 'PGRST116') {
@@ -184,7 +185,7 @@ export function useRealAchievements() {
         const { data: unlockedAchievements, error: achievementsError } = await supabase
           .from('user_achievements')
           .select('*')
-          .eq('user_id', user.id);
+          .eq('user_id', userId);
 
         if (achievementsError) {
           console.error('Error fetching user achievements:', achievementsError);
@@ -285,7 +286,7 @@ export function useRealAchievements() {
     };
 
     fetchUserData();
-  }, [user?.id]);
+  }, [user?.id, targetUserId]);
 
   // Calcular total de pontos baseado nas conquistas desbloqueadas
   const totalPoints = achievements
@@ -307,7 +308,8 @@ export function useRealAchievements() {
     completionPercentage,
     loading,
     refreshData: async () => {
-      if (user?.id) {
+      const userId = targetUserId || user?.id;
+      if (userId) {
         setLoading(true);
         try {
           console.log('Refreshing achievements data...');
@@ -316,12 +318,12 @@ export function useRealAchievements() {
             supabase
               .from('user_stats')
               .select('*')
-              .eq('user_id', user.id)
+              .eq('user_id', userId)
               .single(),
             supabase
               .from('user_achievements')
               .select('*')
-              .eq('user_id', user.id)
+              .eq('user_id', userId)
           ]);
 
           if (statsResponse.data) {

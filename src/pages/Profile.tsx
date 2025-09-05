@@ -21,7 +21,12 @@ export default function Profile() {
   const { user } = useAuth();
   const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfileContext();
   const { posts } = usePosts();
-  const { achievements } = useRealAchievements();
+  
+  // Determine if we're viewing own profile or someone else's
+  const isOwnProfile = !userId || userId === user?.id;
+  const targetUserId = isOwnProfile ? user?.id : userId;
+  
+  const { achievements } = useRealAchievements(targetUserId);
   const [activeTab, setActiveTab] = useState("posts");
   const [userPosts, setUserPosts] = useState<any[]>([]);
   const [userGroups, setUserGroups] = useState<any[]>([]);
@@ -29,10 +34,6 @@ export default function Profile() {
   const [loading, setLoading] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const isMobile = useIsMobile();
-
-  // Determine if we're viewing own profile or someone else's
-  const isOwnProfile = !userId || userId === user?.id;
-  const targetUserId = isOwnProfile ? user?.id : userId;
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
