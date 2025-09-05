@@ -1,21 +1,62 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Crown, Check, Zap, Star, AlertCircle, ExternalLink, Copy } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { useSubscription } from '@/hooks/useSubscription';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
 import { CancelSubscriptionModal } from '@/components/modals/CancelSubscriptionModal';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 
 export function SubscriptionTab() {
-  const { subscription, loading, getQuizProgress, checkSubscription } = useSubscription();
+  const { user } = useAuth();
+  const [subscription, setSubscription] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [managingSubscription, setManagingSubscription] = useState(false);
   const { toast } = useToast();
+
+  const fetchSubscriptionData = async () => {
+    if (!user?.id) {
+      setLoading(false);
+      return;
+    }
+
+    try {
+      // Fetch from subscribers table
+      const { data, error } = await supabase
+        .from('subscribers')
+        .select('*')
+        .eq('user_id', user.id)
+        .single();
+
+      if (error && error.code === 'PGRST116') {
+        // No subscription found, create default
+        setSubscription({
+          user_id: user.id,
+          subscription_tier: 'free',
+          subscribed: false
+        });
+      } else if (error) {
+        console.error('Error fetching subscription:', error);
+        setSubscription(null);
+      } else {
+        setSubscription(data);
+      }
+    } catch (error) {
+      console.error('Error fetching subscription:', error);
+      setSubscription(null);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchSubscriptionData();
+  }, [user?.id]);
 
   const handleManageSubscription = async () => {
     setManagingSubscription(true);
@@ -62,8 +103,7 @@ export function SubscriptionTab() {
   }
 
   const currentTier = subscription?.subscription_tier || 'free';
-  const isSubscribed = currentTier !== 'free';
-  const quizProgress = getQuizProgress();
+  const isSubscribed = subscription?.subscribed || false;
 
   const planFeatures = {
     free: [
@@ -148,25 +188,16 @@ export function SubscriptionTab() {
             </ul>
           </div>
 
-          {/* Free Plan Quiz Limit */}
-          {currentTier === 'free' && (
-            <div className="space-y-2 p-3 bg-warning/10 rounded-lg border border-warning/20">
+          {/* Free Plan Info */}
+          {!isSubscribed && (
+            <div className="space-y-2 p-3 bg-muted/20 rounded-lg border border-muted">
               <div className="flex items-center gap-2">
-                <AlertCircle className="h-4 w-4 text-warning" />
-                <span className="text-sm font-medium">Limite de Quizzes</span>
+                <Star className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Plano Gratuito</span>
               </div>
-              <div className="space-y-1">
-                <div className="flex justify-between text-sm">
-                  <span>{quizProgress.current} de {quizProgress.limit} quizzes este mês</span>
-                  <span>{quizProgress.percentage}%</span>
-                </div>
-                <Progress value={quizProgress.percentage} className="h-2" />
-              </div>
-              {quizProgress.current >= quizProgress.limit && (
-                <p className="text-xs text-warning">
-                  Você atingiu o limite mensal. Faça upgrade para quizzes ilimitados!
-                </p>
-              )}
+              <p className="text-xs text-muted-foreground">
+                Faça upgrade para desbloquear recursos premium da comunidade!
+              </p>
             </div>
           )}
 
@@ -251,8 +282,8 @@ export function SubscriptionTab() {
       
       <CancelSubscriptionModal
         isOpen={cancelModalOpen}
-        onClose={() => setCancelModalOpen(false)}
-        onSuccess={checkSubscription}
+                onClose={() => setCancelModalOpen(false)}
+        onSuccess={fetchSubscriptionData}
       />
     </div>
   );

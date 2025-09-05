@@ -16,11 +16,13 @@ import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationsTab } from "@/components/settings/NotificationsTab";
 import { SubscriptionTab } from "@/components/settings/SubscriptionTab";
+import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Settings() {
   const { settings, loading, updateSettings, updateProfileInfo, getInviteUrl } = useUserSettings();
   const { userProfile, getUserAvatar, getDisplayName } = useUserProfileContext();
   const { toast } = useToast();
+  const isMobile = useIsMobile();
   
   const [accountData, setAccountData] = useState({
     display_name: '',
@@ -126,19 +128,32 @@ export default function Settings() {
         <Sidebar />
         
         <main className="flex-1 lg:ml-64">
-          <div className="container mx-auto px-4 py-6 max-w-4xl">
+          <div className="container mx-auto px-4 py-6 max-w-4xl overflow-x-hidden">
             <div className="mb-6">
               <h1 className="text-3xl font-bold text-foreground">Minhas Configurações</h1>
               <p className="text-muted-foreground mt-2">Gerencie suas preferências e configurações da conta</p>
             </div>
 
             <Tabs defaultValue="account" className="space-y-6">
-              <TabsList className="grid w-full grid-cols-4">
-                <TabsTrigger value="account">Conta</TabsTrigger>
-                <TabsTrigger value="notifications">Notificações</TabsTrigger>
-                <TabsTrigger value="privacy">Privacidade</TabsTrigger>
-                <TabsTrigger value="subscription">Assinatura</TabsTrigger>
-              </TabsList>
+              {isMobile ? (
+                <div className="space-y-2">
+                  <TabsList className="grid w-full grid-cols-2 gap-1">
+                    <TabsTrigger value="account" className="text-xs px-2">Conta</TabsTrigger>
+                    <TabsTrigger value="notifications" className="text-xs px-2">Notif.</TabsTrigger>
+                  </TabsList>
+                  <TabsList className="grid w-full grid-cols-2 gap-1">
+                    <TabsTrigger value="privacy" className="text-xs px-2">Privacidade</TabsTrigger>
+                    <TabsTrigger value="subscription" className="text-xs px-2">Assinatura</TabsTrigger>
+                  </TabsList>
+                </div>
+              ) : (
+                <TabsList className="grid w-full grid-cols-4">
+                  <TabsTrigger value="account">Conta</TabsTrigger>
+                  <TabsTrigger value="notifications">Notificações</TabsTrigger>
+                  <TabsTrigger value="privacy">Privacidade</TabsTrigger>
+                  <TabsTrigger value="subscription">Assinatura</TabsTrigger>
+                </TabsList>
+              )}
 
               {/* Account Tab */}
               <TabsContent value="account" className="space-y-6">
@@ -150,7 +165,7 @@ export default function Settings() {
                     </CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
                       <div className="space-y-2">
                         <Label htmlFor="name">Nome Completo</Label>
                         <Input
@@ -172,7 +187,7 @@ export default function Settings() {
                       </div>
                     </div>
                     
-                    <div className="grid gap-4 md:grid-cols-2">
+                    <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
                       <div className="space-y-2">
                         <Label htmlFor="location">Localização</Label>
                         <Input
