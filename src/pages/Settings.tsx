@@ -1,6 +1,6 @@
 import { useState } from "react";
 import * as React from "react";
-import { Save, User, Shield, Crown, Link2, Copy } from "lucide-react";
+import { Save, User, Shield, Crown, Link2, Copy, Menu, Bell } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,12 +17,16 @@ import { useToast } from "@/hooks/use-toast";
 import { NotificationsTab } from "@/components/settings/NotificationsTab";
 import { SubscriptionTab } from "@/components/settings/SubscriptionTab";
 import { useIsMobile } from "@/hooks/use-mobile";
+import { MobileSettingsSidebar } from "@/components/MobileSettingsSidebar";
+import { CollapsibleSettingsCard } from "@/components/settings/CollapsibleSettingsCard";
 
 export default function Settings() {
   const { settings, loading, updateSettings, updateProfileInfo, getInviteUrl } = useUserSettings();
   const { userProfile, getUserAvatar, getDisplayName } = useUserProfileContext();
   const { toast } = useToast();
   const isMobile = useIsMobile();
+  const [activeTab, setActiveTab] = useState("account");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   
   const [accountData, setAccountData] = useState({
     display_name: '',
@@ -122,88 +126,83 @@ export default function Settings() {
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
+      <Header onMenuToggle={() => setSidebarOpen(true)} />
       
       <div className="flex">
-        <Sidebar />
+        {!isMobile && <Sidebar />}
         
-        <main className="flex-1 lg:ml-64">
-          <div className="container mx-auto px-4 py-6 max-w-4xl overflow-x-hidden">
+        <main className={`flex-1 ${!isMobile ? 'lg:ml-64' : ''}`}>
+          <div className="container mx-auto px-4 py-6 max-w-4xl">
             <div className="mb-6">
-              <h1 className="text-3xl font-bold text-foreground">Minhas Configurações</h1>
-              <p className="text-muted-foreground mt-2">Gerencie suas preferências e configurações da conta</p>
+              <div className="flex items-center gap-3">
+                {isMobile && (
+                  <Button 
+                    variant="ghost" 
+                    size="icon"
+                    onClick={() => setSidebarOpen(true)}
+                    className="lg:hidden"
+                  >
+                    <Menu className="h-5 w-5" />
+                  </Button>
+                )}
+                <div>
+                  <h1 className={`font-bold text-foreground ${isMobile ? 'text-2xl' : 'text-3xl'}`}>
+                    Minhas Configurações
+                  </h1>
+                  <p className="text-muted-foreground mt-1 text-sm">
+                    Gerencie suas preferências e configurações da conta
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <Tabs defaultValue="account" className="space-y-6">
-              {isMobile ? (
-                <div className="space-y-2">
-                  <TabsList className="grid w-full grid-cols-2 gap-1">
-                    <TabsTrigger value="account" className="text-xs px-2">Conta</TabsTrigger>
-                    <TabsTrigger value="notifications" className="text-xs px-2">Notif.</TabsTrigger>
-                  </TabsList>
-                  <TabsList className="grid w-full grid-cols-2 gap-1">
-                    <TabsTrigger value="privacy" className="text-xs px-2">Privacidade</TabsTrigger>
-                    <TabsTrigger value="subscription" className="text-xs px-2">Assinatura</TabsTrigger>
-                  </TabsList>
-                </div>
-              ) : (
-                <TabsList className="grid w-full grid-cols-4">
-                  <TabsTrigger value="account">Conta</TabsTrigger>
-                  <TabsTrigger value="notifications">Notificações</TabsTrigger>
-                  <TabsTrigger value="privacy">Privacidade</TabsTrigger>
-                  <TabsTrigger value="subscription">Assinatura</TabsTrigger>
-                </TabsList>
-              )}
-
-              {/* Account Tab */}
-              <TabsContent value="account" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <User className="h-5 w-5" />
-                      Informações da Conta
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
+            {isMobile ? (
+              // Mobile Layout com Cards Colapsáveis
+              <div className="space-y-4">
+                <CollapsibleSettingsCard
+                  title="Informações da Conta"
+                  icon={<User className="h-5 w-5" />}
+                  defaultOpen={activeTab === "account"}
+                >
+                  <div className="space-y-4">
+                    <div className="grid gap-4 grid-cols-1">
                       <div className="space-y-2">
-                        <Label htmlFor="name">Nome Completo</Label>
+                        <Label htmlFor="name" className="text-sm font-medium">Nome Completo</Label>
                         <Input
                           id="name"
                           value={accountData.display_name}
                           onChange={(e) => setAccountData(prev => ({ ...prev, display_name: e.target.value }))}
+                          className="w-full"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="email">E-mail</Label>
+                        <Label htmlFor="email" className="text-sm font-medium">E-mail</Label>
                         <Input
                           id="email"
                           type="email"
                           value={userProfile?.user_id || ''}
                           disabled
-                          className="opacity-60"
+                          className="opacity-60 w-full"
                         />
                         <p className="text-xs text-muted-foreground">O e-mail não pode ser alterado</p>
                       </div>
-                    </div>
-                    
-                    <div className={`grid gap-4 ${isMobile ? 'grid-cols-1' : 'md:grid-cols-2'}`}>
                       <div className="space-y-2">
-                        <Label htmlFor="location">Localização</Label>
+                        <Label htmlFor="location" className="text-sm font-medium">Localização</Label>
                         <Input
                           id="location"
                           value={accountData.location}
                           onChange={(e) => setAccountData(prev => ({ ...prev, location: e.target.value }))}
                           placeholder="Cidade, País"
+                          className="w-full"
                         />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="language">Idioma</Label>
+                        <Label htmlFor="language" className="text-sm font-medium">Idioma</Label>
                         <Select 
                           value={accountData.language} 
                           onValueChange={(value) => setAccountData(prev => ({ ...prev, language: value }))}
                         >
-                          <SelectTrigger>
+                          <SelectTrigger className="w-full">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -215,56 +214,52 @@ export default function Settings() {
                       </div>
                     </div>
                     
-                    <Button onClick={handleSaveAccount} className="w-full sm:w-auto">
+                    <Button onClick={handleSaveAccount} className="w-full">
                       <Save className="mr-2 h-4 w-4" />
                       Salvar Alterações
                     </Button>
-                  </CardContent>
-                </Card>
-
-                {/* Invite Link */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Link2 className="h-5 w-5" />
-                      Link de Convite
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground">
-                      Compartilhe este link para convidar novos membros para a comunidade
-                    </p>
-                    <div className="flex gap-2">
-                      <Input
-                        value={getInviteUrl()}
-                        readOnly
-                        className="font-mono text-sm"
-                      />
-                      <Button variant="outline" onClick={copyInviteLink}>
-                        <Copy className="h-4 w-4" />
-                      </Button>
+                    
+                    <Separator />
+                    
+                    {/* Link de Convite */}
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2">
+                        <Link2 className="h-4 w-4" />
+                        <span className="text-sm font-medium">Link de Convite</span>
+                      </div>
+                      <p className="text-xs text-muted-foreground">
+                        Compartilhe este link para convidar novos membros
+                      </p>
+                      <div className="flex gap-2">
+                        <Input
+                          value={getInviteUrl()}
+                          readOnly
+                          className="font-mono text-xs flex-1"
+                        />
+                        <Button variant="outline" size="sm" onClick={copyInviteLink}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                  </CardContent>
-                </Card>
-              </TabsContent>
+                  </div>
+                </CollapsibleSettingsCard>
 
-              {/* Notifications Tab */}
-              <TabsContent value="notifications">
-                <NotificationsTab />
-              </TabsContent>
+                <CollapsibleSettingsCard
+                  title="Notificações"
+                  icon={<Bell className="h-5 w-5" />}
+                  defaultOpen={activeTab === "notifications"}
+                >
+                  <NotificationsTab />
+                </CollapsibleSettingsCard>
 
-              {/* Privacy Tab */}
-              <TabsContent value="privacy" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Shield className="h-5 w-5" />
-                      Configurações de Privacidade
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
+                <CollapsibleSettingsCard
+                  title="Configurações de Privacidade"
+                  icon={<Shield className="h-5 w-5" />}
+                  defaultOpen={activeTab === "privacy"}
+                >
+                  <div className="space-y-4">
                     <div className="space-y-2">
-                      <Label>Visibilidade do Perfil</Label>
+                      <Label className="text-sm font-medium">Visibilidade do Perfil</Label>
                       <Select 
                         value={settings?.profile_visibility || 'public'} 
                         onValueChange={async (value) => {
@@ -273,22 +268,24 @@ export default function Settings() {
                           }
                         }}
                       >
-                        <SelectTrigger>
+                        <SelectTrigger className="w-full">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="public">Público - visível para todos os membros</SelectItem>
-                          <SelectItem value="private">Privado - não visível para outros membros</SelectItem>
+                          <SelectItem value="public">Público - visível para todos</SelectItem>
+                          <SelectItem value="private">Privado - não visível</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                     
                     <Separator />
                     
-                    <div className="flex items-center justify-between">
-                      <div className="space-y-0.5">
-                        <Label>Mostrar Localização</Label>
-                        <p className="text-sm text-muted-foreground">Outros usuários poderão ver sua localização no perfil</p>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex-1 space-y-1">
+                        <Label className="text-sm font-medium">Mostrar Localização</Label>
+                        <p className="text-xs text-muted-foreground leading-relaxed">
+                          Outros usuários poderão ver sua localização no perfil
+                        </p>
                       </div>
                       <Switch
                         checked={settings?.show_location || false}
@@ -300,22 +297,203 @@ export default function Settings() {
                       />
                     </div>
                     
-                    <Button onClick={handleSavePrivacy} className="w-full sm:w-auto">
+                    <Button onClick={handleSavePrivacy} className="w-full">
                       <Save className="mr-2 h-4 w-4" />
                       Salvar Configurações
                     </Button>
-                  </CardContent>
-                </Card>
-              </TabsContent>
+                  </div>
+                </CollapsibleSettingsCard>
 
-              {/* Subscription Tab */}
-              <TabsContent value="subscription">
-                <SubscriptionTab />
-              </TabsContent>
-            </Tabs>
+                <CollapsibleSettingsCard
+                  title="Minha Assinatura"
+                  icon={<Crown className="h-5 w-5" />}
+                  defaultOpen={activeTab === "subscription"}
+                >
+                  <SubscriptionTab />
+                </CollapsibleSettingsCard>
+              </div>
+            ) : (
+              // Desktop Layout com Tabs
+              <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+                <TabsList className="grid w-full grid-cols-4">
+                  <TabsTrigger value="account">Conta</TabsTrigger>
+                  <TabsTrigger value="notifications">Notificações</TabsTrigger>
+                  <TabsTrigger value="privacy">Privacidade</TabsTrigger>
+                  <TabsTrigger value="subscription">Assinatura</TabsTrigger>
+                </TabsList>
+
+                {/* Account Tab */}
+                <TabsContent value="account" className="space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <User className="h-5 w-5" />
+                        Informações da Conta
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label htmlFor="name">Nome Completo</Label>
+                          <Input
+                            id="name"
+                            value={accountData.display_name}
+                            onChange={(e) => setAccountData(prev => ({ ...prev, display_name: e.target.value }))}
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="email">E-mail</Label>
+                          <Input
+                            id="email"
+                            type="email"
+                            value={userProfile?.user_id || ''}
+                            disabled
+                            className="opacity-60"
+                          />
+                          <p className="text-xs text-muted-foreground">O e-mail não pode ser alterado</p>
+                        </div>
+                      </div>
+                      
+                      <div className="grid gap-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                          <Label htmlFor="location">Localização</Label>
+                          <Input
+                            id="location"
+                            value={accountData.location}
+                            onChange={(e) => setAccountData(prev => ({ ...prev, location: e.target.value }))}
+                            placeholder="Cidade, País"
+                          />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="language">Idioma</Label>
+                          <Select 
+                            value={accountData.language} 
+                            onValueChange={(value) => setAccountData(prev => ({ ...prev, language: value }))}
+                          >
+                            <SelectTrigger>
+                              <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="pt-BR">Português (Brasil)</SelectItem>
+                              <SelectItem value="en-US">English (US)</SelectItem>
+                              <SelectItem value="es-ES">Español</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+                      </div>
+                      
+                      <Button onClick={handleSaveAccount} className="w-full sm:w-auto">
+                        <Save className="mr-2 h-4 w-4" />
+                        Salvar Alterações
+                      </Button>
+                    </CardContent>
+                  </Card>
+
+                  {/* Invite Link */}
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Link2 className="h-5 w-5" />
+                        Link de Convite
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <p className="text-sm text-muted-foreground">
+                        Compartilhe este link para convidar novos membros para a comunidade
+                      </p>
+                      <div className="flex gap-2">
+                        <Input
+                          value={getInviteUrl()}
+                          readOnly
+                          className="font-mono text-sm"
+                        />
+                        <Button variant="outline" onClick={copyInviteLink}>
+                          <Copy className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                {/* Notifications Tab */}
+                <TabsContent value="notifications">
+                  <NotificationsTab />
+                </TabsContent>
+
+                {/* Privacy Tab */}
+                <TabsContent value="privacy" className="space-y-6">
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <Shield className="h-5 w-5" />
+                        Configurações de Privacidade
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="space-y-2">
+                        <Label>Visibilidade do Perfil</Label>
+                        <Select 
+                          value={settings?.profile_visibility || 'public'} 
+                          onValueChange={async (value) => {
+                            if (settings) {
+                              await updateSettings({ profile_visibility: value as 'public' | 'private' });
+                            }
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="public">Público - visível para todos os membros</SelectItem>
+                            <SelectItem value="private">Privado - não visível para outros membros</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      
+                      <Separator />
+                      
+                      <div className="flex items-center justify-between">
+                        <div className="space-y-0.5">
+                          <Label>Mostrar Localização</Label>
+                          <p className="text-sm text-muted-foreground">Outros usuários poderão ver sua localização no perfil</p>
+                        </div>
+                        <Switch
+                          checked={settings?.show_location || false}
+                          onCheckedChange={async (checked) => {
+                            if (settings) {
+                              await updateSettings({ show_location: checked });
+                            }
+                          }}
+                        />
+                      </div>
+                      
+                      <Button onClick={handleSavePrivacy} className="w-full sm:w-auto">
+                        <Save className="mr-2 h-4 w-4" />
+                        Salvar Configurações
+                      </Button>
+                    </CardContent>
+                  </Card>
+                </TabsContent>
+
+                {/* Subscription Tab */}
+                <TabsContent value="subscription">
+                  <SubscriptionTab />
+                </TabsContent>
+              </Tabs>
+            )}
           </div>
         </main>
       </div>
+      
+      {/* Mobile Settings Sidebar */}
+      {isMobile && (
+        <MobileSettingsSidebar
+          isOpen={sidebarOpen}
+          onClose={() => setSidebarOpen(false)}
+          activeTab={activeTab}
+          onTabChange={setActiveTab}
+        />
+      )}
     </div>
   );
 }
