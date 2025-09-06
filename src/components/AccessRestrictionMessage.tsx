@@ -4,6 +4,7 @@ import { Lock, Crown, Zap } from 'lucide-react';
 import { useState } from 'react';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
 
 interface AccessRestrictionMessageProps {
   feature: 'spaces' | 'events' | 'exclusive_content' | 'lovable_remix';
@@ -20,9 +21,15 @@ export function AccessRestrictionMessage({
 }: AccessRestrictionMessageProps) {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const { loading } = useSubscription();
+  const { permissions } = useUserPermissions();
 
   // Se ainda está carregando, não mostra nada para evitar flash visual
   if (loading) {
+    return null;
+  }
+
+  // Não mostra para administradores
+  if (permissions.isAdmin) {
     return null;
   }
 

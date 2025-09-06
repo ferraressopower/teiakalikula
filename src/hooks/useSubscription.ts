@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
 
 export type SubscriptionPlan = 'free' | 'pro';
 
@@ -13,6 +14,7 @@ export type UserSubscription = {
 
 export function useSubscription() {
   const { user } = useAuth();
+  const { permissions } = useUserPermissions();
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [monthlyQuizCount, setMonthlyQuizCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -101,6 +103,9 @@ export function useSubscription() {
   };
 
   const canAccessFeature = (feature: string): boolean => {
+    // Admins always have access to all features
+    if (permissions.isAdmin) return true;
+    
     if (!subscription) return false;
     
     switch (feature) {
@@ -113,6 +118,9 @@ export function useSubscription() {
   };
 
   const canTakeQuiz = (): boolean => {
+    // Admins have unlimited quiz access
+    if (permissions.isAdmin) return true;
+    
     if (!subscription) return false;
     
     // Pro users have unlimited quizzes

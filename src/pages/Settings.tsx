@@ -15,7 +15,7 @@ import { useUserSettings } from "@/hooks/useUserSettings";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
 import { useToast } from "@/hooks/use-toast";
 import { NotificationsTab } from "@/components/settings/NotificationsTab";
-import { SubscriptionTab } from "@/components/settings/SubscriptionTab";
+import { SubscriptionManagement } from "@/components/settings/SubscriptionManagement";
 import { useIsMobile } from "@/hooks/use-mobile";
 
 export default function Settings() {
@@ -364,7 +364,7 @@ export default function Settings() {
 
               {/* Subscription Tab */}
               <TabsContent value="subscription">
-                <SubscriptionTab />
+                <SubscriptionManagement />
               </TabsContent>
             </Tabs>
             </div>
@@ -545,7 +545,7 @@ export default function Settings() {
 
                 {/* Subscription Tab */}
                 <TabsContent value="subscription">
-                  <SubscriptionTab />
+                  <SubscriptionManagement />
                 </TabsContent>
               </Tabs>
             </div>
