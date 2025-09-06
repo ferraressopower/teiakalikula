@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { Post } from '@/contexts/PostContext';
 import { useGameActions } from './useGameActions';
+import { useMentions } from './useMentions';
 
 export interface DbPost {
   id: string;
@@ -40,6 +41,7 @@ export function usePosts() {
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { actions } = useGameActions();
+  const { processMentions } = useMentions();
 
   // Converter post do banco para formato do app
   const convertDbPostToPost = (dbPost: DbPost): Post => {
@@ -234,6 +236,19 @@ export function usePosts() {
         has_image: !!postData.content.image,
         has_video: !!postData.content.video,
         group_id: postData.groupId
+      });
+
+      // Process mentions in the post content
+      const userProfile = await supabase
+        .from('profiles')
+        .select('display_name')
+        .eq('user_id', user.id)
+        .single();
+
+      await processMentions(postData.content.text, {
+        type: 'post',
+        postId: data.id,
+        authorName: userProfile?.data?.display_name || user.email?.split('@')[0] || 'Usuário'
       });
 
       toast.success('Post criado com sucesso!');

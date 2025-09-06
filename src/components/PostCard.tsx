@@ -23,6 +23,7 @@ import { EmojiPicker } from "@/components/EmojiPicker";
 import { useTextareaEmoji } from "@/hooks/useTextareaEmoji";
 import { usePostPin } from "@/hooks/usePostPin";
 import { StableUserAvatar } from "@/components/StableUserAvatar";
+import { MentionHighlight } from "@/components/MentionHighlight";
 interface PostCardProps {
   id?: string | number;
   authorUserId?: string;
@@ -387,9 +388,9 @@ export function PostCard({
                   Salvar alterações
                 </Button>
               </div>
-            </div> : <p className="text-foreground leading-relaxed mb-3">
-              {editedText}
-            </p>}
+            </div> : <div className="text-foreground leading-relaxed mb-3 whitespace-pre-wrap">
+              <MentionHighlight content={editedText} />
+            </div>}
           
           {/* Image Content */}
           {content.image && <div className="rounded-lg overflow-hidden border border-border/50 mb-3 group cursor-pointer relative">
@@ -543,7 +544,9 @@ export function PostCard({
                             {formatCommentTime(comment.created_at)}
                           </span>
                         </div>
-                        <p className="text-sm text-foreground">{comment.content}</p>
+                        <div className="text-sm text-foreground whitespace-pre-wrap">
+                          <MentionHighlight content={comment.content} />
+                        </div>
                       </div>
                       
                       <div className="flex items-center space-x-2 mt-2">

@@ -3,13 +3,20 @@ import { Button } from '@/components/ui/button';
 import { useState } from 'react';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
 
 export function PlanBanner() {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const { subscription, loading } = useSubscription();
+  const { permissions } = useUserPermissions();
 
   // Se ainda está carregando, não mostra nada para evitar flash visual
   if (loading) {
+    return null;
+  }
+
+  // Não mostra para administradores
+  if (permissions.isAdmin) {
     return null;
   }
 

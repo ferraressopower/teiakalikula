@@ -3,6 +3,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useGameActions } from './useGameActions';
+import { useMentions } from './useMentions';
 
 export interface PostLike {
   id: string;
@@ -32,6 +33,7 @@ export function usePostInteractions(postId: string) {
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
   const { actions } = useGameActions();
+  const { processMentions } = useMentions();
 
   // Fetch likes for the post
   const fetchLikes = async () => {
@@ -192,6 +194,14 @@ export function usePostInteractions(postId: string) {
       
       // Track the comment action for gamification
       await actions.commentPost(postId);
+      
+      // Process mentions in the comment
+      await processMentions(content.trim(), {
+        type: 'comment',
+        postId: postId,
+        commentId: data.id,
+        authorName: userProfile?.display_name || user.email?.split('@')[0] || 'Usuário'
+      });
       
       // Replace temp comment with real one
       setComments(prev => 
