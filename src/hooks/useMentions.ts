@@ -27,19 +27,30 @@ export function useMentions() {
     if (mentions.length === 0) return [];
 
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('user_id, display_name')
-        .ilike('display_name', `%${mentions.join('%')}%`);
+      // Query each mention separately to ensure exact matches
+      const results: MentionUser[] = [];
+      
+      for (const mention of mentions) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('user_id, display_name')
+          .ilike('display_name', mention)
+          .limit(10);
 
-      if (error) throw error;
+        if (error) {
+          console.error('Error fetching mentioned user:', error);
+          continue;
+        }
 
-      // Filter to exact matches (case insensitive)
-      return (data || []).filter(profile => 
-        mentions.some(mention => 
+        // Filter to exact matches (case insensitive)
+        const exactMatches = (data || []).filter(profile => 
           profile.display_name?.toLowerCase() === mention.toLowerCase()
-        )
-      );
+        );
+        
+        results.push(...exactMatches);
+      }
+
+      return results;
     } catch (error) {
       console.error('Error fetching mentioned users:', error);
       return [];
