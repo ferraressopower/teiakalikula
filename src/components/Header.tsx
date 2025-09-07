@@ -12,8 +12,6 @@ import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
-import logoLight from "@/assets/tribe-creators-logo.png";
-import logoDark from "@/assets/tribe-creators-logo-dark.png";
 
 interface HeaderProps {
   onMenuToggle?: () => void;
@@ -50,26 +48,14 @@ export function Header({ onMenuToggle }: HeaderProps) {
               <Menu className="h-5 w-5" />
             </Button>
           )}
-          <button 
-            onClick={() => navigate('/')}
-            className="flex items-center space-x-2 hover:opacity-80 transition-opacity"
-          >
-            <img 
-              src={logoLight} 
-              alt="Tribe Creators" 
-              className="h-8 w-auto dark:hidden"
-            />
-            <img 
-              src={logoDark} 
-              alt="Tribe Creators" 
-              className="h-8 w-auto hidden dark:block"
-            />
-            {!isMobile && (
-              <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-                Tribe Creators
-              </h1>
-            )}
-          </button>
+          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
+            <span className="text-primary-foreground font-bold text-lg">N</span>
+          </div>
+          {!isMobile && (
+            <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent">
+              Nexus Hub
+            </h1>
+          )}
         </div>
 
         {/* Search Bar */}

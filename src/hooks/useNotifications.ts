@@ -168,9 +168,9 @@ export function useNotifications() {
             if (shouldShowNotification && 'Notification' in window && Notification.permission === 'granted') {
               new Notification(newNotification.title, {
                 body: newNotification.message,
-                icon: '/src/assets/tribe-creators-logo.png',
+                icon: '/favicon.ico',
                 tag: newNotification.id,
-                badge: '/src/assets/tribe-creators-logo.png',
+                badge: '/favicon.ico',
                 requireInteraction: false,
                 silent: false
               });

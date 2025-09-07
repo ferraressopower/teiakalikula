@@ -8,8 +8,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { User, Session } from '@supabase/supabase-js';
 import { Eye, EyeOff } from "lucide-react";
-import logoLight from "@/assets/tribe-creators-logo.png";
-import logoDark from "@/assets/tribe-creators-logo-dark.png";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -175,20 +173,11 @@ const Auth = () => {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="h-16 w-16 rounded-lg flex items-center justify-center mx-auto mb-4">
-            <img 
-              src={logoLight} 
-              alt="Tribe Creators" 
-              className="h-16 w-auto dark:hidden"
-            />
-            <img 
-              src={logoDark} 
-              alt="Tribe Creators" 
-              className="h-16 w-auto hidden dark:block"
-            />
+          <div className="h-16 w-16 rounded-lg bg-gradient-primary flex items-center justify-center mx-auto mb-4">
+            <span className="text-primary-foreground font-bold text-2xl">N</span>
           </div>
           <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent mb-2">
-            Tribe Creators
+            Nexus Hub
           </h1>
           <p className="text-muted-foreground">
             {isLogin ? "Entre na sua conta" : "Crie sua conta"}
