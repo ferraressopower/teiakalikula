@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Crown, Check, Zap, Star, AlertCircle, ExternalLink, CreditCard, X } from 'lucide-react';
+import { Crown, Check, Zap, AlertCircle, ExternalLink, CreditCard, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -156,53 +156,47 @@ export function SubscriptionManagement() {
       name: 'Mensal',
       price: 'R$ 29,90',
       period: '/mês',
-      icon: Zap,
-      color: 'text-blue-500',
-      bgColor: 'bg-blue-50',
-      borderColor: 'border-blue-200',
+      icon: <Zap className="h-5 w-5" />,
+      popular: false,
       features: [
-        'Acesso completo aos Espaços',
         'Quizzes ilimitados',
-        'Eventos exclusivos',
-        'Suporte prioritário',
-        'Perfil destacado'
+        'Acesso aos Espaços da Comunidade',
+        'Conteúdos exclusivos nos Espaços',
+        'Projetos Lovable para remix',
+        'Prompts para criar seus projetos',
+        'Participação em Eventos',
+        'Suporte prioritário'
       ]
     },
     {
       id: 'intermediate',
       name: 'Intermediário',
-      price: 'R$ 49,90',
-      period: '/mês',
-      icon: Crown,
-      color: 'text-amber-600',
-      bgColor: 'bg-amber-50',
-      borderColor: 'border-amber-200',
+      price: 'R$ 129,90',
+      period: '/6 meses',
+      originalPrice: 'R$ 179,40',
+      discount: '28% OFF',
+      icon: <Zap className="h-5 w-5" />,
       popular: true,
       features: [
-        'Tudo do plano Mensal',
-        'Conteúdo exclusivo premium',
-        'Badges especiais',
-        'Desconto em eventos',
-        'Acesso antecipado a recursos',
-        'Consultoria em grupo'
+        'Todos os benefícios do Mensal',
+        'Selo ⚡Intermediário no perfil',
+        'Desconto de 28%'
       ]
     },
     {
       id: 'premium',
       name: 'Premium',
-      price: 'R$ 99,90',
-      period: '/mês',
-      icon: Star,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-      borderColor: 'border-purple-200',
+      price: 'R$ 779,90',
+      period: '/ano',
+      originalPrice: 'R$ 1.079,40',
+      discount: '28% OFF',
+      icon: <Crown className="h-5 w-5" />,
+      popular: false,
       features: [
-        'Tudo do plano Intermediário',
-        'Remix de projetos Lovable',
-        'Prompts exclusivos de IA',
-        'Consultoria personalizada 1:1',
-        'Acesso VIP a eventos',
-        'Projetos privados ilimitados'
+        'Todos os benefícios do Intermediário',
+        '🎯 Remix completo da comunidade',
+        'Selo ⚡Premium no perfil',
+        'Acesso vitalício a atualizações'
       ]
     }
   ];
@@ -216,7 +210,7 @@ export function SubscriptionManagement() {
         <Card className="border-primary/20 bg-gradient-to-r from-primary/5 to-transparent">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              {currentPlan && <currentPlan.icon className="h-5 w-5" />}
+              {currentPlan && currentPlan.icon}
               Sua Assinatura Ativa
             </CardTitle>
           </CardHeader>
@@ -263,11 +257,11 @@ export function SubscriptionManagement() {
       {!isSubscribed && (
         <Card className="border-muted">
           <CardContent className="p-6 text-center">
-            <div className="mb-4">
-              <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-muted">
-                <Star className="h-6 w-6 text-muted-foreground" />
-              </div>
+          <div className="mb-4">
+            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-muted">
+              <Crown className="h-6 w-6 text-muted-foreground" />
             </div>
+          </div>
             <h3 className="text-lg font-semibold mb-2">Plano Gratuito</h3>
             <p className="text-muted-foreground mb-4">
               Você está usando o plano gratuito. Faça upgrade para desbloquear recursos premium!
@@ -278,75 +272,84 @@ export function SubscriptionManagement() {
       )}
 
       {/* Available Plans */}
-      <div className="space-y-4">
-        <h3 className="text-lg font-semibold">
-          {isSubscribed ? 'Fazer Upgrade ou Trocar de Plano' : 'Escolha Seu Plano'}
+      <div className="space-y-6">
+        <h3 className="text-center text-2xl font-bold">
+          {isSubscribed ? 'Fazer Upgrade ou Trocar de Plano' : 'Desbloqueie Todo o Potencial da Comunidade'}
         </h3>
         
-        <div className="grid gap-4 md:grid-cols-1 lg:grid-cols-3">
+        <div className="grid md:grid-cols-3 gap-6">
           {plans.map((plan) => {
-            const PlanIcon = plan.icon;
             const isCurrentPlan = isSubscribed && currentTier === plan.id;
             
             return (
               <Card 
                 key={plan.id} 
-                className={`relative transition-all duration-200 hover:shadow-lg ${
+                className={`relative p-6 flex flex-col h-full ${
                   plan.popular 
-                    ? 'border-primary shadow-md' 
+                    ? 'border-primary shadow-lg scale-105' 
                     : isCurrentPlan 
                       ? 'border-green-200 bg-green-50/50'
-                      : 'border-border hover:border-primary/50'
+                      : 'border-border'
                 }`}
               >
                 {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground px-3 py-1">
-                      🔥 Mais Popular
-                    </Badge>
-                  </div>
+                  <Badge className="absolute -top-3 left-1/2 transform -translate-x-1/2 bg-gradient-primary text-primary-foreground">
+                    Mais Popular
+                  </Badge>
                 )}
                 
                 {isCurrentPlan && (
-                  <div className="absolute -top-3 right-4">
-                    <Badge className="bg-green-100 text-green-800 border-green-200">
-                      ✅ Seu Plano
-                    </Badge>
-                  </div>
+                  <Badge className="absolute -top-3 right-4 bg-green-100 text-green-800 border-green-200">
+                    ✅ Seu Plano
+                  </Badge>
                 )}
 
-                <CardHeader className="text-center pb-4">
-                  <div className={`inline-flex items-center justify-center w-12 h-12 rounded-full ${plan.bgColor} mb-4`}>
-                    <PlanIcon className={`h-6 w-6 ${plan.color}`} />
-                  </div>
-                  <CardTitle className="text-xl">{plan.name}</CardTitle>
-                  <div className="space-y-1">
-                    <div className="flex items-baseline justify-center gap-1">
-                      <span className="text-3xl font-bold">{plan.price}</span>
-                      <span className="text-muted-foreground">{plan.period}</span>
+                <div className="text-center mb-6">
+                  <div className="flex items-center justify-center mb-3">
+                    <div className={`p-2 rounded-full ${
+                      plan.popular ? 'bg-primary text-primary-foreground' : 'bg-secondary'
+                    }`}>
+                      {plan.icon}
                     </div>
                   </div>
-                </CardHeader>
+                  
+                  <h3 className="text-xl font-bold mb-2">{plan.name}</h3>
+                  
+                  <div className="space-y-1">
+                    {plan.originalPrice && (
+                      <div className="flex items-center justify-center gap-2">
+                        <span className="text-sm text-muted-foreground line-through">
+                          {plan.originalPrice}
+                        </span>
+                        <Badge variant="secondary" className="text-xs">
+                          {plan.discount}
+                        </Badge>
+                      </div>
+                    )}
+                    <div className="text-3xl font-bold text-primary">
+                      {plan.price}
+                      <span className="text-sm text-muted-foreground font-normal">
+                        {plan.period}
+                      </span>
+                    </div>
+                  </div>
+                </div>
 
-                <CardContent className="space-y-4">
-                  <ul className="space-y-2">
-                    {plan.features.map((feature, index) => (
-                      <li key={index} className="flex items-start gap-2 text-sm">
-                        <Check className="h-4 w-4 text-green-600 mt-0.5 flex-shrink-0" />
-                        <span>{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
+                <ul className="space-y-3 mb-6 flex-grow">
+                  {plan.features.map((feature, index) => (
+                    <li key={index} className="flex items-start gap-2">
+                      <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                      <span className="text-sm">{feature}</span>
+                    </li>
+                  ))}
+                </ul>
 
+                <div className="mt-auto">
                   <Button 
                     onClick={() => handleSubscribe(plan.id)}
                     disabled={actionLoading === plan.id || isCurrentPlan}
-                    className={`w-full ${
-                      plan.popular 
-                        ? 'bg-primary hover:bg-primary/90' 
-                        : 'bg-secondary hover:bg-secondary/90'
-                    }`}
-                    variant={plan.popular ? "default" : "secondary"}
+                    variant={plan.popular ? "default" : "outline"}
+                    className="w-full"
                   >
                     <CreditCard className="mr-2 h-4 w-4" />
                     {actionLoading === plan.id 
@@ -355,13 +358,21 @@ export function SubscriptionManagement() {
                         ? "Plano Atual"
                         : isSubscribed 
                           ? "Trocar para este Plano" 
-                          : "Assinar Agora"
+                          : "Escolher Plano"
                     }
                   </Button>
-                </CardContent>
+                </div>
               </Card>
             );
           })}
+        </div>
+
+        <div className="mt-8 p-4 bg-muted/50 rounded-lg">
+          <div className="text-center text-sm text-muted-foreground">
+            <p>✨ Todos os planos incluem acesso total à comunidade</p>
+            <p>🔒 Pagamento seguro e pode cancelar a qualquer momento</p>
+            <p>💰 Preços promocionais válidos apenas durante o lançamento</p>
+          </div>
         </div>
       </div>
 
