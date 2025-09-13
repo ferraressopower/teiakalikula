@@ -22,24 +22,37 @@ export function useMentions() {
     return [...new Set(mentions)]; // Remove duplicates
   };
 
-  // Get users by their display names
+  // Get users by their display names (real-time search)
   const getUsersByMentions = async (mentions: string[]): Promise<MentionUser[]> => {
     if (mentions.length === 0) return [];
 
     try {
-      const { data, error } = await supabase
-        .from('profiles')
-        .select('user_id, display_name')
-        .ilike('display_name', `%${mentions.join('%')}%`);
+      // Search for each mention individually for exact matching
+      const allUsers: MentionUser[] = [];
+      
+      for (const mention of mentions) {
+        const { data, error } = await supabase
+          .from('profiles')
+          .select('user_id, display_name')
+          .ilike('display_name', mention)
+          .limit(10);
 
-      if (error) throw error;
+        if (error) throw error;
 
-      // Filter to exact matches (case insensitive)
-      return (data || []).filter(profile => 
-        mentions.some(mention => 
+        // Filter to exact matches (case insensitive)
+        const exactMatches = (data || []).filter(profile => 
           profile.display_name?.toLowerCase() === mention.toLowerCase()
-        )
+        );
+        
+        allUsers.push(...exactMatches);
+      }
+
+      // Remove duplicates
+      const uniqueUsers = allUsers.filter((user, index, self) =>
+        index === self.findIndex(u => u.user_id === user.user_id)
       );
+
+      return uniqueUsers;
     } catch (error) {
       console.error('Error fetching mentioned users:', error);
       return [];
