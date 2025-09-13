@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import { useNotificationPermission } from './useNotificationPermission';
 
 export interface Notification {
   id: string;
@@ -25,7 +24,6 @@ export function useNotifications() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const { user } = useAuth();
-  const { showNotification, canShowNotifications } = useNotificationPermission();
 
   // Fetch notifications
   const fetchNotifications = async () => {
@@ -166,11 +164,13 @@ export function useNotifications() {
               }
             }
 
-            // Show browser notification with Nexus Hub logo if user has enabled it
-            if (shouldShowNotification && canShowNotifications) {
-              showNotification(newNotification.title, {
+            // Show browser notification if user has enabled it and browser supports it
+            if (shouldShowNotification && 'Notification' in window && Notification.permission === 'granted') {
+              new Notification(newNotification.title, {
                 body: newNotification.message,
+                icon: '/favicon.ico',
                 tag: newNotification.id,
+                badge: '/favicon.ico',
                 requireInteraction: false,
                 silent: false
               });

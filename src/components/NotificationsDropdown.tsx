@@ -1,5 +1,5 @@
 import React from 'react';
-import { Bell, Heart, MessageCircle, Trophy, User, AtSign } from 'lucide-react';
+import { Bell, Heart, MessageCircle, Trophy, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -28,8 +28,6 @@ export function NotificationsDropdown() {
         return <Heart className="h-4 w-4 text-red-500" />;
       case 'comment':
         return <MessageCircle className="h-4 w-4 text-blue-500" />;
-      case 'mention':
-        return <AtSign className="h-4 w-4 text-primary" />;
       case 'quiz_achievement':
         return <Trophy className="h-4 w-4 text-yellow-500" />;
       default:

@@ -11,8 +11,7 @@ import { NotificationsDropdown } from "./NotificationsDropdown";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
-import { useState, useEffect } from "react";
-import { useNotificationPermission } from "@/hooks/useNotificationPermission";
+import { useState } from "react";
 
 interface HeaderProps {
   onMenuToggle?: () => void;
@@ -24,18 +23,6 @@ export function Header({ onMenuToggle }: HeaderProps) {
   const isMobile = useIsMobile();
   const [showOnlineUsersModal, setShowOnlineUsersModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const { requestPermission, permission, supported } = useNotificationPermission();
-
-  // Auto-request notification permission after a delay when user first visits
-  useEffect(() => {
-    if (supported && permission === 'default') {
-      const timer = setTimeout(() => {
-        requestPermission();
-      }, 5000); // Wait 5 seconds before requesting
-
-      return () => clearTimeout(timer);
-    }
-  }, [supported, permission, requestPermission]);
 
   const handleAdminSettings = () => {
     navigate('/admin');
@@ -43,10 +30,6 @@ export function Header({ onMenuToggle }: HeaderProps) {
 
   const handleSearchClick = () => {
     setShowSearchModal(true);
-  };
-
-  const handleLogoClick = () => {
-    navigate('/');
   };
 
   return (
@@ -65,17 +48,11 @@ export function Header({ onMenuToggle }: HeaderProps) {
               <Menu className="h-5 w-5" />
             </Button>
           )}
-          <div 
-            className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center cursor-pointer hover:scale-105 transition-transform" 
-            onClick={handleLogoClick}
-          >
+          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
             <span className="text-primary-foreground font-bold text-lg">N</span>
           </div>
           {!isMobile && (
-            <h1 
-              className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent cursor-pointer hover:opacity-80 transition-opacity"
-              onClick={handleLogoClick}
-            >
+            <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent">
               Nexus Hub
             </h1>
           )}

@@ -4,7 +4,6 @@ import { RightSidebar } from "@/components/RightSidebar";
 import { MainFeed } from "@/components/MainFeed";
 import { MobileActivities } from "@/components/MobileActivities";
 import { PlanBanner } from "@/components/PlanBanner";
-import { NotificationPermissionRequest } from "@/components/NotificationPermissionRequest";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
