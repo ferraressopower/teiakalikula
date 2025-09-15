@@ -241,7 +241,7 @@ export function RightSidebar() {
                     }}
                   >
                     {/* Live Alert Card */}
-                    <div className="relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-3 shadow-lg hover:bg-white/8 transition-all duration-300">
+                    <div className="relative bg-white/5 backdrop-blur-sm border border-primary/30 rounded-lg p-3 shadow-lg hover:bg-primary/5 transition-all duration-300">
                       {/* Subtle glow effect for newest notification */}
                       {index === 0 && (
                         <div className="absolute inset-0 bg-gradient-to-r from-gaming-neon-blue/10 to-gaming-neon-purple/10 rounded-lg blur-sm -z-10" />
@@ -250,7 +250,7 @@ export function RightSidebar() {
                       <div className="flex items-start gap-2.5">
                         {/* Activity Icon */}
                         <div className="flex-shrink-0 mt-0.5">
-                          <div className={`p-1.5 rounded-md bg-gradient-to-br from-white/10 to-white/5 border border-white/20 ${activity.color}`}>
+                          <div className={`p-1.5 rounded-md bg-gradient-to-br from-primary/10 to-primary/5 border border-primary/20 ${activity.color}`}>
                             <activity.icon className="h-3 w-3" />
                           </div>
                         </div>

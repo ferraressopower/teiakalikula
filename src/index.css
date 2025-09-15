@@ -33,7 +33,7 @@ All colors MUST be HSL.
     --destructive: 0 75% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 222 15% 18%;
+    --border: 120 50% 35%; /* Verde para bordas */
     --input: 222 15% 15%;
     --ring: 120 50% 35%;
 

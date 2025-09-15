@@ -68,7 +68,7 @@ export function MainFeed() {
     <div className="flex-1 max-w-2xl mx-auto py-6 space-y-6">
       
       {/* Weekly Highlights with Learning Tab */}
-      <Card className="bg-gradient-gaming border-gaming-neon-purple/30">
+      <Card className="bg-gradient-gaming border-primary/50">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Flame className="h-5 w-5 text-orange-500" />
@@ -121,7 +121,7 @@ export function MainFeed() {
       <div className="flex items-center space-x-2 pb-4 border-b border-border/30">
         <Badge 
           variant={activeFilter === "recent" ? "default" : "outline"}
-          className={activeFilter === "recent" ? "bg-primary text-primary-foreground cursor-pointer" : "cursor-pointer hover:bg-accent"}
+          className={activeFilter === "recent" ? "bg-primary text-primary-foreground cursor-pointer" : "cursor-pointer hover:bg-primary/20"}
           onClick={() => setActiveFilter("recent")}
         >
           <Calendar className="h-3 w-3 mr-1" />
@@ -129,7 +129,7 @@ export function MainFeed() {
         </Badge>
         <Badge 
           variant={activeFilter === "trending" ? "default" : "outline"}
-          className={activeFilter === "trending" ? "bg-primary text-primary-foreground cursor-pointer" : "cursor-pointer hover:bg-accent"}
+          className={activeFilter === "trending" ? "bg-primary text-primary-foreground cursor-pointer" : "cursor-pointer hover:bg-primary/20"}
           onClick={() => setActiveFilter("trending")}
         >
           <TrendingUp className="h-3 w-3 mr-1" />
