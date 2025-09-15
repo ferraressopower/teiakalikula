@@ -107,7 +107,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                   >
                     <DropdownMenuItem
                       onSelect={() => setSelectedGroup(null)}
-                      className={`${!selectedGroup ? 'bg-primary/20' : ''} hover:bg-primary/10 cursor-pointer`}
+                      className={`${!selectedGroup ? 'bg-accent' : ''} hover:bg-accent/50 cursor-pointer`}
                     >
                       <div className="flex items-center space-x-2">
                         <div className="w-4 h-4 rounded-full bg-gradient-primary flex-shrink-0" />
@@ -119,7 +119,7 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
                       <DropdownMenuItem
                         key={group.id}
                         onSelect={() => setSelectedGroup(group.id)}
-                        className={`${selectedGroup === group.id ? 'bg-primary/20' : ''} hover:bg-primary/10 cursor-pointer`}
+                        className={`${selectedGroup === group.id ? 'bg-accent' : ''} hover:bg-accent/50 cursor-pointer`}
                         title={group.name} // Tooltip para nomes longos
                       >
                         <div className="flex items-center space-x-2 w-full">
