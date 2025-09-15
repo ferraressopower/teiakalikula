@@ -7,7 +7,7 @@ export function ThemeToggle() {
   return (
     <div className="flex items-center gap-2">
       <span className="text-xs text-muted-foreground hidden sm:block">
-        {isRedTheme ? 'Vermelho' : 'Azul'}
+        {isRedTheme ? 'Vermelho' : 'Verde'}
       </span>
       <Switch
         checked={isRedTheme}

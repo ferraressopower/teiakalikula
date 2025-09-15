@@ -6,6 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
+import kupixawaLogo from "@/assets/kupixawa-logo.png";
 import {
   Select,
   SelectContent,
@@ -43,7 +44,7 @@ export function AdminSettings() {
               <Label htmlFor="community-name">Nome da Comunidade</Label>
               <Input 
                 id="community-name" 
-                defaultValue="Nexus Hub" 
+                defaultValue="KUPIXAWA" 
                 placeholder="Digite o nome da comunidade"
               />
             </div>
@@ -62,7 +63,7 @@ export function AdminSettings() {
               <Label htmlFor="community-url">URL da Comunidade</Label>
               <Input 
                 id="community-url" 
-                defaultValue="nexushub.lovable.app" 
+                defaultValue="kupixawa.lovable.app" 
                 placeholder="sua-comunidade.com"
               />
             </div>
@@ -70,12 +71,12 @@ export function AdminSettings() {
             <div className="space-y-2">
               <Label>Logo da Comunidade</Label>
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-gaming-surface rounded-lg flex items-center justify-center">
-                  <span className="text-sm">Logo</span>
+                <div className="w-16 h-16 rounded-lg flex items-center justify-center">
+                  <img src={kupixawaLogo} alt="KUPIXAWA" className="w-16 h-16 object-contain" />
                 </div>
                 <Button variant="outline" className="gap-2">
                   <Upload className="h-4 w-4" />
-                  Upload
+                  Alterar Logo
                 </Button>
               </div>
             </div>

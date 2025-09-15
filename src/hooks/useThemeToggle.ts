@@ -1,14 +1,14 @@
 import { useState, useEffect } from 'react';
 
-type ThemeColor = 'blue' | 'red';
+type ThemeColor = 'green' | 'red';
 
 export function useThemeToggle() {
-  const [themeColor, setThemeColor] = useState<ThemeColor>('blue');
+  const [themeColor, setThemeColor] = useState<ThemeColor>('green');
 
   useEffect(() => {
     // Carregar preferência salva
     const savedTheme = localStorage.getItem('theme-color') as ThemeColor;
-    if (savedTheme && (savedTheme === 'blue' || savedTheme === 'red')) {
+    if (savedTheme && (savedTheme === 'green' || savedTheme === 'red')) {
       setThemeColor(savedTheme);
     }
   }, []);
@@ -29,16 +29,16 @@ export function useThemeToggle() {
       root.style.setProperty('--gradient-primary', 'linear-gradient(135deg, hsl(0 75% 65%), hsl(15 80% 60%))');
       root.style.setProperty('--gradient-neon', 'linear-gradient(90deg, hsl(0 100% 70%), hsl(15 100% 75%))');
     } else {
-      // Tema azul (padrão)
-      root.style.setProperty('--primary', '254 80% 65%'); // azul
-      root.style.setProperty('--accent', '193 80% 60%'); // azul ciano
-      root.style.setProperty('--ring', '254 80% 65%'); // azul
-      root.style.setProperty('--neon-blue', '193 100% 70%'); // azul neon
-      root.style.setProperty('--neon-purple', '254 100% 75%'); // roxo neon
-      root.style.setProperty('--shadow-glow', '0 0 30px hsl(254 80% 65% / 0.3)');
-      root.style.setProperty('--shadow-neon', '0 0 20px hsl(193 100% 70% / 0.4)');
-      root.style.setProperty('--gradient-primary', 'linear-gradient(135deg, hsl(254 80% 65%), hsl(193 80% 60%))');
-      root.style.setProperty('--gradient-neon', 'linear-gradient(90deg, hsl(193 100% 70%), hsl(254 100% 75%))');
+      // Tema verde (padrão)
+      root.style.setProperty('--primary', '120 50% 35%'); // verde
+      root.style.setProperty('--accent', '30 60% 45%'); // marrom
+      root.style.setProperty('--ring', '120 50% 35%'); // verde
+      root.style.setProperty('--neon-green', '120 80% 50%'); // verde neon
+      root.style.setProperty('--neon-brown', '30 80% 50%'); // marrom neon
+      root.style.setProperty('--shadow-glow', '0 0 30px hsl(120 50% 35% / 0.3)');
+      root.style.setProperty('--shadow-neon', '0 0 20px hsl(120 80% 50% / 0.4)');
+      root.style.setProperty('--gradient-primary', 'linear-gradient(135deg, hsl(120 50% 35%), hsl(30 60% 45%))');
+      root.style.setProperty('--gradient-neon', 'linear-gradient(90deg, hsl(120 80% 50%), hsl(30 80% 50%))');
     }
 
     // Salvar preferência
@@ -46,7 +46,7 @@ export function useThemeToggle() {
   }, [themeColor]);
 
   const toggleTheme = () => {
-    setThemeColor(prev => prev === 'blue' ? 'red' : 'blue');
+    setThemeColor(prev => prev === 'green' ? 'red' : 'green');
   };
 
   return {

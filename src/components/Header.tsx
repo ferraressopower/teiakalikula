@@ -7,6 +7,7 @@ import { OnlineUsersModal } from "./modals/OnlineUsersModal";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationsDropdown } from "./NotificationsDropdown";
+import kupixawaLogo from "@/assets/kupixawa-logo.png";
 
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
@@ -48,12 +49,12 @@ export function Header({ onMenuToggle }: HeaderProps) {
               <Menu className="h-5 w-5" />
             </Button>
           )}
-          <div className="h-8 w-8 rounded-lg bg-gradient-primary flex items-center justify-center">
-            <span className="text-primary-foreground font-bold text-lg">N</span>
+          <div className="h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer" onClick={() => navigate('/')}>
+            <img src={kupixawaLogo} alt="KUPIXAWA" className="h-8 w-8 object-contain" />
           </div>
           {!isMobile && (
-            <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent">
-              Nexus Hub
+            <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent cursor-pointer" onClick={() => navigate('/')}>
+              KUPIXAWA
             </h1>
           )}
         </div>

@@ -18,43 +18,43 @@ All colors MUST be HSL.
     --popover: 222 15% 12%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 254 80% 65%;
-    --primary-foreground: 222 15% 8%;
+    --primary: 120 50% 35%; /* Verde */
+    --primary-foreground: 0 0% 100%;
 
-    --secondary: 222 15% 15%;
-    --secondary-foreground: 210 40% 90%;
+    --secondary: 30 25% 25%; /* Marrom escuro */
+    --secondary-foreground: 0 0% 90%;
 
-    --muted: 222 15% 12%;
-    --muted-foreground: 215 15% 65%;
+    --muted: 0 0% 15%; /* Preto acinzentado */
+    --muted-foreground: 0 0% 65%;
 
-    --accent: 193 80% 60%;
-    --accent-foreground: 222 15% 8%;
+    --accent: 30 60% 45%; /* Marrom médio */
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 75% 60%;
     --destructive-foreground: 210 40% 98%;
 
     --border: 222 15% 18%;
     --input: 222 15% 15%;
-    --ring: 254 80% 65%;
+    --ring: 120 50% 35%;
 
     --radius: 0.75rem;
 
     /* Gaming specific colors */
-    --neon-blue: 193 100% 70%;
-    --neon-purple: 254 100% 75%;
-    --neon-green: 120 100% 70%;
-    --gaming-dark: 222 20% 6%;
-    --gaming-surface: 222 15% 12%;
+    --neon-green: 120 80% 50%; /* Verde neon */
+    --neon-brown: 30 80% 50%; /* Marrom neon */
+    --neon-lime: 90 80% 60%; /* Verde limão */
+    --gaming-dark: 0 0% 8%; /* Preto profundo */
+    --gaming-surface: 0 0% 12%; /* Preto acinzentado */
     
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(254 80% 65%), hsl(193 80% 60%));
-    --gradient-gaming: linear-gradient(145deg, hsl(222 15% 10%), hsl(222 15% 15%));
-    --gradient-neon: linear-gradient(90deg, hsl(193 100% 70%), hsl(254 100% 75%));
+    --gradient-primary: linear-gradient(135deg, hsl(120 50% 35%), hsl(30 60% 45%));
+    --gradient-gaming: linear-gradient(145deg, hsl(0 0% 10%), hsl(0 0% 15%));
+    --gradient-neon: linear-gradient(90deg, hsl(120 80% 50%), hsl(30 80% 50%));
     
     /* Shadows */
-    --shadow-glow: 0 0 30px hsl(254 80% 65% / 0.3);
-    --shadow-card: 0 8px 32px hsl(222 20% 6% / 0.5);
-    --shadow-neon: 0 0 20px hsl(193 100% 70% / 0.4);
+    --shadow-glow: 0 0 30px hsl(120 50% 35% / 0.3);
+    --shadow-card: 0 8px 32px hsl(0 0% 6% / 0.5);
+    --shadow-neon: 0 0 20px hsl(120 80% 50% / 0.4);
     
     /* Animations */
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);

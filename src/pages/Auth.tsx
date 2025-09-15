@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useNavigate } from "react-router-dom";
 import { User, Session } from '@supabase/supabase-js';
 import { Eye, EyeOff } from "lucide-react";
+import kupixawaLogo from "@/assets/kupixawa-logo.png";
 
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -173,11 +174,11 @@ const Auth = () => {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="h-16 w-16 rounded-lg bg-gradient-primary flex items-center justify-center mx-auto mb-4">
-            <span className="text-primary-foreground font-bold text-2xl">N</span>
+          <div className="h-16 w-16 flex items-center justify-center mx-auto mb-4">
+            <img src={kupixawaLogo} alt="KUPIXAWA" className="h-16 w-16 object-contain" />
           </div>
           <h1 className="text-3xl font-bold bg-gradient-neon bg-clip-text text-transparent mb-2">
-            Nexus Hub
+            KUPIXAWA
           </h1>
           <p className="text-muted-foreground">
             {isLogin ? "Entre na sua conta" : "Crie sua conta"}

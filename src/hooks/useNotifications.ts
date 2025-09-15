@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
+import kupixawaLogo from '@/assets/kupixawa-logo.png';
 
 export interface Notification {
   id: string;
@@ -168,9 +169,9 @@ export function useNotifications() {
             if (shouldShowNotification && 'Notification' in window && Notification.permission === 'granted') {
               new Notification(newNotification.title, {
                 body: newNotification.message,
-                icon: '/favicon.ico',
+                icon: kupixawaLogo,
                 tag: newNotification.id,
-                badge: '/favicon.ico',
+                badge: kupixawaLogo,
                 requireInteraction: false,
                 silent: false
               });
