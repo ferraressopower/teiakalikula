@@ -241,7 +241,7 @@ export function RightSidebar() {
                     }}
                   >
                     {/* Live Alert Card */}
-                    <div className="relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-3 shadow-lg hover:bg-white/8 transition-all duration-300">
+                    <div className="relative bg-white/5 backdrop-blur-sm border border-primary/20 rounded-lg p-3 shadow-lg hover:bg-white/8 transition-all duration-300">
                       {/* Subtle glow effect for newest notification */}
                       {index === 0 && (
                         <div className="absolute inset-0 bg-gradient-to-r from-gaming-neon-blue/10 to-gaming-neon-purple/10 rounded-lg blur-sm -z-10" />
@@ -285,7 +285,7 @@ export function RightSidebar() {
                       
                       {/* Subtle border animation for newest */}
                       {index === 0 && (
-                        <div className="absolute inset-0 rounded-lg border border-gaming-neon-blue/30 animate-pulse" />
+                        <div className="absolute inset-0 rounded-lg border border-primary/30 animate-pulse" />
                       )}
                     </div>
                   </div>
@@ -298,7 +298,7 @@ export function RightSidebar() {
           </div>
 
           {/* Online Members */}
-          <Card className="bg-gaming-surface border-border/50">
+          <Card className="bg-gaming-surface border-primary/30">
             <CardHeader className="pb-3">
               <CardTitle className="text-lg flex items-center">
                 <Users className="h-5 w-5 mr-2 text-gaming-neon-purple" />
@@ -343,7 +343,7 @@ export function RightSidebar() {
           </Card>
 
           {/* Ranking - Top 3 Players */}
-          <Card className="bg-gaming-surface border-border/50">
+          <Card className="bg-gaming-surface border-primary/30">
             <CardHeader className="pb-3">
               <CardTitle className="text-sm flex items-center">
                 <Trophy className="h-4 w-4 mr-2 text-gaming-neon-gold" />
@@ -375,7 +375,7 @@ export function RightSidebar() {
               ) : (
                 <div className="space-y-2">
                   {ranking.slice(0, 3).map((player) => (
-                    <div key={player.position} className="p-2 rounded-lg border border-border/50 hover:border-primary/50 transition-colors cursor-pointer">
+                    <div key={player.position} className="p-2 rounded-lg border border-primary/30 hover:border-primary/50 transition-colors cursor-pointer">
                       <div className="flex items-center gap-2">
                         <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold ${
                           player.position === 1 

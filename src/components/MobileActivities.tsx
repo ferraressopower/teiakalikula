@@ -103,7 +103,7 @@ export function MobileActivities() {
   }, [activities]);
 
   return (
-    <div className="w-full bg-card border border-border rounded-lg p-4 mb-4">
+    <div className="w-full bg-card border border-primary/30 rounded-lg p-4 mb-4">
       <div className="flex items-center gap-2 mb-4">
         <div className="flex items-center gap-2">
           <Zap className="h-4 w-4 text-gaming-neon-gold animate-pulse" />
@@ -131,7 +131,7 @@ export function MobileActivities() {
                   }}
                 >
                   {/* Live Alert Card */}
-                  <div className="relative bg-white/5 backdrop-blur-sm border border-white/10 rounded-lg p-3 shadow-lg hover:bg-white/8 transition-all duration-300">
+                  <div className="relative bg-white/5 backdrop-blur-sm border border-primary/20 rounded-lg p-3 shadow-lg hover:bg-white/8 transition-all duration-300">
                     {/* Subtle glow effect for newest notification */}
                     {index === 0 && (
                       <div className="absolute inset-0 bg-gradient-to-r from-gaming-neon-blue/10 to-gaming-neon-purple/10 rounded-lg blur-sm -z-10" />
@@ -175,7 +175,7 @@ export function MobileActivities() {
                     
                     {/* Subtle border animation for newest */}
                     {index === 0 && (
-                      <div className="absolute inset-0 rounded-lg border border-gaming-neon-blue/30 animate-pulse" />
+                      <div className="absolute inset-0 rounded-lg border border-primary/30 animate-pulse" />
                     )}
                   </div>
                 </div>

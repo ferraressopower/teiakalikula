@@ -270,13 +270,13 @@ export function PostCard({
   };
   return <Card 
     id={`post-${id}`} 
-    className={`bg-gaming-surface border-border/50 hover:border-primary/30 transition-all duration-300 ${featured ? 'ring-1 ring-gaming-neon-purple/50 shadow-neon' : ''} ${isPinned ? 'ring-1 ring-gaming-neon-blue/50 border-gaming-neon-blue/30' : ''}`}
+    className={`bg-gaming-surface border-primary/30 hover:border-primary/50 transition-all duration-300 ${featured ? 'ring-1 ring-primary/50 shadow-neon' : ''} ${isPinned ? 'ring-1 ring-primary/50 border-primary/50' : ''}`}
   >
       <CardContent className="p-6">
         {/* Pinned indicator */}
-        {isPinned && <div className="flex items-center space-x-2 mb-3 pb-2 border-b border-gaming-neon-blue/20">
-            <Pin className="h-4 w-4 text-gaming-neon-blue" />
-            <span className="text-sm font-medium text-gaming-neon-blue">📌 Post fixado</span>
+        {isPinned && <div className="flex items-center space-x-2 mb-3 pb-2 border-b border-primary/30">
+            <Pin className="h-4 w-4 text-primary" />
+            <span className="text-sm font-medium text-primary">📌 Post fixado</span>
           </div>}
         
         {/* Header */}
