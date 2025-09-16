@@ -1,4 +1,3 @@
-
 import { Search, Settings, Menu, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -8,82 +7,55 @@ import { GlobalSearchModal } from "./GlobalSearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationsDropdown } from "./NotificationsDropdown";
 import kupixawaLogo from "@/assets/kupixawa-logo.png";
-
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
-
 interface HeaderProps {
   onMenuToggle?: () => void;
 }
-
-export function Header({ onMenuToggle }: HeaderProps) {
-  const { permissions } = useUserPermissions();
+export function Header({
+  onMenuToggle
+}: HeaderProps) {
+  const {
+    permissions
+  } = useUserPermissions();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [showOnlineUsersModal, setShowOnlineUsersModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
-
   const handleAdminSettings = () => {
     navigate('/admin');
   };
-
   const handleSearchClick = () => {
     setShowSearchModal(true);
   };
-
-  return (
-    <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+  return <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="container flex h-16 items-center justify-between px-4">
         
         {/* Logo with mobile menu */}
         <div className="flex items-center space-x-2">
-          {isMobile && (
-            <Button 
-              variant="ghost" 
-              size="icon"
-              onClick={onMenuToggle}
-              className="mr-2"
-            >
+          {isMobile && <Button variant="ghost" size="icon" onClick={onMenuToggle} className="mr-2">
               <Menu className="h-5 w-5" />
-            </Button>
-          )}
+            </Button>}
           <div className="h-10 w-10 rounded-lg flex items-center justify-center cursor-pointer" onClick={() => navigate('/')}>
             <img src={kupixawaLogo} alt="KUPIXAWA" className="h-10 w-10 object-contain" />
           </div>
-          {!isMobile && (
-            <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent cursor-pointer" onClick={() => navigate('/')}>
-              KUPIXAWA
-            </h1>
-          )}
+          {!isMobile && <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent cursor-pointer" onClick={() => navigate('/')}>Kupixawa</h1>}
         </div>
 
         {/* Search Bar */}
-        {!isMobile ? (
-          <div className="flex-1 max-w-md mx-4">
+        {!isMobile ? <div className="flex-1 max-w-md mx-4">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input 
-                placeholder="Buscar posts, espaços, membros..." 
-                className="pl-10 bg-gaming-surface border-border/50 focus:border-primary cursor-pointer"
-                onClick={handleSearchClick}
-                readOnly
-              />
+              <Input placeholder="Buscar posts, espaços, membros..." className="pl-10 bg-gaming-surface border-border/50 focus:border-primary cursor-pointer" onClick={handleSearchClick} readOnly />
             </div>
-          </div>
-        ) : (
-          /* Mobile Search Icon */
-          <div className="flex items-center space-x-2">
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={handleSearchClick}
-            >
+          </div> : (/* Mobile Search Icon */
+      <div className="flex items-center space-x-2">
+            <Button variant="ghost" size="icon" onClick={handleSearchClick}>
               <Search className="h-5 w-5" />
             </Button>
-          </div>
-        )}
+          </div>)}
 
         {/* Actions */}
         <div className="flex items-center space-x-2">
@@ -91,24 +63,16 @@ export function Header({ onMenuToggle }: HeaderProps) {
           <ThemeToggle />
           
           {/* Mobile Online Users Icon */}
-          {isMobile && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={() => setShowOnlineUsersModal(true)}
-            >
+          {isMobile && <Button variant="ghost" size="icon" onClick={() => setShowOnlineUsersModal(true)}>
               <Users className="h-5 w-5" />
-            </Button>
-          )}
+            </Button>}
 
           {/* Notifications */}
           <NotificationsDropdown />
           
-          {permissions.isAdmin && (
-            <Button variant="ghost" size="icon" onClick={handleAdminSettings}>
+          {permissions.isAdmin && <Button variant="ghost" size="icon" onClick={handleAdminSettings}>
               <Settings className="h-5 w-5" />
-            </Button>
-          )}
+            </Button>}
 
           {/* User Avatar */}
           <UserAvatarDropdown />
@@ -116,16 +80,9 @@ export function Header({ onMenuToggle }: HeaderProps) {
       </div>
 
       {/* Online Users Modal for Mobile */}
-      <OnlineUsersModal 
-        open={showOnlineUsersModal} 
-        onOpenChange={setShowOnlineUsersModal} 
-      />
+      <OnlineUsersModal open={showOnlineUsersModal} onOpenChange={setShowOnlineUsersModal} />
 
       {/* Global Search Modal */}
-      <GlobalSearchModal 
-        open={showSearchModal} 
-        onOpenChange={setShowSearchModal} 
-      />
-    </header>
-  );
+      <GlobalSearchModal open={showSearchModal} onOpenChange={setShowSearchModal} />
+    </header>;
 }
