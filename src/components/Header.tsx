@@ -49,8 +49,8 @@ export function Header({ onMenuToggle }: HeaderProps) {
               <Menu className="h-5 w-5" />
             </Button>
           )}
-          <div className="h-8 w-8 rounded-lg flex items-center justify-center cursor-pointer" onClick={() => navigate('/')}>
-            <img src={kupixawaLogo} alt="KUPIXAWA" className="h-8 w-8 object-contain" />
+          <div className="h-10 w-10 rounded-lg flex items-center justify-center cursor-pointer" onClick={() => navigate('/')}>
+            <img src={kupixawaLogo} alt="KUPIXAWA" className="h-10 w-10 object-contain" />
           </div>
           {!isMobile && (
             <h1 className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent cursor-pointer" onClick={() => navigate('/')}>

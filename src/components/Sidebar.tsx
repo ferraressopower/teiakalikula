@@ -136,7 +136,11 @@ export function Sidebar() {
               <Button 
                 key={item.label} 
                 variant={location.pathname === item.path ? "gaming" : "ghost"} 
-                className="w-full justify-start h-11" 
+                className={`w-full justify-start h-11 ${
+                  location.pathname === item.path 
+                    ? "bg-primary/20 border-primary text-primary" 
+                    : "hover:bg-primary/10 hover:text-primary"
+                }`}
                 asChild
               >
                 <Link to={item.path}>

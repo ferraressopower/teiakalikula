@@ -78,13 +78,13 @@ export function MainFeed() {
         <CardContent>
           <Tabs defaultValue="highlights" className="w-full">
             <TabsList className="grid w-full grid-cols-2 bg-gaming-surface/50">
-              <TabsTrigger value="highlights" className="data-[state=active]:bg-gaming-neon-blue/20 data-[state=active]:text-gaming-neon-blue">
+              <TabsTrigger value="highlights" className="data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:border-primary">
                 <Flame className="h-4 w-4 mr-2" />
                 Eventos
               </TabsTrigger>
               <TabsTrigger 
                 value="learning" 
-                className={`data-[state=active]:bg-gaming-neon-green/20 data-[state=active]:text-gaming-neon-green ${
+                className={`data-[state=active]:bg-primary/20 data-[state=active]:text-primary data-[state=active]:border-primary ${
                   !canAccessFeature('spaces') ? 'opacity-50 cursor-not-allowed' : ''
                 }`}
                 disabled={!canAccessFeature('spaces')}
