@@ -29,7 +29,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const categories = ["Tecnologia", "Ervas & Cura", "Ancestralidade", "Rituais", "Natureza & Tradição"];
+  const categories = ["Ervas & Cura", "Ancestralidade", "Rituais", "Natureza & Tradição", "Feitiços"];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

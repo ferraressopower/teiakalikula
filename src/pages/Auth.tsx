@@ -174,8 +174,8 @@ const Auth = () => {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="h-24 w-24 flex items-center justify-center mx-auto mb-4">
-            <img src={kupixawaLogo} alt="KUPIXAWA" className="h-24 w-24 object-contain" />
+          <div className="h-28 w-28 flex items-center justify-center mx-auto mb-4">
+            <img src={kupixawaLogo} alt="KUPIXAWA" className="h-28 w-28 object-contain" />
           </div>
           
           <p className="text-muted-foreground">

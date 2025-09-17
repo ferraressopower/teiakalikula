@@ -242,17 +242,9 @@ export function useRealAchievements(targetUserId?: string) {
               progress = stats?.likes_received || 0;
               unlocked = progress >= 50;
               break;
-            case 4: // Líder de Grupo
-              progress = stats?.groups_created || 0;
-              unlocked = progress >= 1;
-              break;
             case 12: // Criador Visual
               progress = stats?.visual_posts_created || 0;
               unlocked = progress >= 5;
-              break;
-            case 14: // Conector
-              progress = stats?.groups_joined || 0;
-              unlocked = progress >= 10;
               break;
             case 8: // Aprendiz Rápido
               progress = stats?.quizzes_completed || 0;
@@ -270,9 +262,21 @@ export function useRealAchievements(targetUserId?: string) {
               progress = stats?.posts_commented || 0;
               unlocked = progress >= 25;
               break;
-            case 13: // Engajador
-              progress = stats?.content_shared || 0;
-              unlocked = progress >= 10;
+            case 15: // Guardião das Folhas
+              progress = stats?.quizzes_completed || 0;
+              unlocked = progress >= 20;
+              break;
+            case 16: // Sabedoria do Fogo
+              progress = stats?.quizzes_completed || 0;
+              unlocked = progress >= 30;
+              break;
+            case 17: // Guardião da Lua
+              progress = stats?.quizzes_completed || 0;
+              unlocked = progress >= 40;
+              break;
+            case 18: // Raiz Ancestral
+              progress = stats?.quizzes_completed || 0;
+              unlocked = progress >= 50;
               break;
           }
 
@@ -366,17 +370,9 @@ export function useRealAchievements(targetUserId?: string) {
                 progress = statsResponse.data?.likes_received || 0;
                 unlocked = progress >= 50;
                 break;
-              case 4:
-                progress = statsResponse.data?.groups_created || 0;
-                unlocked = progress >= 1;
-                break;
               case 12:
                 progress = statsResponse.data?.visual_posts_created || 0;
                 unlocked = progress >= 5;
-                break;
-              case 14:
-                progress = statsResponse.data?.groups_joined || 0;
-                unlocked = progress >= 10;
                 break;
               case 8:
                 progress = statsResponse.data?.quizzes_completed || 0;
@@ -394,9 +390,21 @@ export function useRealAchievements(targetUserId?: string) {
                 progress = statsResponse.data?.posts_commented || 0;
                 unlocked = progress >= 25;
                 break;
-              case 13:
-                progress = statsResponse.data?.content_shared || 0;
-                unlocked = progress >= 10;
+              case 15:
+                progress = statsResponse.data?.quizzes_completed || 0;
+                unlocked = progress >= 20;
+                break;
+              case 16:
+                progress = statsResponse.data?.quizzes_completed || 0;
+                unlocked = progress >= 30;
+                break;
+              case 17:
+                progress = statsResponse.data?.quizzes_completed || 0;
+                unlocked = progress >= 40;
+                break;
+              case 18:
+                progress = statsResponse.data?.quizzes_completed || 0;
+                unlocked = progress >= 50;
                 break;
             }
 
