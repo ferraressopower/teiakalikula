@@ -66,17 +66,6 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
     iconColor: "text-red-500"
   },
   {
-    id: 4,
-    name: "Líder de Grupo",
-    description: "Crie e administre um grupo na comunidade",
-    category: "Liderança",
-    points: 40,
-    complexity: 'intermediate',
-    target: 1,
-    icon: "👑",
-    iconColor: "text-purple-500"
-  },
-  {
     id: 12,
     name: "Criador Visual",
     description: "Crie 5 posts com imagem ou vídeo",
@@ -86,17 +75,6 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
     target: 5,
     icon: "🎨",
     iconColor: "text-pink-500"
-  },
-  {
-    id: 14,
-    name: "Conector",
-    description: "Participe de 10 grupos diferentes",
-    category: "Participação",
-    points: 40,
-    complexity: 'intermediate',
-    target: 10,
-    icon: "🔗",
-    iconColor: "text-emerald-500"
   },
   {
     id: 8,
@@ -143,15 +121,48 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
     iconColor: "text-purple-600"
   },
   {
-    id: 13,
-    name: "Engajador",
-    description: "Compartilhe 10 conteúdos na comunidade",
-    category: "Engajamento",
-    points: 40,
+    id: 15,
+    name: "Guardião das Folhas",
+    description: "Conclua 20 quizzes",
+    category: "Aprendizado",
+    points: 50,
     complexity: 'intermediate',
-    target: 10,
-    icon: "🔄",
-    iconColor: "text-teal-500"
+    target: 20,
+    icon: "🌿",
+    iconColor: "text-green-600"
+  },
+  {
+    id: 16,
+    name: "Sabedoria do Fogo",
+    description: "Conclua 30 quizzes",
+    category: "Aprendizado",
+    points: 60,
+    complexity: 'advanced',
+    target: 30,
+    icon: "🔥",
+    iconColor: "text-orange-500"
+  },
+  {
+    id: 17,
+    name: "Guardião da Lua",
+    description: "Conclua 40 quizzes",
+    category: "Aprendizado",
+    points: 70,
+    complexity: 'advanced',
+    target: 40,
+    icon: "🌙",
+    iconColor: "text-purple-400"
+  },
+  {
+    id: 18,
+    name: "Raiz Ancestral",
+    description: "Conclua 50 quizzes",
+    category: "Aprendizado",
+    points: 80,
+    complexity: 'advanced',
+    target: 50,
+    icon: "💀",
+    iconColor: "text-gray-600"
   }
 ];
 

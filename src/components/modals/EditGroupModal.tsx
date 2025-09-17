@@ -31,7 +31,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const categories = ["Tecnologia", "Gaming", "Design", "Startups", "Marketing", "Educação"];
+  const categories = ["Tecnologia", "Ervas & Cura", "Ancestralidade", "Rituais", "Natureza & Tradição"];
 
   // Update form when group changes
   useEffect(() => {
