@@ -21,10 +21,11 @@ interface AdminSidebarProps {
 
 const sidebarItems = [
   { id: "overview", title: "Visão Geral", icon: Home },
-  { id: "users", title: "Usuários", icon: Users },
+  { id: "users", title: "Gestão de Admins", icon: Users },
+  { id: "quizzes", title: "Gestão de Quizzes", icon: BarChart3 },
+  { id: "achievements", title: "Gestão de Conquistas", icon: Trophy },
   { id: "groups", title: "Espaços", icon: MessageSquare },
-  { id: "posts", title: "Postagens", icon: BarChart3 },
-  { id: "gamification", title: "Gamificação", icon: Trophy },
+  { id: "posts", title: "Postagens", icon: Eye },
   { id: "settings", title: "Configurações", icon: Settings },
   { id: "notifications", title: "Notificações", icon: Bell },
 ];

@@ -178,6 +178,10 @@ const Auth = () => {
             <img src={kupixawaLogo} alt="KUPIXAWA" className="h-28 w-28 object-contain" />
           </div>
           
+          <p className="text-muted-foreground text-sm mb-2 px-4 leading-relaxed">
+            A maior comunidade de Erveiros do Brasil: aprenda, compartilhe e colha recompensas.
+          </p>
+          
           <p className="text-muted-foreground">
             {isLogin ? "Entre na sua conta" : "Crie sua conta"}
           </p>

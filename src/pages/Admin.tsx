@@ -14,6 +14,8 @@ import { Navigate } from "react-router-dom";
 // Components for each admin section
 import { AdminOverview } from "@/components/admin/AdminOverview";
 import { AdminUsers } from "@/components/admin/AdminUsers";
+import { AdminQuizzes } from "@/components/admin/AdminQuizzes";
+import { AdminAchievements } from "@/components/admin/AdminAchievements";
 import { AdminGroups } from "@/components/admin/AdminGroups";
 import { AdminPosts } from "@/components/admin/AdminPosts";
 import { AdminGamification } from "@/components/admin/AdminGamification";
@@ -35,6 +37,10 @@ export default function Admin() {
         return <AdminOverview />;
       case "users":
         return <AdminUsers />;
+      case "quizzes":
+        return <AdminQuizzes />;
+      case "achievements":
+        return <AdminAchievements />;
       case "groups":
         return <AdminGroups />;
       case "posts":

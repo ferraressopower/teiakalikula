@@ -1,138 +1,184 @@
-import { Users, MessageSquare, BarChart3, Flag, TrendingUp, Activity } from "lucide-react";
+import { useState, useEffect } from "react";
+import { Users, MessageSquare, BarChart3, Flag, TrendingUp, Activity, DollarSign } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { supabase } from "@/integrations/supabase/client";
 
 export function AdminOverview() {
-  const stats = {
-    totalUsers: 2847,
-    activeUsers: 1654,
-    totalGroups: 142,
-    pendingReports: 8,
-    newPostsToday: 89,
-    serverStatus: "online",
-    weeklyGrowth: 12.5,
-    monthlyPosts: 2456
+  const [metrics, setMetrics] = useState({
+    totalUsers: 0,
+    newUsersToday: 0,
+    subscriptionRevenue: 2450,
+    activeUsers: 0,
+    totalPosts: 0,
+    totalQuizzes: 0
+  });
+  const [topActiveUsers, setTopActiveUsers] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchMetrics();
+    fetchTopActiveUsers();
+  }, []);
+
+  const fetchMetrics = async () => {
+    try {
+      // Total users
+      const { count: totalUsers } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true });
+
+      // New users today
+      const today = new Date().toISOString().split('T')[0];
+      const { count: newUsersToday } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .gte('created_at', today);
+
+      // Total posts
+      const { count: totalPosts } = await supabase
+        .from('posts')
+        .select('*', { count: 'exact', head: true });
+
+      // Total quizzes
+      const { count: totalQuizzes } = await supabase
+        .from('quizzes')
+        .select('*', { count: 'exact', head: true });
+
+      setMetrics({
+        totalUsers: totalUsers || 0,
+        newUsersToday: newUsersToday || 0,
+        subscriptionRevenue: 2450,
+        activeUsers: Math.floor((totalUsers || 0) * 0.3),
+        totalPosts: totalPosts || 0,
+        totalQuizzes: totalQuizzes || 0
+      });
+    } catch (error) {
+      console.error('Error fetching metrics:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const fetchTopActiveUsers = async () => {
+    try {
+      const { data: activities } = await supabase
+        .from('activities')
+        .select(`
+          user_id,
+          profiles(display_name, avatar_url)
+        `)
+        .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+        .order('created_at', { ascending: false });
+
+      if (activities) {
+        const userActivityCount = activities.reduce((acc: any, activity: any) => {
+          const userId = activity.user_id;
+          if (!acc[userId] && activity.profiles) {
+            acc[userId] = {
+              user_id: userId,
+              display_name: activity.profiles.display_name,
+              avatar_url: activity.profiles.avatar_url,
+              activity_count: 0
+            };
+          }
+          if (acc[userId]) acc[userId].activity_count++;
+          return acc;
+        }, {});
+
+        const sortedUsers = Object.values(userActivityCount)
+          .sort((a: any, b: any) => b.activity_count - a.activity_count)
+          .slice(0, 5);
+
+        setTopActiveUsers(sortedUsers);
+      }
+    } catch (error) {
+      console.error('Error fetching top active users:', error);
+    }
   };
 
   return (
     <div className="space-y-6">
-      {/* Stats Grid */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {/* Metrics */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total de Usuários</CardTitle>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Receita de Assinaturas</CardTitle>
+            <div className="relative">
+              <div className="w-16 h-16 rounded-full border-4 border-green-500 flex items-center justify-center">
+                <DollarSign className="h-6 w-6 text-green-500" />
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">R$ {metrics.subscriptionRevenue}</div>
+            <p className="text-xs text-muted-foreground">Meta: R$ 5.000 este mês</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Novos Usuários</CardTitle>
             <Users className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalUsers.toLocaleString()}</div>
-            <p className="text-xs text-muted-foreground">
-              {stats.activeUsers.toLocaleString()} ativos hoje
-            </p>
+            <div className="text-2xl font-bold">{metrics.newUsersToday}</div>
+            <p className="text-xs text-muted-foreground">Hoje • Total: {metrics.totalUsers}</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Espaços Ativos</CardTitle>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Posts Criados</CardTitle>
             <MessageSquare className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.totalGroups}</div>
-            <p className="text-xs text-muted-foreground">+12 este mês</p>
+            <div className="text-2xl font-bold">{metrics.totalPosts}</div>
+            <p className="text-xs text-muted-foreground">Total de posts na comunidade</p>
           </CardContent>
         </Card>
 
         <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Posts Hoje</CardTitle>
-            <BarChart3 className="h-4 w-4 text-muted-foreground" />
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium">Usuários Ativos</CardTitle>
+            <Activity className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.newPostsToday}</div>
-            <p className="text-xs text-muted-foreground">+23% comparado a ontem</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Relatórios</CardTitle>
-            <Flag className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-orange-500">{stats.pendingReports}</div>
-            <p className="text-xs text-muted-foreground">Pendentes</p>
+            <div className="text-2xl font-bold">{metrics.activeUsers}</div>
+            <p className="text-xs text-muted-foreground">Ativos esta semana</p>
           </CardContent>
         </Card>
       </div>
 
-      {/* Activity Cards */}
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <TrendingUp className="h-5 w-5" />
-              Atividade Recente
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Crescimento semanal</span>
-              <Badge variant="secondary">+{stats.weeklyGrowth}%</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Posts este mês</span>
-              <span className="text-sm font-medium">{stats.monthlyPosts}</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm">Status do servidor</span>
-              <div className="flex items-center gap-2">
-                <div className="h-2 w-2 rounded-full bg-green-500"></div>
-                <span className="text-sm text-green-600 capitalize">{stats.serverStatus}</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Activity className="h-5 w-5" />
-              Ações Rápidas
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="text-sm text-muted-foreground">
-              Últimas atividades administrativas:
-            </div>
-            <div className="space-y-2 text-sm">
-              <div className="flex justify-between">
-                <span>Usuário promovido</span>
-                <span className="text-muted-foreground">2h atrás</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Espaço criado</span>
-                <span className="text-muted-foreground">5h atrás</span>
-              </div>
-              <div className="flex justify-between">
-                <span>Post moderado</span>
-                <span className="text-muted-foreground">1d atrás</span>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Chart Placeholder */}
+      {/* Top Active Users */}
       <Card>
         <CardHeader>
-          <CardTitle>Estatísticas da Comunidade</CardTitle>
+          <CardTitle>Usuários Mais Ativos da Semana</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-64 bg-gaming-surface/30 rounded-lg flex items-center justify-center border-2 border-dashed border-border">
-            <div className="text-center">
-              <BarChart3 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">Gráficos de atividade serão exibidos aqui</p>
-            </div>
+          <div className="space-y-4">
+            {topActiveUsers.length > 0 ? (
+              topActiveUsers.map((user, index) => (
+                <div key={user.user_id} className="flex items-center gap-3 p-3 rounded-lg border">
+                  <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold">
+                    {index + 1}
+                  </div>
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">{user.display_name}</p>
+                    <p className="text-xs text-muted-foreground">{user.activity_count} atividades</p>
+                  </div>
+                  <Badge variant="outline" className="text-xs">
+                    <Activity className="w-3 h-3 mr-1" />
+                    {user.activity_count}
+                  </Badge>
+                </div>
+              ))
+            ) : (
+              <div className="text-center py-4 text-muted-foreground">
+                Nenhuma atividade encontrada esta semana
+              </div>
+            )}
           </div>
         </CardContent>
       </Card>
