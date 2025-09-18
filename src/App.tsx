@@ -24,6 +24,7 @@ import Notifications from "./pages/Notifications";
 import Achievements from "./pages/Achievements";
 import Destaque from "./pages/Destaque";
 import Learning from "./pages/Learning";
+import HerbTradeMap from "./pages/HerbTradeMap";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 
@@ -118,6 +119,11 @@ const App = () => (
                 <Route path="/learning" element={
                   <ProtectedRoute>
                     <Learning />
+                  </ProtectedRoute>
+                } />
+                <Route path="/herb-trade-map" element={
+                  <ProtectedRoute>
+                    <HerbTradeMap />
                   </ProtectedRoute>
                 } />
                 {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

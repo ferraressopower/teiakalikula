@@ -339,6 +339,45 @@ export type Database = {
         }
         Relationships: []
       }
+      herb_trades: {
+        Row: {
+          created_at: string
+          has_herb: string
+          id: string
+          is_active: boolean
+          latitude: number | null
+          location: string
+          longitude: number | null
+          updated_at: string
+          user_id: string
+          wants_herb: string
+        }
+        Insert: {
+          created_at?: string
+          has_herb: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          location: string
+          longitude?: number | null
+          updated_at?: string
+          user_id: string
+          wants_herb: string
+        }
+        Update: {
+          created_at?: string
+          has_herb?: string
+          id?: string
+          is_active?: boolean
+          latitude?: number | null
+          location?: string
+          longitude?: number | null
+          updated_at?: string
+          user_id?: string
+          wants_herb?: string
+        }
+        Relationships: []
+      }
       monthly_quiz_usage: {
         Row: {
           created_at: string
@@ -784,6 +823,111 @@ export type Database = {
         }
         Relationships: []
       }
+      trade_chats: {
+        Row: {
+          created_at: string
+          id: string
+          initiator_id: string
+          is_active: boolean
+          recipient_id: string
+          trade_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          initiator_id: string
+          is_active?: boolean
+          recipient_id: string
+          trade_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          initiator_id?: string
+          is_active?: boolean
+          recipient_id?: string
+          trade_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trade_chats_trade_id_fkey"
+            columns: ["trade_id"]
+            isOneToOne: false
+            referencedRelation: "herb_trades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trade_confirmations: {
+        Row: {
+          chat_id: string
+          confirmed_at: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          chat_id: string
+          confirmed_at?: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          chat_id?: string
+          confirmed_at?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trade_confirmations_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "trade_chats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      trade_messages: {
+        Row: {
+          chat_id: string
+          content: string
+          created_at: string
+          file_url: string | null
+          id: string
+          message_type: string
+          sender_id: string
+        }
+        Insert: {
+          chat_id: string
+          content: string
+          created_at?: string
+          file_url?: string | null
+          id?: string
+          message_type?: string
+          sender_id: string
+        }
+        Update: {
+          chat_id?: string
+          content?: string
+          created_at?: string
+          file_url?: string | null
+          id?: string
+          message_type?: string
+          sender_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "trade_messages_chat_id_fkey"
+            columns: ["chat_id"]
+            isOneToOne: false
+            referencedRelation: "trade_chats"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_achievements: {
         Row: {
           achievement_id: number
@@ -945,6 +1089,10 @@ export type Database = {
       }
       cancel_subscription: {
         Args: { user_uuid: string }
+        Returns: boolean
+      }
+      complete_trade: {
+        Args: { p_chat_id: string }
         Returns: boolean
       }
       create_activity: {
