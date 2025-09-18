@@ -22,7 +22,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGroupMembers } from "@/hooks/useGroupMembers";
 
-const categories = ["Todos", "Tecnologia", "Gaming", "Design", "Startups"];
+const categories = ["Todos", "Ervas e Cura", "Ancestralidade", "Rituais", "Natureza e Tradição", "Feitiços"];
 
 // Função para normalizar texto (remove acentos e converte para minúscula)
 const normalizeText = (text: string) => {
