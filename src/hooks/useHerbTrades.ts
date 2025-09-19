@@ -48,6 +48,7 @@ export function useHerbTrades() {
   // Fetch all active trades
   const fetchTrades = async () => {
     try {
+      console.log("[useHerbTrades] Fetching trades...");
       const { data, error } = await supabase
         .from('herb_trades')
         .select(`
@@ -60,11 +61,17 @@ export function useHerbTrades() {
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
-      if (error) throw error;
+      if (error) {
+        console.error("[useHerbTrades] Error fetching trades:", error);
+        throw error;
+      }
+      
+      console.log("[useHerbTrades] Trades data:", data);
       setTrades((data as unknown as HerbTrade[]) || []);
     } catch (error) {
-      console.error('Error fetching trades:', error);
+      console.error('[useHerbTrades] Error fetching trades:', error);
     } finally {
+      console.log("[useHerbTrades] Setting loading to false");
       setLoading(false);
     }
   };
@@ -237,6 +244,7 @@ export function useHerbTrades() {
 
   // Subscribe to real-time updates
   useEffect(() => {
+    console.log("[useHerbTrades] useEffect triggered, user:", user?.id);
     fetchTrades();
     if (user) {
       fetchUserChats();

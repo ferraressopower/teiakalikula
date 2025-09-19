@@ -13,9 +13,9 @@ import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MapPin, Plus, MessageCircle, Search, Filter } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useHerbTrades } from "@/hooks/useHerbTrades";
 import { toast } from "sonner";
 import "leaflet/dist/leaflet.css";
 
@@ -50,22 +50,6 @@ const createUserMarker = (avatarUrl: string, isOwn: boolean = false) => {
   });
 };
 
-interface HerbTrade {
-  id: string;
-  user_id: string;
-  has_herb: string;
-  wants_herb: string;
-  location: string;
-  latitude: number;
-  longitude: number;
-  is_active: boolean;
-  created_at: string;
-  profiles?: {
-    display_name: string;
-    avatar_url?: string;
-  } | null;
-}
-
 interface TradeFormData {
   hasHerb: string;
   wantsHerb: string;
@@ -75,10 +59,7 @@ interface TradeFormData {
 export default function HerbTradeMap() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [trades, setTrades] = useState<HerbTrade[]>([]);
-  const [loading, setLoading] = useState(true);
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [selectedTrade, setSelectedTrade] = useState<HerbTrade | null>(null);
   const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
   const [filterHasHerb, setFilterHasHerb] = useState("");
   const [filterWantsHerb, setFilterWantsHerb] = useState("");
@@ -90,54 +71,29 @@ export default function HerbTradeMap() {
   
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
+  const { trades, loading, createTrade, initiateChat } = useHerbTrades();
   const mapRef = useRef<L.Map | null>(null);
-
-  // Load trades from Supabase
-  useEffect(() => {
-    fetchTrades();
-  }, []);
 
   // Get user's current location
   useEffect(() => {
+    console.log("[HerbTradeMap] Component mounted, getting location...");
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          console.log("[HerbTradeMap] Location obtained:", position.coords);
           setUserLocation([position.coords.latitude, position.coords.longitude]);
         },
         (error) => {
-          console.log("Geolocation error:", error);
+          console.log("[HerbTradeMap] Geolocation error:", error);
           // Default to Brazil center
           setUserLocation([-14.235, -51.9253]);
         }
       );
     } else {
+      console.log("[HerbTradeMap] Geolocation not available, using default location");
       setUserLocation([-14.235, -51.9253]);
     }
   }, []);
-
-  const fetchTrades = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('herb_trades')
-        .select(`
-          *,
-          profiles:user_id (
-            display_name,
-            avatar_url
-          )
-        `)
-        .eq('is_active', true)
-        .order('created_at', { ascending: false });
-
-      if (error) throw error;
-      setTrades((data as unknown as HerbTrade[]) || []);
-    } catch (error) {
-      console.error('Error fetching trades:', error);
-      toast.error("Erro ao carregar trocas");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleCreateTrade = async () => {
     if (!user || !formData.hasHerb || !formData.wantsHerb || !formData.location) {
@@ -149,23 +105,18 @@ export default function HerbTradeMap() {
       // Get coordinates from location name using a geocoding service
       const coords = await geocodeLocation(formData.location);
       
-      const { error } = await supabase
-        .from('herb_trades')
-        .insert({
-          user_id: user.id,
-          has_herb: formData.hasHerb,
-          wants_herb: formData.wantsHerb,
-          location: formData.location,
-          latitude: coords.lat,
-          longitude: coords.lng
-        });
+      const tradeData = {
+        has_herb: formData.hasHerb,
+        wants_herb: formData.wantsHerb,
+        location: formData.location,
+        latitude: coords.lat,
+        longitude: coords.lng
+      };
 
-      if (error) throw error;
-
+      await createTrade(tradeData);
       toast.success("Troca cadastrada com sucesso!");
       setCreateModalOpen(false);
       setFormData({ hasHerb: "", wantsHerb: "", location: "" });
-      fetchTrades();
     } catch (error) {
       console.error('Error creating trade:', error);
       toast.error("Erro ao cadastrar troca");
@@ -191,41 +142,15 @@ export default function HerbTradeMap() {
     return cityCoords[normalizedLocation] || { lat: -14.235, lng: -51.9253 };
   };
 
-  const handleInitiateChat = async (trade: HerbTrade) => {
+  const handleInitiateChat = async (trade: any) => {
     if (!user || trade.user_id === user.id) {
       toast.error("Você não pode iniciar um chat com sua própria troca");
       return;
     }
 
     try {
-      // Check if chat already exists
-      const { data: existingChat } = await supabase
-        .from('trade_chats')
-        .select('id')
-        .eq('trade_id', trade.id)
-        .eq('initiator_id', user.id)
-        .eq('is_active', true)
-        .single();
-
-      if (existingChat) {
-        toast.error("Você já iniciou um chat para esta troca");
-        return;
-      }
-
-      const { data: newChat, error } = await supabase
-        .from('trade_chats')
-        .insert({
-          trade_id: trade.id,
-          initiator_id: user.id,
-          recipient_id: trade.user_id
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
+      await initiateChat(trade.id, trade.user_id);
       toast.success("Chat iniciado! Você pode conversar sobre a troca.");
-      // Here you would navigate to the chat interface
     } catch (error) {
       console.error('Error initiating chat:', error);
       toast.error("Erro ao iniciar chat");
@@ -240,7 +165,8 @@ export default function HerbTradeMap() {
 
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
 
-  if (!userLocation) {
+  if (loading || !userLocation) {
+    console.log("[HerbTradeMap] Still loading or no location - loading:", loading, "userLocation:", userLocation);
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
@@ -250,6 +176,8 @@ export default function HerbTradeMap() {
       </div>
     );
   }
+
+  console.log("[HerbTradeMap] Rendering map with trades:", trades.length);
 
   return (
     <div className="min-h-screen bg-background">
