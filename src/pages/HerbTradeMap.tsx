@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
+// import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet";
 import L from "leaflet";
+import { HerbTradesLeafletMap } from "@/components/HerbTradesLeafletMap";
 import { Header } from "@/components/Header";
 import { Sidebar } from "@/components/Sidebar";
 import { RightSidebar } from "@/components/RightSidebar";
@@ -73,7 +74,7 @@ export default function HerbTradeMap() {
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
   const { trades, loading, createTrade, initiateChat } = useHerbTrades();
-  const mapRef = useRef<L.Map | null>(null);
+  // const mapRef = useRef<L.Map | null>(null);
 
   // Get user's current location
   useEffect(() => {
@@ -273,64 +274,14 @@ export default function HerbTradeMap() {
               </div>
 
               {/* Map */}
-              <MapContainer
+              <HerbTradesLeafletMap
                 center={userLocation}
                 zoom={6}
+                trades={filteredTrades as any}
+                currentUserId={user?.id}
+                onInitiateChat={(tradeId, recipientId) => handleInitiateChat({ id: tradeId, user_id: recipientId } as any)}
                 className="h-full w-full"
-                ref={mapRef}
-              >
-                <TileLayer
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                />
-                
-                {filteredTrades.map((trade) => (
-                  <Marker
-                    key={trade.id}
-                    position={[trade.latitude, trade.longitude]}
-                    icon={createUserMarker(
-                      trade.profiles?.avatar_url || "", 
-                      trade.user_id === user?.id
-                    )}
-                  >
-                    <Popup className="custom-popup">
-                      <Card className="w-64 border-0 shadow-none">
-                        <CardContent className="p-3">
-                          <div className="space-y-2">
-                            <div className="font-semibold text-sm">
-                              {trade.profiles?.display_name || "Usuário"}
-                            </div>
-                            <div className="space-y-1 text-xs">
-                              <div className="flex items-center gap-1">
-                                <Badge variant="secondary" className="text-xs">Tem</Badge>
-                                <span>{trade.has_herb}</span>
-                              </div>
-                              <div className="flex items-center gap-1">
-                                <Badge variant="outline" className="text-xs">Procura</Badge>
-                                <span>{trade.wants_herb}</span>
-                              </div>
-                              <div className="flex items-center gap-1 text-muted-foreground">
-                                <MapPin className="h-3 w-3" />
-                                <span>{trade.location}</span>
-                              </div>
-                            </div>
-                            {trade.user_id !== user?.id && (
-                              <Button 
-                                size="sm" 
-                                className="w-full text-xs h-7"
-                                onClick={() => handleInitiateChat(trade)}
-                              >
-                                <MessageCircle className="h-3 w-3 mr-1" />
-                                Iniciar Troca
-                              </Button>
-                            )}
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </Popup>
-                  </Marker>
-                ))}
-              </MapContainer>
+              />
             </main>
           </div>
         </div>
@@ -418,63 +369,14 @@ export default function HerbTradeMap() {
             </div>
 
             {/* Map */}
-            <MapContainer
+            <HerbTradesLeafletMap
               center={userLocation}
               zoom={6}
+              trades={filteredTrades as any}
+              currentUserId={user?.id}
+              onInitiateChat={(tradeId, recipientId) => handleInitiateChat({ id: tradeId, user_id: recipientId } as any)}
               className="h-full w-full"
-              ref={mapRef}
-            >
-              <TileLayer
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              />
-              
-              {filteredTrades.map((trade) => (
-                <Marker
-                  key={trade.id}
-                  position={[trade.latitude, trade.longitude]}
-                  icon={createUserMarker(
-                    trade.profiles?.avatar_url || "", 
-                    trade.user_id === user?.id
-                  )}
-                >
-                  <Popup className="custom-popup">
-                    <Card className="w-80 border-0 shadow-none">
-                      <CardContent className="p-4">
-                        <div className="space-y-3">
-                          <div className="font-semibold">
-                            {trade.profiles?.display_name || "Usuário"}
-                          </div>
-                          <div className="space-y-2">
-                            <div className="flex items-center gap-2">
-                              <Badge variant="secondary">Tem</Badge>
-                              <span className="font-medium">{trade.has_herb}</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <Badge variant="outline">Procura</Badge>
-                              <span className="font-medium">{trade.wants_herb}</span>
-                            </div>
-                            <div className="flex items-center gap-2 text-muted-foreground">
-                              <MapPin className="h-4 w-4" />
-                              <span>{trade.location}</span>
-                            </div>
-                          </div>
-                          {trade.user_id !== user?.id && (
-                            <Button 
-                              className="w-full"
-                              onClick={() => handleInitiateChat(trade)}
-                            >
-                              <MessageCircle className="h-4 w-4 mr-2" />
-                              Iniciar Troca
-                            </Button>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </Popup>
-                </Marker>
-              ))}
-            </MapContainer>
+            />
           </main>
           <RightSidebar />
         </div>
