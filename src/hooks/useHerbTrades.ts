@@ -66,11 +66,11 @@ export function useHerbTrades() {
       if (userIds.length) {
         const { data: profilesData, error: profilesError } = await supabase
           .from('profiles')
-          .select('id, display_name, avatar_url')
-          .in('id', Array.from(new Set(userIds)));
+          .select('user_id, display_name, avatar_url')
+          .in('user_id', Array.from(new Set(userIds)));
         if (!profilesError && profilesData) {
           profileMap = new Map(
-            profilesData.map((p: any) => [p.id, { display_name: p.display_name, avatar_url: p.avatar_url }])
+            profilesData.map((p: any) => [p.user_id, { display_name: p.display_name, avatar_url: p.avatar_url }])
           );
         }
       }
