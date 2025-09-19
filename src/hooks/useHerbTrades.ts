@@ -51,13 +51,7 @@ export function useHerbTrades() {
       console.log("[useHerbTrades] Fetching trades...");
       const { data, error } = await supabase
         .from('herb_trades')
-        .select(`
-          *,
-          profiles:user_id (
-            display_name,
-            avatar_url
-          )
-        `)
+        .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
 
@@ -65,9 +59,28 @@ export function useHerbTrades() {
         console.error("[useHerbTrades] Error fetching trades:", error);
         throw error;
       }
-      
-      console.log("[useHerbTrades] Trades data:", data);
-      setTrades((data as unknown as HerbTrade[]) || []);
+
+      // Fetch profiles separately (no FK relationship in schema)
+      const userIds = (data || []).map((t: any) => t.user_id).filter(Boolean);
+      let profileMap = new Map<string, { display_name: string; avatar_url?: string | null }>();
+      if (userIds.length) {
+        const { data: profilesData, error: profilesError } = await supabase
+          .from('profiles')
+          .select('id, display_name, avatar_url')
+          .in('id', Array.from(new Set(userIds)));
+        if (!profilesError && profilesData) {
+          profileMap = new Map(
+            profilesData.map((p: any) => [p.id, { display_name: p.display_name, avatar_url: p.avatar_url }])
+          );
+        }
+      }
+
+      const tradesWithProfiles = (data || []).map((t: any) => ({
+        ...t,
+        profiles: profileMap.get(t.user_id) || null,
+      }));
+      console.log("[useHerbTrades] Trades data (with profiles):", tradesWithProfiles);
+      setTrades((tradesWithProfiles as unknown as HerbTrade[]) || []);
     } catch (error) {
       console.error('[useHerbTrades] Error fetching trades:', error);
     } finally {

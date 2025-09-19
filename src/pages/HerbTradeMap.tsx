@@ -60,7 +60,8 @@ export default function HerbTradeMap() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  // Start with Brazil center to avoid waiting on geolocation permissions
+  const [userLocation, setUserLocation] = useState<[number, number] | null>([-14.235, -51.9253]);
   const [filterHasHerb, setFilterHasHerb] = useState("");
   const [filterWantsHerb, setFilterWantsHerb] = useState("");
   const [formData, setFormData] = useState<TradeFormData>({
@@ -165,8 +166,8 @@ export default function HerbTradeMap() {
 
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
 
-  if (loading || !userLocation) {
-    console.log("[HerbTradeMap] Still loading or no location - loading:", loading, "userLocation:", userLocation);
+  if (!userLocation) {
+    console.log("[HerbTradeMap] No location yet, showing loading spinner");
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
