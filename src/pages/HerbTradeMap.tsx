@@ -19,6 +19,14 @@ import { useUserProfile } from "@/hooks/useUserProfile";
 import { toast } from "sonner";
 import "leaflet/dist/leaflet.css";
 
+// Fix Leaflet default markers
+delete (L.Icon.Default.prototype as any)._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon-2x.png',
+  iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
+  shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
+});
+
 // Custom marker icon for user pins
 const createUserMarker = (avatarUrl: string, isOwn: boolean = false) => {
   const markerHtml = `
@@ -343,8 +351,8 @@ export default function HerbTradeMap() {
                 ref={mapRef}
               >
                 <TileLayer
-                  url="https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=YOUR_MAPBOX_TOKEN"
-                  attribution='&copy; <a href="https://www.mapbox.com/">Mapbox</a>'
+                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                 />
                 
                 {filteredTrades.map((trade) => (
@@ -488,8 +496,8 @@ export default function HerbTradeMap() {
               ref={mapRef}
             >
               <TileLayer
-                url="https://api.mapbox.com/styles/v1/mapbox/streets-v11/tiles/{z}/{x}/{y}?access_token=YOUR_MAPBOX_TOKEN"
-                attribution='&copy; <a href="https://www.mapbox.com/">Mapbox</a>'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               />
               
               {filteredTrades.map((trade) => (
