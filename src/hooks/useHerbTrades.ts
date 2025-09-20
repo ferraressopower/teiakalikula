@@ -118,6 +118,18 @@ export function useHerbTrades() {
   }) => {
     if (!user) throw new Error('User not authenticated');
 
+    // Check if user already has an active trade
+    const { data: existingTrade } = await supabase
+      .from('herb_trades')
+      .select('id')
+      .eq('user_id', user.id)
+      .eq('is_active', true)
+      .single();
+
+    if (existingTrade) {
+      throw new Error('Você já possui uma troca ativa');
+    }
+
     const { data, error } = await supabase
       .from('herb_trades')
       .insert({
@@ -239,17 +251,28 @@ export function useHerbTrades() {
     return data;
   };
 
-  // Delete a trade (only by owner)
-  const deleteTrade = async (tradeId: string) => {
+  // Delete a trade (only by owner or admin)
+  const deleteTrade = async (tradeId: string, isAdmin: boolean = false) => {
     if (!user) throw new Error('User not authenticated');
 
-    const { error } = await supabase
-      .from('herb_trades')
-      .delete()
-      .eq('id', tradeId)
-      .eq('user_id', user.id);
+    if (isAdmin) {
+      // Admin can delete any trade
+      const { error } = await supabase
+        .from('herb_trades')
+        .delete()
+        .eq('id', tradeId);
 
-    if (error) throw error;
+      if (error) throw error;
+    } else {
+      // Regular user can only delete their own trade
+      const { error } = await supabase
+        .from('herb_trades')
+        .delete()
+        .eq('id', tradeId)
+        .eq('user_id', user.id);
+
+      if (error) throw error;
+    }
     
     // Refresh trades list
     fetchTrades();

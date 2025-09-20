@@ -21,7 +21,9 @@ interface Props {
   zoom?: number;
   trades: HerbTradeMapItem[];
   currentUserId?: string;
+  userRole?: string;
   onInitiateChat?: (tradeId: string, recipientId: string) => void | Promise<void>;
+  onDeleteTrade?: (tradeId: string) => void | Promise<void>;
   className?: string;
 }
 
@@ -39,15 +41,48 @@ const ensureDefaultIcons = () => {
   });
 };
 
-const createUserMarker = (avatarUrl: string, isOwn: boolean = false) => {
+// Process trades to handle proximity clustering/offset
+const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
+  const processed: HerbTradeMapItem[] = [];
+  const positionMap = new Map<string, number>();
+
+  trades.forEach(trade => {
+    if (typeof trade.latitude !== "number" || typeof trade.longitude !== "number") return;
+    
+    const key = `${trade.latitude.toFixed(4)}_${trade.longitude.toFixed(4)}`;
+    const count = positionMap.get(key) || 0;
+    positionMap.set(key, count + 1);
+
+    // Add small offset for overlapping trades
+    const offset = count * 0.0001;
+    processed.push({
+      ...trade,
+      latitude: trade.latitude + offset,
+      longitude: trade.longitude + offset
+    });
+  });
+
+  return processed;
+};
+
+const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false) => {
+  const borderClass = isOwn 
+    ? "border-4 border-amber-500" 
+    : "border-4 border-emerald-500";
+
   const markerHtml = `
     <div class="relative">
-      <div class="w-12 h-12 rounded-full border-4 ${isOwn ? "border-primary" : "border-accent"} bg-card shadow-lg overflow-hidden">
+      <div class="w-12 h-12 rounded-full ${borderClass} bg-white shadow-xl overflow-hidden">
         ${avatarUrl
           ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" />`
-          : `<div class="w-full h-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg">U</div>`}
+          : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 font-bold text-lg">🌿</div>`}
       </div>
-      <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-accent rounded-full border-2 border-card shadow-sm"></div>
+      <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full border-2 border-white shadow-lg"></div>
+      ${showDelete && isAdmin ? `
+        <div class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${Math.random()}">
+          <span class="text-white text-xs font-bold">×</span>
+        </div>
+      ` : ''}
     </div>
   `;
 
@@ -65,7 +100,9 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   zoom = 6,
   trades,
   currentUserId,
+  userRole,
   onInitiateChat,
+  onDeleteTrade,
   className,
 }) => {
   const mapRef = useRef<L.Map | null>(null);
@@ -82,12 +119,17 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       mapRef.current = L.map(containerRef.current, {
         center,
         zoom,
-        zoomControl: true,
+        zoomControl: false, // We'll add custom positioned controls
       });
 
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
         attribution:
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      }).addTo(mapRef.current);
+
+      // Add zoom controls to the right side
+      L.control.zoom({
+        position: 'topright'
       }).addTo(mapRef.current);
 
       markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
@@ -110,30 +152,53 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
 
     markersLayerRef.current.clearLayers();
 
-    trades.forEach((trade) => {
+    // Group trades by proximity to handle clustering/offset
+    const processedTrades = processTrades(trades);
+
+    processedTrades.forEach((trade) => {
       if (typeof trade.latitude !== "number" || typeof trade.longitude !== "number") return;
 
+      const isOwn = trade.user_id === currentUserId;
+      const isAdmin = userRole === 'admin';
+      const showDelete = isAdmin && !isOwn;
+
       const marker = L.marker([trade.latitude, trade.longitude], {
-        icon: createUserMarker(trade.profiles?.avatar_url || "", trade.user_id === currentUserId),
+        icon: createUserMarker(trade.profiles?.avatar_url || "", isOwn, isAdmin, showDelete),
       });
 
       const popupHtml = `
-        <div class="w-64">
-          <div class="font-semibold text-sm">${
-            trade.profiles?.display_name || "Usuário"
-          }</div>
-          <div class="mt-2 space-y-1 text-xs">
-            <div><b>Tem:</b> ${trade.has_herb}</div>
-            <div><b>Procura:</b> ${trade.wants_herb}</div>
-            <div class="text-muted-foreground flex items-center gap-1">
+        <div class="w-64 p-2">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-8 h-8 rounded-full overflow-hidden border-2 border-emerald-400">
+              ${trade.profiles?.avatar_url 
+                ? `<img src="${trade.profiles.avatar_url}" alt="User" class="w-full h-full object-cover" />` 
+                : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 text-xs">🌿</div>`}
+            </div>
+            <div class="font-semibold text-sm text-green-800">${
+              trade.profiles?.display_name || "Usuário"
+            }</div>
+          </div>
+          <div class="space-y-2 text-xs bg-gradient-to-r from-green-50 to-emerald-50 p-3 rounded-lg border border-green-200">
+            <div class="flex items-center gap-2">
+              <span class="text-green-600 font-medium">🌱 Tem:</span> 
+              <span class="text-gray-700">${trade.has_herb}</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span class="text-amber-600 font-medium">🔍 Procura:</span> 
+              <span class="text-gray-700">${trade.wants_herb}</span>
+            </div>
+            <div class="flex items-center gap-2 text-gray-500">
               <span>📍</span> <span>${trade.location}</span>
             </div>
           </div>
           ${
             trade.user_id !== currentUserId
-              ? `<button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded bg-primary text-primary-foreground text-xs">Iniciar Troca</button>`
-              : ""
+              ? `<button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Iniciar Conversa</button>`
+              : `<div class="mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 text-xs text-center border border-amber-200">📍 Sua Troca</div>`
           }
+          ${showDelete && isAdmin ? `
+            <button data-trade-id="${trade.id}" class="admin-delete-btn mt-2 w-full px-2 py-1 rounded bg-red-500 text-white text-xs hover:bg-red-600 transition-colors">🗑️ Excluir (Admin)</button>
+          ` : ''}
         </div>`;
 
       marker.bindPopup(popupHtml);
@@ -145,13 +210,25 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       const popup = (e as any).popup as L.Popup;
       const content = popup.getElement();
       if (!content) return;
-      const btn = content.querySelector<HTMLButtonElement>(".start-trade-btn");
-      if (btn && onInitiateChat) {
-        btn.addEventListener("click", async () => {
-          const tradeId = btn.getAttribute("data-trade-id")!;
-          const recipientId = btn.getAttribute("data-recipient-id")!;
+      
+      const chatBtn = content.querySelector<HTMLButtonElement>(".start-trade-btn");
+      if (chatBtn && onInitiateChat) {
+        chatBtn.addEventListener("click", async () => {
+          const tradeId = chatBtn.getAttribute("data-trade-id")!;
+          const recipientId = chatBtn.getAttribute("data-recipient-id")!;
           await onInitiateChat(tradeId, recipientId);
           mapRef.current?.closePopup();
+        });
+      }
+
+      const deleteBtn = content.querySelector<HTMLButtonElement>(".admin-delete-btn");
+      if (deleteBtn && onDeleteTrade) {
+        deleteBtn.addEventListener("click", async () => {
+          const tradeId = deleteBtn.getAttribute("data-trade-id")!;
+          if (confirm('Tem certeza que deseja excluir esta troca?')) {
+            await onDeleteTrade(tradeId);
+            mapRef.current?.closePopup();
+          }
         });
       }
     };
@@ -160,7 +237,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
     return () => {
       mapRef.current?.off("popupopen", onPopupOpen);
     };
-  }, [trades, currentUserId, onInitiateChat]);
+  }, [trades, currentUserId, userRole, onInitiateChat, onDeleteTrade]);
 
   return <div ref={containerRef} className={className || "h-full w-full"} />;
 };

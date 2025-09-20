@@ -1,0 +1,241 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { useAuth } from '@/contexts/AuthContext';
+import { useHerbTrades, TradeMessage, TradeChat } from '@/hooks/useHerbTrades';
+import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import { Send, Image, Video, CheckCheck } from 'lucide-react';
+
+interface Props {
+  isOpen: boolean;
+  onClose: () => void;
+  chat: TradeChat | null;
+  trade: any;
+}
+
+export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }) => {
+  const [messages, setMessages] = useState<TradeMessage[]>([]);
+  const [newMessage, setNewMessage] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [hasConfirmed, setHasConfirmed] = useState(false);
+  const [otherUserConfirmed, setOtherUserConfirmed] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { user } = useAuth();
+  const { sendMessage, getChatMessages, confirmTrade } = useHerbTrades();
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  useEffect(() => {
+    scrollToBottom();
+  }, [messages]);
+
+  useEffect(() => {
+    if (!chat) return;
+
+    loadMessages();
+    checkConfirmations();
+
+    // Subscribe to new messages
+    const subscription = supabase
+      .channel(`trade_chat_${chat.id}`)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'trade_messages',
+        filter: `chat_id=eq.${chat.id}`
+      }, () => {
+        loadMessages();
+      })
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'trade_confirmations',
+        filter: `chat_id=eq.${chat.id}`
+      }, () => {
+        checkConfirmations();
+      })
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(subscription);
+    };
+  }, [chat]);
+
+  const loadMessages = async () => {
+    if (!chat) return;
+    try {
+      const chatMessages = await getChatMessages(chat.id);
+      setMessages(chatMessages);
+    } catch (error) {
+      console.error('Error loading messages:', error);
+    }
+  };
+
+  const checkConfirmations = async () => {
+    if (!chat || !user) return;
+    
+    try {
+      const { data, error } = await supabase
+        .from('trade_confirmations')
+        .select('user_id')
+        .eq('chat_id', chat.id);
+
+      if (error) throw error;
+
+      const confirmations = data || [];
+      setHasConfirmed(confirmations.some(c => c.user_id === user.id));
+      setOtherUserConfirmed(confirmations.some(c => c.user_id !== user.id));
+    } catch (error) {
+      console.error('Error checking confirmations:', error);
+    }
+  };
+
+  const handleSendMessage = async () => {
+    if (!newMessage.trim() || !chat || !user) return;
+
+    try {
+      setLoading(true);
+      await sendMessage(chat.id, newMessage.trim());
+      setNewMessage('');
+    } catch (error) {
+      console.error('Error sending message:', error);
+      toast.error('Erro ao enviar mensagem');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleConfirmTrade = async () => {
+    if (!chat) return;
+
+    try {
+      await confirmTrade(chat.id);
+      toast.success('Troca confirmada! Ambos os usuários agora precisam confirmar.');
+      checkConfirmations();
+    } catch (error) {
+      console.error('Error confirming trade:', error);
+      if (error instanceof Error && error.message.includes('already confirmed')) {
+        toast.info('Você já confirmou esta troca');
+      } else {
+        toast.error('Erro ao confirmar troca');
+      }
+    }
+  };
+
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
+    return date.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+  };
+
+  const otherUserId = chat?.initiator_id === user?.id ? chat?.recipient_id : chat?.initiator_id;
+  const otherUserName = trade?.profiles?.display_name || 'Usuário';
+
+  const chatCreatedAt = chat ? new Date(chat.created_at) : null;
+  const expiresAt = chatCreatedAt ? new Date(chatCreatedAt.getTime() + 7 * 24 * 60 * 60 * 1000) : null;
+  const timeRemaining = expiresAt ? Math.max(0, expiresAt.getTime() - Date.now()) : 0;
+  const daysRemaining = Math.floor(timeRemaining / (24 * 60 * 60 * 1000));
+  const hoursRemaining = Math.floor((timeRemaining % (24 * 60 * 60 * 1000)) / (60 * 60 * 1000));
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="max-w-lg h-[600px] flex flex-col p-0">
+        <DialogHeader className="p-4 border-b">
+          <DialogTitle className="flex items-center gap-2 text-lg">
+            💬 Chat com {otherUserName}
+          </DialogTitle>
+          <div className="text-sm text-muted-foreground space-y-1">
+            <div>🌱 <strong>{trade?.has_herb}</strong> ↔️ 🔍 <strong>{trade?.wants_herb}</strong></div>
+            <div className="text-xs">
+              ⏰ Expira em: <strong>{daysRemaining}d {hoursRemaining}h</strong>
+            </div>
+          </div>
+        </DialogHeader>
+
+        <ScrollArea className="flex-1 p-4">
+          <div className="space-y-3">
+            {messages.map((message) => (
+              <div
+                key={message.id}
+                className={`flex ${message.sender_id === user?.id ? 'justify-end' : 'justify-start'}`}
+              >
+                <div
+                  className={`max-w-[70%] rounded-lg p-3 ${
+                    message.sender_id === user?.id
+                      ? 'bg-emerald-500 text-white'
+                      : 'bg-gray-100 text-gray-900'
+                  }`}
+                >
+                  <div className="text-sm">{message.content}</div>
+                  <div className={`text-xs mt-1 ${
+                    message.sender_id === user?.id ? 'text-emerald-100' : 'text-gray-500'
+                  }`}>
+                    {formatDate(message.created_at)}
+                  </div>
+                </div>
+              </div>
+            ))}
+            <div ref={messagesEndRef} />
+          </div>
+        </ScrollArea>
+
+        <div className="p-4 border-t space-y-3">
+          {/* Confirmation Status */}
+          <div className="flex items-center justify-between text-xs bg-amber-50 p-2 rounded-lg border border-amber-200">
+            <div className="flex items-center gap-2">
+              <CheckCheck className={`h-4 w-4 ${hasConfirmed ? 'text-green-600' : 'text-gray-400'}`} />
+              <span className={hasConfirmed ? 'text-green-600' : 'text-gray-600'}>
+                {hasConfirmed ? 'Você confirmou' : 'Aguardando sua confirmação'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <CheckCheck className={`h-4 w-4 ${otherUserConfirmed ? 'text-green-600' : 'text-gray-400'}`} />
+              <span className={otherUserConfirmed ? 'text-green-600' : 'text-gray-600'}>
+                {otherUserConfirmed ? `${otherUserName} confirmou` : `Aguardando ${otherUserName}`}
+              </span>
+            </div>
+          </div>
+
+          {/* Confirm Trade Button */}
+          {!hasConfirmed && (
+            <Button 
+              onClick={handleConfirmTrade}
+              className="w-full bg-green-600 hover:bg-green-700"
+              size="sm"
+            >
+              <CheckCheck className="h-4 w-4 mr-2" />
+              Confirmar Troca Concluída
+            </Button>
+          )}
+
+          {/* Message Input */}
+          <div className="flex gap-2">
+            <Input
+              value={newMessage}
+              onChange={(e) => setNewMessage(e.target.value)}
+              placeholder="Digite sua mensagem..."
+              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+              disabled={loading}
+            />
+            <Button 
+              onClick={handleSendMessage} 
+              disabled={loading || !newMessage.trim()}
+              size="sm"
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+};

@@ -11,6 +11,7 @@ export interface UserProfile {
   bio?: string;
   cover_image?: string;
   created_at?: string;
+  role?: string;
 }
 
 export function useUserProfile() {

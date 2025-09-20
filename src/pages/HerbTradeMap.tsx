@@ -17,6 +17,7 @@ import { MapPin, Plus, MessageCircle, Search, Filter } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useHerbTrades } from "@/hooks/useHerbTrades";
+import { TradeChatModal } from "@/components/TradeChatModal";
 import { toast } from "sonner";
 import "leaflet/dist/leaflet.css";
 
@@ -61,6 +62,9 @@ export default function HerbTradeMap() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+  const [chatModalOpen, setChatModalOpen] = useState(false);
+  const [selectedChat, setSelectedChat] = useState<any>(null);
+  const [selectedTrade, setSelectedTrade] = useState<any>(null);
   // Start with Brazil center to avoid waiting on geolocation permissions
   const [userLocation, setUserLocation] = useState<[number, number] | null>([-14.235, -51.9253]);
   const [filterHasHerb, setFilterHasHerb] = useState("");
@@ -73,22 +77,27 @@ export default function HerbTradeMap() {
   
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
-  const { trades, loading, createTrade, initiateChat } = useHerbTrades();
+  const { trades, userChats, loading, createTrade, initiateChat, deleteTrade } = useHerbTrades();
   // const mapRef = useRef<L.Map | null>(null);
 
-  // Get user's current location
+  // Get user's real-time location with high accuracy
   useEffect(() => {
-    console.log("[HerbTradeMap] Component mounted, getting location...");
+    console.log("[HerbTradeMap] Component mounted, getting precise location...");
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
         (position) => {
-          console.log("[HerbTradeMap] Location obtained:", position.coords);
+          console.log("[HerbTradeMap] Precise location obtained:", position.coords);
           setUserLocation([position.coords.latitude, position.coords.longitude]);
         },
         (error) => {
           console.log("[HerbTradeMap] Geolocation error:", error);
-          // Default to Brazil center
+          // Default to Brazil center if permission denied
           setUserLocation([-14.235, -51.9253]);
+        },
+        {
+          enableHighAccuracy: true,
+          timeout: 10000,
+          maximumAge: 60000
         }
       );
     } else {
@@ -98,21 +107,26 @@ export default function HerbTradeMap() {
   }, []);
 
   const handleCreateTrade = async () => {
-    if (!user || !formData.hasHerb || !formData.wantsHerb || !formData.location) {
+    if (!user || !formData.hasHerb || !formData.wantsHerb || !formData.location || !userLocation) {
       toast.error("Preencha todos os campos");
       return;
     }
 
     try {
-      // Get coordinates from location name using a geocoding service
-      const coords = await geocodeLocation(formData.location);
-      
+      // Check if user already has an active trade
+      const hasActiveTrade = trades.some(trade => trade.user_id === user.id);
+      if (hasActiveTrade) {
+        toast.error("Você já possui uma troca ativa. Conclua ou aguarde a expiração para criar uma nova.");
+        return;
+      }
+
+      // Use real-time location for pin placement
       const tradeData = {
         has_herb: formData.hasHerb,
         wants_herb: formData.wantsHerb,
-        location: formData.location,
-        latitude: coords.lat,
-        longitude: coords.lng
+        location: formData.location, // This is just descriptive text
+        latitude: userLocation[0],   // Real GPS coordinates
+        longitude: userLocation[1]   // Real GPS coordinates
       };
 
       await createTrade(tradeData);
@@ -144,18 +158,47 @@ export default function HerbTradeMap() {
     return cityCoords[normalizedLocation] || { lat: -14.235, lng: -51.9253 };
   };
 
-  const handleInitiateChat = async (trade: any) => {
-    if (!user || trade.user_id === user.id) {
+  const handleInitiateChat = async (tradeId: string, recipientId: string) => {
+    if (!user || recipientId === user.id) {
       toast.error("Você não pode iniciar um chat com sua própria troca");
       return;
     }
 
     try {
-      await initiateChat(trade.id, trade.user_id);
+      const chat = await initiateChat(tradeId, recipientId);
+      const trade = trades.find(t => t.id === tradeId);
+      setSelectedChat(chat);
+      setSelectedTrade(trade);
+      setChatModalOpen(true);
       toast.success("Chat iniciado! Você pode conversar sobre a troca.");
     } catch (error) {
       console.error('Error initiating chat:', error);
-      toast.error("Erro ao iniciar chat");
+      if (error instanceof Error && error.message.includes('already exists')) {
+        // Find existing chat and open it
+        const existingChat = userChats.find(c => c.trade_id === tradeId);
+        const trade = trades.find(t => t.id === tradeId);
+        if (existingChat) {
+          setSelectedChat(existingChat);
+          setSelectedTrade(trade);
+          setChatModalOpen(true);
+          toast.info("Chat já existe! Abrindo conversa...");
+        }
+      } else {
+        toast.error("Erro ao iniciar chat");
+      }
+    }
+  };
+
+  const handleDeleteTrade = async (tradeId: string) => {
+    if (!user || !userProfile) return;
+
+    try {
+      const isAdmin = userProfile.role === 'admin';
+      await deleteTrade(tradeId, isAdmin);
+      toast.success("Troca excluída com sucesso!");
+    } catch (error) {
+      console.error('Error deleting trade:', error);
+      toast.error("Erro ao excluir troca");
     }
   };
 
@@ -236,13 +279,16 @@ export default function HerbTradeMap() {
                           />
                         </div>
                         <div>
-                          <Label htmlFor="location">Localização</Label>
+                          <Label htmlFor="location">Localização (Descritiva)</Label>
                           <Input
                             id="location"
-                            placeholder="Ex: São Paulo, SP"
+                            placeholder="Ex: Zona Sul - São Paulo, SP"
                             value={formData.location}
                             onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
                           />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            📍 O pin será posicionado na sua localização GPS real
+                          </p>
                         </div>
                         <Button onClick={handleCreateTrade} className="w-full">
                           Cadastrar Troca
@@ -279,7 +325,9 @@ export default function HerbTradeMap() {
                 zoom={6}
                 trades={filteredTrades as any}
                 currentUserId={user?.id}
-                onInitiateChat={(tradeId, recipientId) => handleInitiateChat({ id: tradeId, user_id: recipientId } as any)}
+                userRole={userProfile?.role}
+                onInitiateChat={handleInitiateChat}
+                onDeleteTrade={handleDeleteTrade}
                 className="h-full w-full"
               />
             </main>
@@ -331,13 +379,16 @@ export default function HerbTradeMap() {
                           />
                         </div>
                         <div>
-                          <Label htmlFor="location">Localização</Label>
+                          <Label htmlFor="location">Localização (Descritiva)</Label>
                           <Input
                             id="location"
-                            placeholder="Ex: São Paulo, SP"
+                            placeholder="Ex: Zona Sul - São Paulo, SP"
                             value={formData.location}
                             onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
                           />
+                          <p className="text-xs text-muted-foreground mt-1">
+                            📍 O pin será posicionado na sua localização GPS real
+                          </p>
                         </div>
                         <Button onClick={handleCreateTrade} className="w-full">
                           Cadastrar Troca
@@ -374,13 +425,23 @@ export default function HerbTradeMap() {
               zoom={6}
               trades={filteredTrades as any}
               currentUserId={user?.id}
-              onInitiateChat={(tradeId, recipientId) => handleInitiateChat({ id: tradeId, user_id: recipientId } as any)}
+              userRole={userProfile?.role}
+              onInitiateChat={handleInitiateChat}
+              onDeleteTrade={handleDeleteTrade}
               className="h-full w-full"
             />
           </main>
           <RightSidebar />
         </div>
       )}
+
+      {/* Trade Chat Modal */}
+      <TradeChatModal
+        isOpen={chatModalOpen}
+        onClose={() => setChatModalOpen(false)}
+        chat={selectedChat}
+        trade={selectedTrade}
+      />
     </div>
   );
 }
