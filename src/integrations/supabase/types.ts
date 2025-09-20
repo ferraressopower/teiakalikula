@@ -1091,6 +1091,10 @@ export type Database = {
         Args: { user_uuid: string }
         Returns: boolean
       }
+      cleanup_expired_trades: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       complete_trade: {
         Args: { p_chat_id: string }
         Returns: boolean
@@ -1150,6 +1154,10 @@ export type Database = {
       increment_quiz_count: {
         Args: { user_uuid: string }
         Returns: number
+      }
+      schedule_cleanup: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
       }
     }
     Enums: {
