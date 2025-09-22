@@ -40,25 +40,23 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
     loadMessages();
     checkConfirmations();
 
-    // Subscribe to new messages with real-time updates
+    // Subscribe to new messages
     const subscription = supabase
       .channel(`trade_chat_${chat.id}`)
       .on('postgres_changes', {
-        event: 'INSERT',
+        event: '*',
         schema: 'public',
         table: 'trade_messages',
         filter: `chat_id=eq.${chat.id}`
-      }, (payload) => {
-        console.log('New message received:', payload);
-        loadMessages(); // Reload all messages to ensure consistency
+      }, () => {
+        loadMessages();
       })
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'trade_confirmations',
         filter: `chat_id=eq.${chat.id}`
-      }, (payload) => {
-        console.log('Trade confirmation update:', payload);
+      }, () => {
         checkConfirmations();
       })
       .subscribe();
@@ -117,22 +115,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
 
     try {
       await confirmTrade(chat.id);
-      
-      // Check if both users have confirmed
-      const { data: confirmations } = await supabase
-        .from('trade_confirmations')
-        .select('user_id')
-        .eq('chat_id', chat.id);
-      
-      if (confirmations && confirmations.length >= 2) {
-        toast.success('Troca concluída! Ambos confirmaram. +5 pontos para cada um!');
-        setTimeout(() => {
-          onClose();
-        }, 2000);
-      } else {
-        toast.success('Sua confirmação foi registrada. Aguardando o outro usuário.');
-      }
-      
+      toast.success('Troca confirmada! Ambos os usuários agora precisam confirmar.');
       checkConfirmations();
     } catch (error) {
       console.error('Error confirming trade:', error);
@@ -174,9 +157,6 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
             <div>🌱 <strong>{trade?.has_herb}</strong> ↔️ 🔍 <strong>{trade?.wants_herb}</strong></div>
             <div className="text-xs">
               ⏰ Expira em: <strong>{daysRemaining}d {hoursRemaining}h</strong>
-            </div>
-            <div className="text-xs text-amber-600 bg-amber-50 px-2 py-1 rounded mt-1">
-              💡 Este chat será automaticamente excluído após 7 dias
             </div>
           </div>
         </DialogHeader>
