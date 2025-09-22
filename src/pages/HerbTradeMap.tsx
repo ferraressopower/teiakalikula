@@ -262,9 +262,8 @@ export default function HerbTradeMap() {
     console.log('[HerbTradeMap] Deleting trade:', tradeId, 'user role:', userProfile.role);
 
     try {
-      const isAdmin = userProfile.role === 'admin';
-      console.log('[HerbTradeMap] Calling deleteTrade with isAdmin:', isAdmin);
-      await deleteTrade(tradeId, isAdmin);
+      console.log('[HerbTradeMap] Calling deleteTrade for trade ID:', tradeId);
+      await deleteTrade(tradeId);
       toast.success("Troca excluída com sucesso!");
     } catch (error) {
       console.error('[HerbTradeMap] Error deleting trade:', error);

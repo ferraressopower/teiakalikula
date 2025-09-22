@@ -46,8 +46,12 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
     checkConfirmations();
 
     // Subscribe to new messages with real-time updates
-    const subscription = supabase
-      .channel(`trade_chat_${chat.id}`)
+    const channel = supabase
+      .channel(`trade-chat-${chat.id}`, {
+        config: {
+          broadcast: { self: false }
+        }
+      })
       .on('postgres_changes', {
         event: 'INSERT',
         schema: 'public',
@@ -57,10 +61,13 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
         console.log('[TradeChatModal] New message received:', payload);
         const newMessage = payload.new as TradeMessage;
         
-        // Only add the message if it's not from the current user (avoid duplicates)
-        if (newMessage.sender_id !== user?.id) {
-          setMessages(prev => [...prev, newMessage]);
-        }
+        // Add all messages to ensure real-time sync
+        setMessages(prev => {
+          // Check if message already exists
+          const exists = prev.some(msg => msg.id === newMessage.id);
+          if (exists) return prev;
+          return [...prev, newMessage];
+        });
       })
       .on('postgres_changes', {
         event: 'INSERT',
@@ -71,17 +78,11 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
         console.log('[TradeChatModal] New confirmation received:', payload);
         checkConfirmations();
       })
-      .on('broadcast', { event: 'typing' }, (payload) => {
-        console.log('[TradeChatModal] Typing event received:', payload);
-        if (payload.payload.user_id !== user?.id) {
-          setIsTyping(payload.payload.typing);
-        }
-      })
       .subscribe();
 
     return () => {
       console.log('[TradeChatModal] Cleaning up subscription for chat:', chat.id);
-      supabase.removeChannel(subscription);
+      supabase.removeChannel(channel);
     };
   }, [chat]);
 
@@ -153,17 +154,35 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
     try {
       setLoading(true);
       console.log('[TradeChatModal] Sending message:', newMessage.trim());
+      
+      // Optimistically add message to UI for instant feedback
+      const optimisticMessage = {
+        id: `temp-${Date.now()}`,
+        chat_id: chat.id,
+        sender_id: user.id,
+        content: newMessage.trim(),
+        message_type: 'text',
+        file_url: null,
+        created_at: new Date().toISOString()
+      };
+      
+      setMessages(prev => [...prev, optimisticMessage as TradeMessage]);
+      setNewMessage('');
+      
+      // Send the actual message
       const sentMessage = await sendMessage(chat.id, newMessage.trim());
       
-      // Immediately add the message to the local state for instant feedback
+      // Replace optimistic message with real one
       if (sentMessage) {
-        setMessages(prev => [...prev, sentMessage]);
+        setMessages(prev => prev.map(msg => 
+          msg.id === optimisticMessage.id ? sentMessage : msg
+        ));
       }
-      
-      setNewMessage('');
     } catch (error) {
       console.error('Error sending message:', error);
       toast.error('Erro ao enviar mensagem');
+      // Remove optimistic message on error
+      setMessages(prev => prev.filter(msg => !msg.id.toString().startsWith('temp-')));
     } finally {
       setLoading(false);
     }
@@ -332,39 +351,9 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
           <div className="flex gap-2">
             <Input
               value={newMessage}
-              onChange={(e) => {
-                setNewMessage(e.target.value);
-                
-                // Send typing indicator via subscription channel
-                if (e.target.value.length > 0 && chat) {
-                  // Use the same subscription channel for typing events
-                  supabase
-                    .channel(`trade_chat_${chat.id}`)
-                    .send({
-                      type: 'broadcast',
-                      event: 'typing',
-                      payload: { user_id: user?.id, typing: true }
-                    });
-                    
-                  // Clear previous timeout
-                  if (typingTimeoutRef.current) {
-                    clearTimeout(typingTimeoutRef.current);
-                  }
-                  
-                  // Set timeout to stop typing indicator
-                  typingTimeoutRef.current = setTimeout(() => {
-                    supabase
-                      .channel(`trade_chat_${chat.id}`)
-                      .send({
-                        type: 'broadcast',
-                        event: 'typing',
-                        payload: { user_id: user?.id, typing: false }
-                      });
-                  }, 1000);
-                }
-              }}
+              onChange={(e) => setNewMessage(e.target.value)}
               placeholder="Digite sua mensagem..."
-              onKeyPress={(e) => e.key === 'Enter' && handleSendMessage()}
+              onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
               disabled={loading}
             />
             <Button 

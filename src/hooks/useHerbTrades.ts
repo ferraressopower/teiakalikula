@@ -328,32 +328,46 @@ export function useHerbTrades() {
   };
 
   // Delete a trade (admin can delete any trade)
-  const deleteTrade = async (tradeId: string, isAdmin: boolean = false) => {
+  const deleteTrade = async (tradeId: string) => {
     if (!user) throw new Error('User not authenticated');
 
-    console.log('[useHerbTrades] Deleting trade:', tradeId, 'isAdmin:', isAdmin);
+    console.log('[useHerbTrades] Deleting trade:', tradeId);
 
-    let query = supabase
-      .from('herb_trades')
-      .delete()
-      .eq('id', tradeId);
+    try {
+      // Check if user is admin
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('user_id', user.id)
+        .maybeSingle();
 
-    // If not admin, restrict to own trades only
-    if (!isAdmin) {
-      query = query.eq('user_id', user.id);
-    }
+      if (profileError) {
+        console.error('[useHerbTrades] Error checking user role:', profileError);
+        throw new Error('Erro ao verificar permissões');
+      }
 
-    const { error } = await query;
+      const isAdmin = profile?.role === 'admin';
+      console.log('[useHerbTrades] User role check - isAdmin:', isAdmin, 'role:', profile?.role);
 
-    if (error) {
-      console.error('[useHerbTrades] Error deleting trade:', error);
+      // Delete the trade - RLS policy will handle permission checking
+      const { error } = await supabase
+        .from('herb_trades')
+        .delete()
+        .eq('id', tradeId);
+
+      if (error) {
+        console.error('[useHerbTrades] Error deleting trade:', error);
+        throw error;
+      }
+
+      console.log('[useHerbTrades] Trade deleted successfully');
+      
+      // Refresh trades list
+      fetchTrades();
+    } catch (error) {
+      console.error('[useHerbTrades] Error in deleteTrade:', error);
       throw error;
     }
-
-    console.log('[useHerbTrades] Trade deleted successfully');
-    
-    // Refresh trades list
-    fetchTrades();
   };
 
   // Subscribe to real-time updates
