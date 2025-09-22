@@ -335,7 +335,7 @@ export function useHerbTrades() {
       fetchTrades();
       fetchUserChats();
       
-      return data;
+      return data; // returns 'completed_awarded' or 'already_completed'
     }
 
     return null;

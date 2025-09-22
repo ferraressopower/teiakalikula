@@ -1097,7 +1097,7 @@ export type Database = {
       }
       complete_trade: {
         Args: { p_chat_id: string }
-        Returns: boolean
+        Returns: string
       }
       create_activity: {
         Args: {
