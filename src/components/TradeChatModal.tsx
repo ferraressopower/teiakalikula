@@ -120,8 +120,12 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
     if (!chat) return;
 
     try {
-      await confirmTrade(chat.id);
-      toast.success('Troca confirmada! Ambos os usuários agora precisam confirmar.');
+      const result = await confirmTrade(chat.id);
+      if (result) {
+        toast.success('Troca concluída! Ambos confirmaram. +5 pontos para cada um! 🎉');
+      } else {
+        toast.success('Confirmação registrada! Aguardando o outro usuário confirmar.');
+      }
       checkConfirmations();
     } catch (error) {
       console.error('Error confirming trade:', error);

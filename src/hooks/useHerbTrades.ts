@@ -43,6 +43,7 @@ export function useHerbTrades() {
   const [trades, setTrades] = useState<HerbTrade[]>([]);
   const [userChats, setUserChats] = useState<TradeChat[]>([]);
   const [loading, setLoading] = useState(true);
+  const [unreadMessages, setUnreadMessages] = useState<Map<string, number>>(new Map());
   const { user } = useAuth();
 
   // Fetch all active trades
@@ -103,9 +104,43 @@ export function useHerbTrades() {
 
       if (error) throw error;
       setUserChats(data || []);
+      
+      // Count unread messages for each chat
+      await fetchUnreadMessageCounts(data || []);
     } catch (error) {
       console.error('Error fetching user chats:', error);
     }
+  };
+
+  // Count unread messages per chat
+  const fetchUnreadMessageCounts = async (chats: TradeChat[]) => {
+    if (!user) return;
+
+    const unreadCounts = new Map<string, number>();
+    
+    for (const chat of chats) {
+      try {
+        // Count messages from the other user since the chat was created
+        const { count } = await supabase
+          .from('trade_messages')
+          .select('*', { count: 'exact', head: true })
+          .eq('chat_id', chat.id)
+          .neq('sender_id', user.id);
+        
+        if (count && count > 0) {
+          unreadCounts.set(chat.trade_id, count);
+        }
+      } catch (error) {
+        console.error('Error counting unread messages:', error);
+      }
+    }
+    
+    setUnreadMessages(unreadCounts);
+  };
+
+  // Check if trade has an active chat
+  const hasActiveChat = (tradeId: string): boolean => {
+    return userChats.some(chat => chat.trade_id === tradeId && chat.is_active);
   };
 
   // Create a new trade
@@ -149,6 +184,15 @@ export function useHerbTrades() {
   // Initiate a chat for a trade
   const initiateChat = async (tradeId: string, recipientId: string) => {
     if (!user) throw new Error('User not authenticated');
+
+    // Check if trade already has an active chat
+    const existingActiveChat = userChats.find(chat => 
+      chat.trade_id === tradeId && chat.is_active
+    );
+
+    if (existingActiveChat) {
+      throw new Error('Esta troca já possui uma conversa ativa. Aguarde a conclusão da negociação atual.');
+    }
 
     console.log('[useHerbTrades] Checking for existing chat:', { tradeId, initiatorId: user.id, recipientId });
 
@@ -246,17 +290,27 @@ export function useHerbTrades() {
 
     if (insertError) throw insertError;
 
-    // Call the complete_trade function
-    const { data, error: functionError } = await supabase
-      .rpc('complete_trade', { p_chat_id: chatId });
+    // Check if both users have confirmed
+    const { data: allConfirmations } = await supabase
+      .from('trade_confirmations')
+      .select('user_id')
+      .eq('chat_id', chatId);
 
-    if (functionError) throw functionError;
+    // Only complete trade if both users confirmed
+    if (allConfirmations && allConfirmations.length >= 2) {
+      const { data, error: functionError } = await supabase
+        .rpc('complete_trade', { p_chat_id: chatId });
 
-    // Refresh data
-    fetchTrades();
-    fetchUserChats();
-    
-    return data;
+      if (functionError) throw functionError;
+
+      // Refresh data
+      fetchTrades();
+      fetchUserChats();
+      
+      return data;
+    }
+
+    return null;
   };
 
   // Delete a trade (only by owner or admin)
@@ -318,9 +372,22 @@ export function useHerbTrades() {
       })
       .subscribe();
 
+    // Subscribe to message changes for unread count updates
+    const messagesSubscription = supabase
+      .channel('trade_messages_changes')
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'trade_messages'
+      }, () => {
+        if (user) fetchUserChats();
+      })
+      .subscribe();
+
     return () => {
       supabase.removeChannel(tradesSubscription);
       supabase.removeChannel(chatsSubscription);
+      supabase.removeChannel(messagesSubscription);
     };
   }, [user]);
 
@@ -328,6 +395,8 @@ export function useHerbTrades() {
     trades,
     userChats,
     loading,
+    unreadMessages,
+    hasActiveChat,
     createTrade,
     initiateChat,
     sendMessage,

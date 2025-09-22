@@ -22,6 +22,8 @@ interface Props {
   trades: HerbTradeMapItem[];
   currentUserId?: string;
   userRole?: string;
+  unreadMessages?: Map<string, number>;
+  hasActiveChat?: (tradeId: string) => boolean;
   onInitiateChat?: (tradeId: string, recipientId: string) => void | Promise<void>;
   onDeleteTrade?: (tradeId: string) => void | Promise<void>;
   onOpenChat?: (tradeId: string) => void | Promise<void>;
@@ -66,10 +68,12 @@ const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
   return processed;
 };
 
-const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false) => {
+const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false, hasActiveChat: boolean = false, unreadCount: number = 0) => {
   const borderClass = isOwn 
     ? "border-4 border-amber-500" 
-    : "border-4 border-emerald-500";
+    : hasActiveChat 
+      ? "border-4 border-orange-500" 
+      : "border-4 border-emerald-500";
 
   const markerHtml = `
     <div class="relative">
@@ -78,9 +82,18 @@ const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: bo
           ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" />`
           : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 font-bold text-lg">🌿</div>`}
       </div>
-      <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full border-2 border-white shadow-lg"></div>
+      ${hasActiveChat ? `
+        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-orange-500 rounded-full border-2 border-white shadow-lg"></div>
+      ` : `
+        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full border-2 border-white shadow-lg"></div>
+      `}
+      ${unreadCount > 0 ? `
+        <div class="absolute -top-2 -right-2 min-w-5 h-5 bg-red-500 text-white rounded-full text-xs font-bold flex items-center justify-center px-1 border-2 border-white shadow-lg">
+          ${unreadCount > 99 ? '99+' : unreadCount}
+        </div>
+      ` : ''}
       ${showDelete && isAdmin ? `
-        <div class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${Math.random()}">
+        <div class="absolute -top-1 -left-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${Math.random()}">
           <span class="text-white text-xs font-bold">×</span>
         </div>
       ` : ''}
@@ -102,6 +115,8 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   trades,
   currentUserId,
   userRole,
+  unreadMessages = new Map(),
+  hasActiveChat = () => false,
   onInitiateChat,
   onDeleteTrade,
   onOpenChat,
@@ -163,9 +178,18 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       const isOwn = trade.user_id === currentUserId;
       const isAdmin = userRole === 'admin';
       const showDelete = isAdmin && !isOwn;
+      const tradeHasActiveChat = hasActiveChat(trade.id);
+      const unreadCount = unreadMessages.get(trade.id) || 0;
 
       const marker = L.marker([trade.latitude, trade.longitude], {
-        icon: createUserMarker(trade.profiles?.avatar_url || "", isOwn, isAdmin, showDelete),
+        icon: createUserMarker(
+          trade.profiles?.avatar_url || "", 
+          isOwn, 
+          isAdmin, 
+          showDelete, 
+          tradeHasActiveChat, 
+          isOwn ? unreadCount : 0
+        ),
       });
 
       const popupHtml = `
@@ -195,7 +219,9 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
           </div>
           ${
             trade.user_id !== currentUserId
-              ? `<button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Iniciar Conversa</button>`
+              ? tradeHasActiveChat 
+                ? `<div class="mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-orange-100 to-red-100 text-orange-800 text-xs text-center border border-orange-200">🔒 Troca em andamento</div>`
+                : `<button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Iniciar Conversa</button>`
               : `<button data-trade-id="${trade.id}" class="open-chat-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Abrir chat da troca</button>`
           }
           ${showDelete && isAdmin ? `

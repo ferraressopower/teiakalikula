@@ -77,7 +77,7 @@ export default function HerbTradeMap() {
   
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
-  const { trades, userChats, loading, createTrade, initiateChat, deleteTrade } = useHerbTrades();
+  const { trades, userChats, loading, unreadMessages, hasActiveChat, createTrade, initiateChat, deleteTrade } = useHerbTrades();
   // const mapRef = useRef<L.Map | null>(null);
 
   // Get user's real-time location with high accuracy
@@ -358,6 +358,8 @@ export default function HerbTradeMap() {
                 trades={filteredTrades as any}
                 currentUserId={user?.id}
                 userRole={userProfile?.role}
+                unreadMessages={unreadMessages}
+                hasActiveChat={hasActiveChat}
                 onInitiateChat={handleInitiateChat}
                 onDeleteTrade={handleDeleteTrade}
                 onOpenChat={handleOpenChatForTrade}
@@ -459,6 +461,8 @@ export default function HerbTradeMap() {
               trades={filteredTrades as any}
               currentUserId={user?.id}
               userRole={userProfile?.role}
+              unreadMessages={unreadMessages}
+              hasActiveChat={hasActiveChat}
               onInitiateChat={handleInitiateChat}
               onDeleteTrade={handleDeleteTrade}
               onOpenChat={handleOpenChatForTrade}
