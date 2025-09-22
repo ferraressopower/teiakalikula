@@ -135,12 +135,6 @@ export default function HerbTradeMap() {
     }
 
     try {
-      // Check if user already has an active trade
-      const hasActiveTrade = trades.some(trade => trade.user_id === user.id);
-      if (hasActiveTrade) {
-        toast.error("Você já possui uma troca ativa. Conclua ou aguarde a expiração para criar uma nova.");
-        return;
-      }
 
       // Use real-time location for pin placement
       const tradeData = {
@@ -159,7 +153,7 @@ export default function HerbTradeMap() {
       console.error('Error creating trade:', error);
       
       if (error.message === 'FREE_PLAN_LIMIT') {
-        toast.error("Você só pode criar 1 troca simultanea no plano gratuito. Faça upgrade para o plano pro para criar pins ilimitados!");
+        toast.error("Você só pode criar 1 troca simultanea no plano gratuito. Faça upgrade para o plano pro para criar pins ilimitados!", { position: 'bottom-right' });
       } else {
         toast.error("Erro ao cadastrar troca");
       }
@@ -306,12 +300,12 @@ export default function HerbTradeMap() {
         <div className="flex flex-col w-full">
           {sidebarOpen && (
             <div 
-              className="fixed inset-0 bg-black/50 z-[9999] lg:hidden" 
+              className="fixed inset-0 bg-black/50 z-[10000] lg:hidden" 
               onClick={() => setSidebarOpen(false)} 
             />
           )}
           
-          <div className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card border-r border-border z-[10000] transition-transform duration-300 ease-in-out ${
+          <div className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card border-r border-border z-50 transition-transform duration-300 ease-in-out ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           } w-64 lg:hidden`}>
             <Sidebar />
@@ -320,7 +314,7 @@ export default function HerbTradeMap() {
           <div className="flex-1">
             <main className="h-[calc(100vh-4rem)] relative">
               {/* Mobile controls */}
-              <div className="absolute top-4 left-4 right-4 z-[1000] space-y-2">
+              <div className="absolute top-4 left-4 right-4 z-30 space-y-2">
                 <div className="flex gap-2">
                   <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
                     <DialogTrigger asChild>

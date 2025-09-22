@@ -167,7 +167,7 @@ export function useHerbTrades() {
       .from('subscribers')
       .select('subscription_tier, subscribed')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
     const isFreePlan = !subscription?.subscribed || subscription?.subscription_tier === 'free';
     
@@ -297,7 +297,7 @@ export function useHerbTrades() {
       .select('id')
       .eq('chat_id', chatId)
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
     if (existingConfirmation) {
       throw new Error('Trade already confirmed by this user');
