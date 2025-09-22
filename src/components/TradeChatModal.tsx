@@ -183,7 +183,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
   };
 
   const otherUserId = chat?.initiator_id === user?.id ? chat?.recipient_id : chat?.initiator_id;
-  const otherUserName = trade?.profiles?.display_name || 'Usuário';
+  const otherUserName = otherProfile?.display_name || 'Participante';
 
   const chatCreatedAt = chat ? new Date(chat.created_at) : null;
   const expiresAt = chatCreatedAt ? new Date(chatCreatedAt.getTime() + 7 * 24 * 60 * 60 * 1000) : null;

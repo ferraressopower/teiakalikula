@@ -180,6 +180,12 @@ export default function HerbTradeMap() {
       return;
     }
 
+    // Block third parties if a chat is already active for this trade
+    if (hasActiveChat(tradeId) && !isUserParticipant(tradeId)) {
+      toast.error("Troca em andamento. Aguarde a conclusão da negociação atual.");
+      return;
+    }
+
     try {
       console.log('[HerbTradeMap] Initiating chat for trade:', tradeId, 'with recipient:', recipientId);
       
