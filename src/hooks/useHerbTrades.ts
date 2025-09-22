@@ -331,6 +331,8 @@ export function useHerbTrades() {
   const deleteTrade = async (tradeId: string, isAdmin: boolean = false) => {
     if (!user) throw new Error('User not authenticated');
 
+    console.log('[useHerbTrades] Deleting trade:', tradeId, 'isAdmin:', isAdmin);
+
     let query = supabase
       .from('herb_trades')
       .delete()
@@ -343,7 +345,12 @@ export function useHerbTrades() {
 
     const { error } = await query;
 
-    if (error) throw error;
+    if (error) {
+      console.error('[useHerbTrades] Error deleting trade:', error);
+      throw error;
+    }
+
+    console.log('[useHerbTrades] Trade deleted successfully');
     
     // Refresh trades list
     fetchTrades();
