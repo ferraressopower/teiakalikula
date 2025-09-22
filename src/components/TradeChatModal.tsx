@@ -26,6 +26,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
   const { user } = useAuth();
   const { sendMessage, getChatMessages, confirmTrade } = useHerbTrades();
   const [otherProfile, setOtherProfile] = useState<{ display_name: string; avatar_url?: string | null } | null>(null);
+  const [currentUserProfile, setCurrentUserProfile] = useState<{ display_name: string; avatar_url?: string | null } | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -71,12 +72,14 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
     };
   }, [chat]);
 
-  // Load other participant profile for header (name and avatar)
+  // Load both participants' profiles for header
   useEffect(() => {
     if (!chat || !user) return;
+    
     const otherId = chat.initiator_id === user.id ? chat.recipient_id : chat.initiator_id;
     if (!otherId) return;
 
+    // Load other participant profile
     supabase
       .from('profiles')
       .select('display_name, avatar_url')
@@ -85,6 +88,18 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
       .then(({ data, error }) => {
         if (!error && data) {
           setOtherProfile({ display_name: data.display_name, avatar_url: data.avatar_url });
+        }
+      });
+
+    // Load current user profile
+    supabase
+      .from('profiles')
+      .select('display_name, avatar_url')
+      .eq('user_id', user.id)
+      .single()
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setCurrentUserProfile({ display_name: data.display_name, avatar_url: data.avatar_url });
         }
       });
   }, [chat, user]);
@@ -180,9 +195,40 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-lg h-[600px] flex flex-col p-0">
         <DialogHeader className="p-4 border-b">
-          <DialogTitle className="flex items-center gap-2 text-lg">
-            💬 Chat com {otherUserName}
-          </DialogTitle>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-3">
+              {/* Current user avatar */}
+              <div className="w-10 h-10 rounded-full border-2 border-emerald-400 overflow-hidden">
+                {currentUserProfile?.avatar_url ? (
+                  <img src={currentUserProfile.avatar_url} alt="Você" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 text-xs font-bold">
+                    🌿
+                  </div>
+                )}
+              </div>
+              
+              {/* Conversation indicator */}
+              <div className="text-sm text-muted-foreground">↔️</div>
+              
+              {/* Other participant avatar */}
+              <div className="w-10 h-10 rounded-full border-2 border-emerald-400 overflow-hidden">
+                {otherProfile?.avatar_url ? (
+                  <img src={otherProfile.avatar_url} alt={otherProfile.display_name} className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 text-xs font-bold">
+                    🌿
+                  </div>
+                )}
+              </div>
+              
+              <div className="flex flex-col">
+                <h3 className="font-semibold text-sm">{otherProfile?.display_name || 'Participante'}</h3>
+                <p className="text-xs text-muted-foreground">Chat da troca</p>
+              </div>
+            </div>
+          </div>
+          
           <div className="text-sm text-muted-foreground space-y-1">
             <div>🌱 <strong>{trade?.has_herb}</strong> ↔️ 🔍 <strong>{trade?.wants_herb}</strong></div>
             <div className="text-xs">

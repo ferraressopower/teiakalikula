@@ -80,7 +80,7 @@ const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: bo
 
   const markerHtml = `
     <div class="relative">
-      <div class="w-12 h-12 rounded-full ${borderClass} bg-white shadow-xl overflow-hidden">
+      <div class="w-12 h-12 rounded-full ${borderClass} shadow-xl overflow-hidden">
         ${avatarUrl
           ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" />`
           : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 font-bold text-lg">🌿</div>`}
