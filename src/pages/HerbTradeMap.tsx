@@ -260,24 +260,26 @@ export default function HerbTradeMap() {
                         <DialogTitle>Cadastrar Nova Troca</DialogTitle>
                       </DialogHeader>
                       <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="hasHerb">Tenho</Label>
-                          <Input
-                            id="hasHerb"
-                            placeholder="Ex: Alecrim, Hortelã..."
-                            value={formData.hasHerb}
-                            onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="wantsHerb">Procuro</Label>
-                          <Input
-                            id="wantsHerb"
-                            placeholder="Ex: Lavanda, Camomila..."
-                            value={formData.wantsHerb}
-                            onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
-                          />
-                        </div>
+                         <div>
+                           <Label htmlFor="hasHerb">Tenho</Label>
+                           <Input
+                             id="hasHerb"
+                             placeholder="Ex: Alecrim, Hortelã..."
+                             value={formData.hasHerb}
+                             maxLength={30}
+                             onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
+                           />
+                         </div>
+                         <div>
+                           <Label htmlFor="wantsHerb">Procuro</Label>
+                           <Input
+                             id="wantsHerb"
+                             placeholder="Ex: Lavanda, Camomila..."
+                             value={formData.wantsHerb}
+                             maxLength={30}
+                             onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
+                           />
+                         </div>
                         <div>
                           <Label htmlFor="location">Localização (Descritiva)</Label>
                           <Input
@@ -360,24 +362,26 @@ export default function HerbTradeMap() {
                         <DialogTitle>Cadastrar Nova Troca</DialogTitle>
                       </DialogHeader>
                       <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="hasHerb">Tenho</Label>
-                          <Input
-                            id="hasHerb"
-                            placeholder="Ex: Alecrim, Hortelã..."
-                            value={formData.hasHerb}
-                            onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="wantsHerb">Procuro</Label>
-                          <Input
-                            id="wantsHerb"
-                            placeholder="Ex: Lavanda, Camomila..."
-                            value={formData.wantsHerb}
-                            onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
-                          />
-                        </div>
+                         <div>
+                           <Label htmlFor="hasHerb">Tenho</Label>
+                           <Input
+                             id="hasHerb"
+                             placeholder="Ex: Alecrim, Hortelã..."
+                             value={formData.hasHerb}
+                             maxLength={30}
+                             onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
+                           />
+                         </div>
+                         <div>
+                           <Label htmlFor="wantsHerb">Procuro</Label>
+                           <Input
+                             id="wantsHerb"
+                             placeholder="Ex: Lavanda, Camomila..."
+                             value={formData.wantsHerb}
+                             maxLength={30}
+                             onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
+                           />
+                         </div>
                         <div>
                           <Label htmlFor="location">Localização (Descritiva)</Label>
                           <Input

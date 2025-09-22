@@ -30,7 +30,7 @@ export function Header({
   const handleSearchClick = () => {
     setShowSearchModal(true);
   };
-  return <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+  return <header className="sticky top-0 z-[9999] w-full border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="container flex h-16 items-center justify-between px-4">
         
         {/* Logo with mobile menu */}
