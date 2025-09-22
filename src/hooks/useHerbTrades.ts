@@ -213,6 +213,44 @@ export function useHerbTrades() {
     return (data as TradeMessage[]) || [];
   };
 
+  // Get unread messages count for a chat
+  const getUnreadMessagesCount = async (chatId: string): Promise<number> => {
+    if (!user) return 0;
+    
+    const { data, error } = await supabase
+      .from('trade_messages')
+      .select('id')
+      .eq('chat_id', chatId)
+      .neq('sender_id', user.id);
+
+    if (error) {
+      console.error('Error fetching unread messages:', error);
+      return 0;
+    }
+    
+    return data?.length || 0;
+  };
+
+  // Get chat by trade ID for current user
+  const getChatByTradeId = async (tradeId: string): Promise<TradeChat | null> => {
+    if (!user) return null;
+    
+    const { data, error } = await supabase
+      .from('trade_chats')
+      .select('*')
+      .eq('trade_id', tradeId)
+      .or(`initiator_id.eq.${user.id},recipient_id.eq.${user.id}`)
+      .eq('is_active', true)
+      .single();
+
+    if (error) {
+      console.error('Error fetching chat by trade ID:', error);
+      return null;
+    }
+    
+    return data as TradeChat;
+  };
+
   // Confirm a trade
   const confirmTrade = async (chatId: string) => {
     if (!user) throw new Error('User not authenticated');
@@ -324,6 +362,8 @@ export function useHerbTrades() {
     initiateChat,
     sendMessage,
     getChatMessages,
+    getUnreadMessagesCount,
+    getChatByTradeId,
     confirmTrade,
     deleteTrade,
     fetchTrades,

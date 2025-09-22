@@ -14,6 +14,7 @@ export interface HerbTradeMapItem {
     display_name: string;
     avatar_url?: string | null;
   } | null;
+  unreadCount?: number;
 }
 
 interface Props {
@@ -24,6 +25,7 @@ interface Props {
   userRole?: string;
   onInitiateChat?: (tradeId: string, recipientId: string) => void | Promise<void>;
   onDeleteTrade?: (tradeId: string) => void | Promise<void>;
+  onOpenChat?: (tradeId: string) => void;
   className?: string;
 }
 
@@ -65,19 +67,24 @@ const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
   return processed;
 };
 
-const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false) => {
+const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false, unreadCount: number = 0) => {
   const borderClass = isOwn 
-    ? "border-4 border-amber-500" 
-    : "border-4 border-emerald-500";
+    ? "border-3 border-amber-500" 
+    : "border-3 border-emerald-500";
 
   const markerHtml = `
     <div class="relative">
-      <div class="w-12 h-12 rounded-full ${borderClass} bg-white shadow-xl overflow-hidden">
+      <div class="w-12 h-12 rounded-full ${borderClass} shadow-xl overflow-hidden bg-white">
         ${avatarUrl
-          ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" />`
+          ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" style="object-fit: cover;" />`
           : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 font-bold text-lg">🌿</div>`}
       </div>
       <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full border-2 border-white shadow-lg"></div>
+      ${unreadCount > 0 ? `
+        <div class="absolute -top-1 -left-1 w-5 h-5 bg-red-500 rounded-full border-2 border-white shadow-lg flex items-center justify-center">
+          <span class="text-white text-xs font-bold">${unreadCount > 9 ? '9+' : unreadCount}</span>
+        </div>
+      ` : ''}
       ${showDelete && isAdmin ? `
         <div class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${Math.random()}">
           <span class="text-white text-xs font-bold">×</span>
@@ -103,6 +110,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   userRole,
   onInitiateChat,
   onDeleteTrade,
+  onOpenChat,
   className,
 }) => {
   const mapRef = useRef<L.Map | null>(null);
@@ -163,7 +171,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       const showDelete = isAdmin && !isOwn;
 
       const marker = L.marker([trade.latitude, trade.longitude], {
-        icon: createUserMarker(trade.profiles?.avatar_url || "", isOwn, isAdmin, showDelete),
+        icon: createUserMarker(trade.profiles?.avatar_url || "", isOwn, isAdmin, showDelete, trade.unreadCount || 0),
       });
 
       const popupHtml = `
@@ -193,7 +201,10 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
           </div>
           ${
             trade.user_id !== currentUserId
-              ? `<button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Iniciar Conversa</button>`
+              ? `
+                <button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Iniciar Conversa</button>
+                <button data-trade-id="${trade.id}" class="open-chat-btn mt-2 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-blue-500 to-blue-600 text-white text-xs font-medium hover:from-blue-600 hover:to-blue-700 transition-all shadow-md">📱 Abrir Chat da Troca</button>
+              `
               : `<div class="mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 text-xs text-center border border-amber-200">📍 Sua Troca</div>`
           }
           ${showDelete && isAdmin ? `
@@ -221,6 +232,15 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
         });
       }
 
+      const openChatBtn = content.querySelector<HTMLButtonElement>(".open-chat-btn");
+      if (openChatBtn && onOpenChat) {
+        openChatBtn.addEventListener("click", () => {
+          const tradeId = openChatBtn.getAttribute("data-trade-id")!;
+          onOpenChat(tradeId);
+          mapRef.current?.closePopup();
+        });
+      }
+
       const deleteBtn = content.querySelector<HTMLButtonElement>(".admin-delete-btn");
       if (deleteBtn && onDeleteTrade) {
         deleteBtn.addEventListener("click", async () => {
@@ -237,7 +257,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
     return () => {
       mapRef.current?.off("popupopen", onPopupOpen);
     };
-  }, [trades, currentUserId, userRole, onInitiateChat, onDeleteTrade]);
+  }, [trades, currentUserId, userRole, onInitiateChat, onDeleteTrade, onOpenChat]);
 
   return <div ref={containerRef} className={className || "h-full w-full"} />;
 };

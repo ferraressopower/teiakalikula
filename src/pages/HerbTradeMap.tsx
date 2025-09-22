@@ -65,6 +65,7 @@ export default function HerbTradeMap() {
   const [chatModalOpen, setChatModalOpen] = useState(false);
   const [selectedChat, setSelectedChat] = useState<any>(null);
   const [selectedTrade, setSelectedTrade] = useState<any>(null);
+  const [tradesWithUnread, setTradesWithUnread] = useState<any[]>([]);
   // Start with Brazil center to avoid waiting on geolocation permissions
   const [userLocation, setUserLocation] = useState<[number, number] | null>([-14.235, -51.9253]);
   const [filterHasHerb, setFilterHasHerb] = useState("");
@@ -77,7 +78,7 @@ export default function HerbTradeMap() {
   
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
-  const { trades, userChats, loading, createTrade, initiateChat, deleteTrade } = useHerbTrades();
+  const { trades, userChats, loading, createTrade, initiateChat, deleteTrade, getUnreadMessagesCount, getChatByTradeId } = useHerbTrades();
   // const mapRef = useRef<L.Map | null>(null);
 
   // Get user's real-time location with high accuracy
@@ -202,7 +203,54 @@ export default function HerbTradeMap() {
     }
   };
 
-  const filteredTrades = trades.filter(trade => {
+  const handleOpenChat = async (tradeId: string) => {
+    if (!user) return;
+    
+    try {
+      const chat = await getChatByTradeId(tradeId);
+      const trade = trades.find(t => t.id === tradeId);
+      
+      if (chat && trade) {
+        setSelectedChat(chat);
+        setSelectedTrade(trade);
+        setChatModalOpen(true);
+      } else {
+        toast.error("Chat não encontrado para esta troca");
+      }
+    } catch (error) {
+      console.error('Error opening chat:', error);
+      toast.error("Erro ao abrir chat");
+    }
+  };
+
+  // Load unread messages count for each trade
+  useEffect(() => {
+    const loadUnreadCounts = async () => {
+      if (!user || !trades.length) return;
+      
+      const tradesWithUnreadData = await Promise.all(
+        trades.map(async (trade) => {
+          if (trade.user_id === user.id) {
+            return { ...trade, unreadCount: 0 };
+          }
+          
+          const chat = await getChatByTradeId(trade.id);
+          if (!chat) {
+            return { ...trade, unreadCount: 0 };
+          }
+          
+          const unreadCount = await getUnreadMessagesCount(chat.id);
+          return { ...trade, unreadCount };
+        })
+      );
+      
+      setTradesWithUnread(tradesWithUnreadData);
+    };
+    
+    loadUnreadCounts();
+  }, [trades, user, getChatByTradeId, getUnreadMessagesCount]);
+
+  const filteredTrades = tradesWithUnread.filter(trade => {
     const matchesHas = !filterHasHerb || trade.has_herb.toLowerCase().includes(filterHasHerb.toLowerCase());
     const matchesWants = !filterWantsHerb || trade.wants_herb.toLowerCase().includes(filterWantsHerb.toLowerCase());
     return matchesHas && matchesWants;
@@ -266,6 +314,7 @@ export default function HerbTradeMap() {
                             id="hasHerb"
                             placeholder="Ex: Alecrim, Hortelã..."
                             value={formData.hasHerb}
+                            maxLength={30}
                             onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
                           />
                         </div>
@@ -275,6 +324,7 @@ export default function HerbTradeMap() {
                             id="wantsHerb"
                             placeholder="Ex: Lavanda, Camomila..."
                             value={formData.wantsHerb}
+                            maxLength={30}
                             onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
                           />
                         </div>
@@ -328,6 +378,7 @@ export default function HerbTradeMap() {
                 userRole={userProfile?.role}
                 onInitiateChat={handleInitiateChat}
                 onDeleteTrade={handleDeleteTrade}
+                onOpenChat={handleOpenChat}
                 className="h-full w-full"
               />
             </main>
@@ -366,6 +417,7 @@ export default function HerbTradeMap() {
                             id="hasHerb"
                             placeholder="Ex: Alecrim, Hortelã..."
                             value={formData.hasHerb}
+                            maxLength={30}
                             onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
                           />
                         </div>
@@ -375,6 +427,7 @@ export default function HerbTradeMap() {
                             id="wantsHerb"
                             placeholder="Ex: Lavanda, Camomila..."
                             value={formData.wantsHerb}
+                            maxLength={30}
                             onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
                           />
                         </div>
@@ -428,6 +481,7 @@ export default function HerbTradeMap() {
               userRole={userProfile?.role}
               onInitiateChat={handleInitiateChat}
               onDeleteTrade={handleDeleteTrade}
+              onOpenChat={handleOpenChat}
               className="h-full w-full"
             />
           </main>
