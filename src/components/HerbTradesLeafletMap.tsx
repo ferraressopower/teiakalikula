@@ -23,6 +23,8 @@ interface Props {
   currentUserId?: string;
   userRole?: string;
   unreadMessages?: Map<string, number>;
+  // Map trade_id -> other participant profile (for active chats)
+  participantProfiles?: Map<string, { display_name: string; avatar_url?: string | null }>;
   hasActiveChat?: (tradeId: string) => boolean;
   isUserParticipant?: (tradeId: string) => boolean;
   onInitiateChat?: (tradeId: string, recipientId: string) => void | Promise<void>;
@@ -117,6 +119,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   currentUserId,
   userRole,
   unreadMessages = new Map(),
+  participantProfiles,
   hasActiveChat = () => false,
   isUserParticipant = () => false,
   onInitiateChat,
@@ -195,17 +198,20 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
         ),
       });
 
+      const showOtherProfile = tradeHasActiveChat && (isOwn || isParticipant);
+      const otherProfile = participantProfiles?.get(trade.id);
+      const headerAvatarUrl = showOtherProfile ? (otherProfile?.avatar_url || "") : (trade.profiles?.avatar_url || "");
+      const headerDisplayName = showOtherProfile ? (otherProfile?.display_name || "Participante") : (trade.profiles?.display_name || "Usuário");
+
       const popupHtml = `
         <div class="w-64 p-2">
           <div class="flex items-center gap-2 mb-3">
             <div class="w-8 h-8 rounded-full overflow-hidden border-2 border-emerald-400">
-              ${trade.profiles?.avatar_url 
-                ? `<img src="${trade.profiles.avatar_url}" alt="User" class="w-full h-full object-cover" />` 
+              ${headerAvatarUrl 
+                ? `<img src="${headerAvatarUrl}" alt="User" class="w-full h-full object-cover" />` 
                 : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 text-xs">🌿</div>`}
             </div>
-            <div class="font-semibold text-sm text-green-800">${
-              trade.profiles?.display_name || "Usuário"
-            }</div>
+            <div class="font-semibold text-sm text-green-800">${headerDisplayName}</div>
           </div>
           <div class="space-y-2 text-xs bg-gradient-to-r from-green-50 to-emerald-50 p-3 rounded-lg border border-green-200">
             <div class="flex items-center gap-2">
@@ -279,7 +285,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
     return () => {
       mapRef.current?.off("popupopen", onPopupOpen);
     };
-  }, [trades, currentUserId, userRole, onInitiateChat, onDeleteTrade]);
+  }, [trades, currentUserId, userRole, onInitiateChat, onDeleteTrade, onOpenChat, hasActiveChat, isUserParticipant, unreadMessages, participantProfiles]);
 
   return <div ref={containerRef} className={className || "h-full w-full"} />;
 };

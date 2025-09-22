@@ -25,6 +25,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const { user } = useAuth();
   const { sendMessage, getChatMessages, confirmTrade } = useHerbTrades();
+  const [otherProfile, setOtherProfile] = useState<{ display_name: string; avatar_url?: string | null } | null>(null);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -69,6 +70,25 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
       supabase.removeChannel(subscription);
     };
   }, [chat]);
+
+  // Load other participant profile for header (name and avatar)
+  useEffect(() => {
+    if (!chat || !user) return;
+    const otherId = chat.initiator_id === user.id ? chat.recipient_id : chat.initiator_id;
+    if (!otherId) return;
+
+    supabase
+      .from('profiles')
+      .select('display_name, avatar_url')
+      .eq('user_id', otherId)
+      .single()
+      .then(({ data, error }) => {
+        if (!error && data) {
+          setOtherProfile({ display_name: data.display_name, avatar_url: data.avatar_url });
+        }
+      });
+  }, [chat, user]);
+
 
   const loadMessages = async () => {
     if (!chat) return;
