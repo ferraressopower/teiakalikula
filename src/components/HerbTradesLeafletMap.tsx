@@ -10,6 +10,7 @@ export interface HerbTradeMapItem {
   location: string;
   latitude: number;
   longitude: number;
+  has_active_chat: boolean;
   profiles?: {
     display_name: string;
     avatar_url?: string | null;
@@ -184,7 +185,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       const isParticipant = isUserParticipant(trade.id);
       const isAdmin = userRole === 'admin';
       const showDelete = isAdmin && !isOwn;
-      const tradeHasActiveChat = hasActiveChat(trade.id);
+      const tradeHasActiveChat = trade.has_active_chat; // Use the database flag
       const unreadCount = unreadMessages.get(trade.id) || 0;
 
       const marker = L.marker([trade.latitude, trade.longitude], {
@@ -193,12 +194,12 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
           isOwn, 
           isAdmin, 
           showDelete, 
-          tradeHasActiveChat, 
+          trade.has_active_chat, // Use the database flag
           unreadCount
         ),
       });
 
-      const showOtherProfile = tradeHasActiveChat && (isOwn || isParticipant);
+      const showOtherProfile = trade.has_active_chat && (isOwn || isParticipant);
       const otherProfile = participantProfiles?.get(trade.id);
       const headerAvatarUrl = showOtherProfile ? (otherProfile?.avatar_url || "") : (trade.profiles?.avatar_url || "");
       const headerDisplayName = showOtherProfile ? (otherProfile?.display_name || "Participante") : (trade.profiles?.display_name || "Usuário");
@@ -227,7 +228,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
             </div>
           </div>
           ${
-            tradeHasActiveChat
+            trade.has_active_chat
               ? (isOwn || isParticipant)
                 ? `<button data-trade-id="${trade.id}" class="open-chat-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Abrir chat da troca</button>`
                 : `<div class="mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-orange-100 to-red-100 text-orange-800 text-xs text-center border border-orange-200">🔒 Troca em andamento</div>`

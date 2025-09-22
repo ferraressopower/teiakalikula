@@ -11,6 +11,7 @@ export interface HerbTrade {
   latitude: number;
   longitude: number;
   is_active: boolean;
+  has_active_chat: boolean;
   created_at: string;
   updated_at: string;
   profiles?: {
@@ -42,7 +43,6 @@ export interface TradeMessage {
 export function useHerbTrades() {
   const [trades, setTrades] = useState<HerbTrade[]>([]);
   const [userChats, setUserChats] = useState<TradeChat[]>([]);
-  const [activeChatsAll, setActiveChatsAll] = useState<TradeChat[]>([]);
   const [loading, setLoading] = useState(true);
   const [unreadMessages, setUnreadMessages] = useState<Map<string, number>>(new Map());
   const { user } = useAuth();
@@ -113,20 +113,6 @@ export function useHerbTrades() {
     }
   };
  
-  // Fetch all active chats for all trades (to block third parties)
-  const fetchActiveChatsAll = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('trade_chats')
-        .select('*')
-        .eq('is_active', true);
-      if (error) throw error;
-      setActiveChatsAll(data || []);
-    } catch (error) {
-      console.error('Error fetching all active chats:', error);
-    }
-  };
- 
   // Count unread messages per chat
   const fetchUnreadMessageCounts = async (chats: TradeChat[]) => {
     if (!user) return;
@@ -153,9 +139,10 @@ export function useHerbTrades() {
     setUnreadMessages(unreadCounts);
   };
 
-  // Check if trade has an active chat (globally)
+  // Check if trade has an active chat (from the trade data itself)
   const hasActiveChat = (tradeId: string): boolean => {
-    return activeChatsAll.some(chat => chat.trade_id === tradeId && chat.is_active);
+    const trade = trades.find(t => t.id === tradeId);
+    return trade?.has_active_chat || false;
   };
 
   // Create a new trade
@@ -200,26 +187,25 @@ export function useHerbTrades() {
   const initiateChat = async (tradeId: string, recipientId: string) => {
     if (!user) throw new Error('User not authenticated');
 
-    // Check if trade already has any active chat
-    const { data: anyActiveChat, error: activeChatError } = await supabase
-      .from('trade_chats')
-      .select('*')
-      .eq('trade_id', tradeId)
-      .eq('is_active', true)
-      .maybeSingle();
+    // Get the trade to check if it has an active chat
+    const trade = trades.find(t => t.id === tradeId);
+    if (!trade) throw new Error('Trade not found');
 
-    if (activeChatError) {
-      console.error('[useHerbTrades] Error checking active chats:', activeChatError);
-    }
+    // If the trade has an active chat, check if user is a participant
+    if (trade.has_active_chat) {
+      const existingActiveChat = userChats.find(c => 
+        c.trade_id === tradeId && 
+        c.is_active &&
+        (c.initiator_id === user.id || c.recipient_id === user.id)
+      );
 
-    // If there is an active chat and the current user is NOT a participant, block initiation
-    if (anyActiveChat && anyActiveChat.initiator_id !== user.id && anyActiveChat.recipient_id !== user.id) {
-      throw new Error('Esta troca já possui uma conversa ativa. Aguarde a conclusão da negociação atual.');
-    }
-
-    // If there is an active chat and the current user is one of the participants, just return it
-    if (anyActiveChat && (anyActiveChat.initiator_id === user.id || anyActiveChat.recipient_id === user.id)) {
-      return anyActiveChat;
+      if (existingActiveChat) {
+        // User is a participant, return existing chat
+        return existingActiveChat;
+      } else {
+        // User is not a participant, block them
+        throw new Error('Esta troca já possui uma conversa ativa. Aguarde a conclusão da negociação atual.');
+      }
     }
 
     console.log('[useHerbTrades] Checking for existing chat:', { tradeId, initiatorId: user.id, recipientId });
@@ -372,7 +358,6 @@ export function useHerbTrades() {
   useEffect(() => {
     console.log("[useHerbTrades] useEffect triggered, user:", user?.id);
     fetchTrades();
-    fetchActiveChatsAll();
     if (user) {
       fetchUserChats();
     }
@@ -397,7 +382,6 @@ export function useHerbTrades() {
         schema: 'public',
         table: 'trade_chats'
       }, () => {
-        fetchActiveChatsAll();
         if (user) fetchUserChats();
       })
       .subscribe();
@@ -410,7 +394,6 @@ export function useHerbTrades() {
         schema: 'public',
         table: 'trade_messages'
       }, () => {
-        fetchActiveChatsAll();
         if (user) fetchUserChats();
       })
       .subscribe();

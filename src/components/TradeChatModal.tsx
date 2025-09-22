@@ -158,6 +158,10 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
       const result = await confirmTrade(chat.id);
       if (result === 'completed_awarded') {
         toast.success('Troca concluída! Ambos confirmaram. +5 pontos para cada um! 🎉');
+        // Close modal automatically after successful completion
+        setTimeout(() => {
+          onClose();
+        }, 2000);
       } else if (result === 'already_completed') {
         toast.info('Esta troca já foi concluída anteriormente.');
       } else {

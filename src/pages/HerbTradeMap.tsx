@@ -77,7 +77,13 @@ export default function HerbTradeMap() {
   
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
-  const { trades, userChats, loading, unreadMessages, hasActiveChat, createTrade, initiateChat, deleteTrade } = useHerbTrades();
+  const { trades, userChats, loading, unreadMessages, createTrade, initiateChat, deleteTrade } = useHerbTrades();
+
+  // Check if trade has an active chat (from the trade data itself)
+  const hasActiveChat = (tradeId: string): boolean => {
+    const trade = trades.find(t => t.id === tradeId);
+    return trade?.has_active_chat || false;
+  };
 
   // Check if current user is participant in a trade (owner or initiator)
   const isUserParticipant = (tradeId: string) => {
@@ -182,7 +188,7 @@ export default function HerbTradeMap() {
 
     // Block third parties if a chat is already active for this trade
     if (hasActiveChat(tradeId) && !isUserParticipant(tradeId)) {
-      toast.error("Troca em andamento. Aguarde a conclusão da negociação atual.");
+      toast.error("Esta troca já possui uma conversa ativa. Aguarde a conclusão da negociação atual.");
       return;
     }
 

@@ -342,6 +342,7 @@ export type Database = {
       herb_trades: {
         Row: {
           created_at: string
+          has_active_chat: boolean
           has_herb: string
           id: string
           is_active: boolean
@@ -354,6 +355,7 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          has_active_chat?: boolean
           has_herb: string
           id?: string
           is_active?: boolean
@@ -366,6 +368,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          has_active_chat?: boolean
           has_herb?: string
           id?: string
           is_active?: boolean
