@@ -72,11 +72,11 @@ const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
 };
 
 const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false, hasActiveChat: boolean = false, unreadCount: number = 0) => {
-  const borderClass = isOwn 
-    ? "border-4 border-amber-500" 
+  const ringClass = isOwn 
+    ? "ring-4 ring-amber-500" 
     : hasActiveChat 
-      ? "border-4 border-orange-300" 
-      : "border-4 border-emerald-500";
+      ? "ring-4 ring-orange-400" 
+      : "ring-4 ring-emerald-500";
 
   const markerHtml = `
     <div class="relative">

@@ -33,10 +33,10 @@ L.Icon.Default.mergeOptions({
 const createUserMarker = (avatarUrl: string, isOwn: boolean = false) => {
   const markerHtml = `
     <div class="relative">
-      <div class="w-12 h-12 rounded-full border-4 ${isOwn ? 'border-primary' : 'border-accent'} bg-card shadow-lg overflow-hidden">
+      <div class="w-12 h-12 rounded-full border-4 ${isOwn ? 'border-primary' : 'border-accent'} shadow-lg overflow-hidden ${avatarUrl ? '' : 'bg-card'}" ${avatarUrl ? `style="background-image:url('${avatarUrl}'); background-size: cover; background-position: center;"` : ''}>
         ${avatarUrl 
-          ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" />` 
-          : `<div class="w-full h-full bg-primary/20 flex items-center justify-center text-primary font-bold text-lg">U</div>`
+          ? '' 
+          : `<div class="w-full h-full flex items-center justify-center text-primary font-bold text-lg">U</div>`
         }
       </div>
       <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-accent rounded-full border-2 border-card shadow-sm"></div>
