@@ -48,7 +48,7 @@ const ensureDefaultIcons = () => {
   });
 };
 
-// Process trades to handle proximity clustering/offset
+// Process trades to handle proximity clustering/offset with privacy displacement
 const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
   const processed: HerbTradeMapItem[] = [];
   const positionMap = new Map<string, number>();
@@ -60,12 +60,19 @@ const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
     const count = positionMap.get(key) || 0;
     positionMap.set(key, count + 1);
 
-    // Add small offset for overlapping trades
-    const offset = count * 0.0001;
+    // Generate random offset for privacy (20-50 meters displacement)
+    const offsetDistance = 0.0002 + Math.random() * 0.0003; // ~20-50 meters
+    const offsetAngle = Math.random() * 2 * Math.PI;
+    const latOffset = Math.cos(offsetAngle) * offsetDistance;
+    const lngOffset = Math.sin(offsetAngle) * offsetDistance;
+    
+    // Add clustering offset for overlapping trades
+    const clusterOffset = count * 0.0001;
+    
     processed.push({
       ...trade,
-      latitude: trade.latitude + offset,
-      longitude: trade.longitude + offset
+      latitude: trade.latitude + latOffset + clusterOffset,
+      longitude: trade.longitude + lngOffset + clusterOffset
     });
   });
 
@@ -184,7 +191,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       const isOwn = trade.user_id === currentUserId;
       const isParticipant = isUserParticipant(trade.id);
       const isAdmin = userRole === 'admin';
-      const showDelete = isAdmin && !isOwn;
+      const showDelete = isAdmin; // Admins can delete any trade, including their own
       const tradeHasActiveChat = trade.has_active_chat; // Use the database flag
       const unreadCount = unreadMessages.get(trade.id) || 0;
 

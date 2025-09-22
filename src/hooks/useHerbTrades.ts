@@ -327,28 +327,23 @@ export function useHerbTrades() {
     return null;
   };
 
-  // Delete a trade (only by owner or admin)
+  // Delete a trade (admin can delete any trade)
   const deleteTrade = async (tradeId: string, isAdmin: boolean = false) => {
     if (!user) throw new Error('User not authenticated');
 
-    if (isAdmin) {
-      // Admin can delete any trade
-      const { error } = await supabase
-        .from('herb_trades')
-        .delete()
-        .eq('id', tradeId);
+    let query = supabase
+      .from('herb_trades')
+      .delete()
+      .eq('id', tradeId);
 
-      if (error) throw error;
-    } else {
-      // Regular user can only delete their own trade
-      const { error } = await supabase
-        .from('herb_trades')
-        .delete()
-        .eq('id', tradeId)
-        .eq('user_id', user.id);
-
-      if (error) throw error;
+    // If not admin, restrict to own trades only
+    if (!isAdmin) {
+      query = query.eq('user_id', user.id);
     }
+
+    const { error } = await query;
+
+    if (error) throw error;
     
     // Refresh trades list
     fetchTrades();
