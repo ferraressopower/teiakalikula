@@ -115,19 +115,8 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
 
     try {
       await confirmTrade(chat.id);
-      toast.success('Troca confirmada! Aguarde o outro usuário confirmar.');
+      toast.success('Troca confirmada! Ambos os usuários agora precisam confirmar.');
       checkConfirmations();
-      
-      // Check if both confirmed to award points and close chat
-      setTimeout(async () => {
-        if (hasConfirmed && otherUserConfirmed) {
-          toast.success('Troca concluída! Ambos receberam +5 pontos.');
-          setTimeout(() => {
-            onClose();
-          }, 2000);
-        }
-      }, 1000);
-      
     } catch (error) {
       console.error('Error confirming trade:', error);
       if (error instanceof Error && error.message.includes('already confirmed')) {
@@ -166,10 +155,8 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
           </DialogTitle>
           <div className="text-sm text-muted-foreground space-y-1">
             <div>🌱 <strong>{trade?.has_herb}</strong> ↔️ 🔍 <strong>{trade?.wants_herb}</strong></div>
-            <div className="text-xs bg-amber-50 p-2 rounded border border-amber-200 text-amber-800">
-              ⏰ Este chat expira automaticamente em: <strong>{daysRemaining}d {hoursRemaining}h</strong>
-              <br />
-              <span className="text-xs opacity-75">Todas as mensagens serão excluídas após a expiração ou conclusão.</span>
+            <div className="text-xs">
+              ⏰ Expira em: <strong>{daysRemaining}d {hoursRemaining}h</strong>
             </div>
           </div>
         </DialogHeader>

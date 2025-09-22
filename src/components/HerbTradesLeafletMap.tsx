@@ -1,10 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import "leaflet.markercluster/dist/MarkerCluster.css";
-import "leaflet.markercluster/dist/MarkerCluster.Default.css";
-import "leaflet.markercluster";
-import "./cluster-styles.css";
 
 export interface HerbTradeMapItem {
   id: string;
@@ -53,44 +49,37 @@ const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
   trades.forEach(trade => {
     if (typeof trade.latitude !== "number" || typeof trade.longitude !== "number") return;
     
-    // Add privacy offset (20-50m random displacement)
-    const privacyOffset = {
-      lat: (Math.random() - 0.5) * 0.001, // ~50m
-      lng: (Math.random() - 0.5) * 0.001
-    };
-    
-    const baseKey = `${trade.latitude.toFixed(3)}_${trade.longitude.toFixed(3)}`;
-    const count = positionMap.get(baseKey) || 0;
-    positionMap.set(baseKey, count + 1);
+    const key = `${trade.latitude.toFixed(4)}_${trade.longitude.toFixed(4)}`;
+    const count = positionMap.get(key) || 0;
+    positionMap.set(key, count + 1);
 
-    // Add clustering offset for same area trades
-    const clusterOffset = count * 0.0002; // ~20m per overlapping trade
-    
+    // Add small offset for overlapping trades
+    const offset = count * 0.0001;
     processed.push({
       ...trade,
-      latitude: trade.latitude + privacyOffset.lat + clusterOffset,
-      longitude: trade.longitude + privacyOffset.lng + clusterOffset
+      latitude: trade.latitude + offset,
+      longitude: trade.longitude + offset
     });
   });
 
   return processed;
 };
 
-const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false, tradeId?: string) => {
+const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false) => {
   const borderClass = isOwn 
-    ? "border-3 border-amber-500" 
-    : "border-3 border-emerald-500";
+    ? "border-4 border-amber-500" 
+    : "border-4 border-emerald-500";
 
   const markerHtml = `
     <div class="relative">
-      <div class="w-12 h-12 rounded-full ${borderClass} shadow-xl overflow-hidden">
+      <div class="w-12 h-12 rounded-full ${borderClass} bg-white shadow-xl overflow-hidden">
         ${avatarUrl
           ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" />`
           : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 font-bold text-lg">🌿</div>`}
       </div>
       <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full border-2 border-white shadow-lg"></div>
       ${showDelete && isAdmin ? `
-        <div class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${tradeId}">
+        <div class="absolute -top-1 -right-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${Math.random()}">
           <span class="text-white text-xs font-bold">×</span>
         </div>
       ` : ''}
@@ -117,7 +106,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   className,
 }) => {
   const mapRef = useRef<L.Map | null>(null);
-  const markersLayerRef = useRef<L.MarkerClusterGroup | null>(null);
+  const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -143,27 +132,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
         position: 'topright'
       }).addTo(mapRef.current);
 
-      // Create marker cluster group
-      markersLayerRef.current = (L as any).markerClusterGroup({
-        disableClusteringAtZoom: 16, // Disable clustering at high zoom
-        maxClusterRadius: 50, // Max radius for clustering
-        spiderfyDistanceMultiplier: 1.5,
-        showCoverageOnHover: false,
-        zoomToBoundsOnClick: true,
-        iconCreateFunction: function(cluster: any) {
-          const count = cluster.getChildCount();
-          let className = 'cluster-small';
-          
-          if (count > 10) className = 'cluster-large';
-          else if (count > 5) className = 'cluster-medium';
-          
-          return L.divIcon({
-            html: `<div class="cluster-inner"><span>${count}</span></div>`,
-            className: `cluster-marker ${className}`,
-            iconSize: [40, 40]
-          });
-        }
-      }).addTo(mapRef.current);
+      markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
     } else {
       mapRef.current.setView(center, zoom);
     }
@@ -194,7 +163,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       const showDelete = isAdmin && !isOwn;
 
       const marker = L.marker([trade.latitude, trade.longitude], {
-        icon: createUserMarker(trade.profiles?.avatar_url || "", isOwn, isAdmin, showDelete, trade.id),
+        icon: createUserMarker(trade.profiles?.avatar_url || "", isOwn, isAdmin, showDelete),
       });
 
       const popupHtml = `

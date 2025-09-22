@@ -78,7 +78,7 @@ export function NotificationsDropdown() {
       
       <DropdownMenuContent 
         align="end" 
-        className="w-80 max-h-96 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-border/50 z-[10000]"
+        className="w-80 max-h-96 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border-border/50"
       >
         <DropdownMenuLabel className="flex items-center justify-between">
           <span>Notificações</span>

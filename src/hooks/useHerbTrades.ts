@@ -238,27 +238,17 @@ export function useHerbTrades() {
 
     if (insertError) throw insertError;
 
-    // Check if both users have confirmed
-    const { data: allConfirmations } = await supabase
-      .from('trade_confirmations')
-      .select('user_id')
-      .eq('chat_id', chatId);
+    // Call the complete_trade function
+    const { data, error: functionError } = await supabase
+      .rpc('complete_trade', { p_chat_id: chatId });
 
-    if (allConfirmations && allConfirmations.length >= 2) {
-      // Both confirmed - award points and complete trade
-      const { data, error: functionError } = await supabase.rpc('complete_trade', {
-        p_chat_id: chatId
-      });
+    if (functionError) throw functionError;
 
-      if (functionError) {
-        console.warn('Error calling complete_trade function:', functionError);
-      } else {
-        console.log('Trade completed successfully, points awarded');
-        // Refresh data after successful completion
-        fetchTrades();
-        fetchUserChats();
-      }
-    }
+    // Refresh data
+    fetchTrades();
+    fetchUserChats();
+    
+    return data;
   };
 
   // Delete a trade (only by owner or admin)
@@ -296,28 +286,26 @@ export function useHerbTrades() {
       fetchUserChats();
     }
 
-    // Subscribe to trades changes with better logging
+    // Subscribe to trades changes
     const tradesSubscription = supabase
       .channel('herb_trades_changes')
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'herb_trades'
-      }, (payload) => {
-        console.log('[useHerbTrades] Trade change detected:', payload);
+      }, () => {
         fetchTrades();
       })
       .subscribe();
 
-    // Subscribe to chats changes with better logging
+    // Subscribe to chats changes
     const chatsSubscription = supabase
       .channel('trade_chats_changes')
       .on('postgres_changes', {
         event: '*',
         schema: 'public',
         table: 'trade_chats'
-      }, (payload) => {
-        console.log('[useHerbTrades] Chat change detected:', payload);
+      }, () => {
         if (user) fetchUserChats();
       })
       .subscribe();
