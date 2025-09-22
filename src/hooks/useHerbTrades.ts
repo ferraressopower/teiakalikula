@@ -150,20 +150,23 @@ export function useHerbTrades() {
   const initiateChat = async (tradeId: string, recipientId: string) => {
     if (!user) throw new Error('User not authenticated');
 
-    // Check if chat already exists
+    console.log('[useHerbTrades] Checking for existing chat:', { tradeId, initiatorId: user.id, recipientId });
+
+    // Check if chat already exists (in any direction)
     const { data: existingChat } = await supabase
       .from('trade_chats')
-      .select('id')
+      .select('*')
       .eq('trade_id', tradeId)
-      .eq('initiator_id', user.id)
-      .eq('recipient_id', recipientId)
       .eq('is_active', true)
-      .single();
+      .or(`and(initiator_id.eq.${user.id},recipient_id.eq.${recipientId}),and(initiator_id.eq.${recipientId},recipient_id.eq.${user.id})`)
+      .maybeSingle();
 
     if (existingChat) {
-      throw new Error('Chat already exists');
+      console.log('[useHerbTrades] Found existing chat:', existingChat);
+      return existingChat;
     }
 
+    console.log('[useHerbTrades] Creating new chat...');
     const { data, error } = await supabase
       .from('trade_chats')
       .insert({
@@ -174,7 +177,12 @@ export function useHerbTrades() {
       .select()
       .single();
 
-    if (error) throw error;
+    if (error) {
+      console.error('[useHerbTrades] Error creating chat:', error);
+      throw error;
+    }
+    
+    console.log('[useHerbTrades] Chat created successfully:', data);
     
     // Refresh user chats
     fetchUserChats();

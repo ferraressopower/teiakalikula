@@ -37,31 +37,35 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
   useEffect(() => {
     if (!chat) return;
 
+    console.log('[TradeChatModal] Setting up chat for:', chat.id);
     loadMessages();
     checkConfirmations();
 
-    // Subscribe to new messages
+    // Subscribe to new messages with real-time updates
     const subscription = supabase
       .channel(`trade_chat_${chat.id}`)
       .on('postgres_changes', {
-        event: '*',
+        event: 'INSERT',
         schema: 'public',
         table: 'trade_messages',
         filter: `chat_id=eq.${chat.id}`
-      }, () => {
+      }, (payload) => {
+        console.log('[TradeChatModal] New message received:', payload);
         loadMessages();
       })
       .on('postgres_changes', {
-        event: '*',
+        event: 'INSERT',
         schema: 'public',
         table: 'trade_confirmations',
         filter: `chat_id=eq.${chat.id}`
-      }, () => {
+      }, (payload) => {
+        console.log('[TradeChatModal] New confirmation received:', payload);
         checkConfirmations();
       })
       .subscribe();
 
     return () => {
+      console.log('[TradeChatModal] Cleaning up subscription for chat:', chat.id);
       supabase.removeChannel(subscription);
     };
   }, [chat]);
@@ -100,8 +104,10 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
 
     try {
       setLoading(true);
+      console.log('[TradeChatModal] Sending message:', newMessage.trim());
       await sendMessage(chat.id, newMessage.trim());
       setNewMessage('');
+      // Messages will be updated via real-time subscription
     } catch (error) {
       console.error('Error sending message:', error);
       toast.error('Erro ao enviar mensagem');

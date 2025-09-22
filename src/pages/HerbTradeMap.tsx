@@ -165,6 +165,26 @@ export default function HerbTradeMap() {
     }
 
     try {
+      console.log('[HerbTradeMap] Initiating chat for trade:', tradeId, 'with recipient:', recipientId);
+      
+      // Check if chat already exists for this trade
+      const existingChat = userChats.find(c => 
+        c.trade_id === tradeId && 
+        ((c.initiator_id === user.id && c.recipient_id === recipientId) ||
+         (c.initiator_id === recipientId && c.recipient_id === user.id))
+      );
+
+      if (existingChat) {
+        // Open existing chat
+        const trade = trades.find(t => t.id === tradeId);
+        setSelectedChat(existingChat);
+        setSelectedTrade(trade);
+        setChatModalOpen(true);
+        toast.info("Abrindo conversa existente...");
+        return;
+      }
+
+      // Create new chat
       const chat = await initiateChat(tradeId, recipientId);
       const trade = trades.find(t => t.id === tradeId);
       setSelectedChat(chat);
@@ -438,7 +458,11 @@ export default function HerbTradeMap() {
       {/* Trade Chat Modal */}
       <TradeChatModal
         isOpen={chatModalOpen}
-        onClose={() => setChatModalOpen(false)}
+        onClose={() => {
+          setChatModalOpen(false);
+          setSelectedChat(null);
+          setSelectedTrade(null);
+        }}
         chat={selectedChat}
         trade={selectedTrade}
       />
