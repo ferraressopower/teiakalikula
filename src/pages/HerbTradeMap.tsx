@@ -78,6 +78,22 @@ export default function HerbTradeMap() {
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
   const { trades, userChats, loading, unreadMessages, hasActiveChat, createTrade, initiateChat, deleteTrade } = useHerbTrades();
+
+  // Check if current user is participant in a trade (owner or initiator)
+  const isUserParticipant = (tradeId: string) => {
+    if (!user) return false;
+    const trade = trades.find(t => t.id === tradeId);
+    if (!trade) return false;
+    
+    // User is participant if they own the trade or initiated a chat for it
+    const isOwner = trade.user_id === user.id;
+    const hasChat = userChats.some(c => 
+      c.trade_id === tradeId && 
+      (c.initiator_id === user.id || c.recipient_id === user.id)
+    );
+    
+    return isOwner || hasChat;
+  };
   // const mapRef = useRef<L.Map | null>(null);
 
   // Get user's real-time location with high accuracy
@@ -210,8 +226,15 @@ export default function HerbTradeMap() {
   };
 
   const handleOpenChatForTrade = (tradeId: string) => {
-    const chat = userChats.find(c => c.trade_id === tradeId);
+    if (!user) return;
+    
+    // Find chat where current user is either initiator or recipient
+    const chat = userChats.find(c => 
+      c.trade_id === tradeId && 
+      (c.initiator_id === user.id || c.recipient_id === user.id)
+    );
     const trade = trades.find(t => t.id === tradeId);
+    
     if (chat && trade) {
       setSelectedChat(chat);
       setSelectedTrade(trade);
@@ -360,6 +383,7 @@ export default function HerbTradeMap() {
                 userRole={userProfile?.role}
                 unreadMessages={unreadMessages}
                 hasActiveChat={hasActiveChat}
+                isUserParticipant={isUserParticipant}
                 onInitiateChat={handleInitiateChat}
                 onDeleteTrade={handleDeleteTrade}
                 onOpenChat={handleOpenChatForTrade}
@@ -463,6 +487,7 @@ export default function HerbTradeMap() {
               userRole={userProfile?.role}
               unreadMessages={unreadMessages}
               hasActiveChat={hasActiveChat}
+              isUserParticipant={isUserParticipant}
               onInitiateChat={handleInitiateChat}
               onDeleteTrade={handleDeleteTrade}
               onOpenChat={handleOpenChatForTrade}

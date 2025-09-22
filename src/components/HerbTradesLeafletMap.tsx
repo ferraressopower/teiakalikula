@@ -24,6 +24,7 @@ interface Props {
   userRole?: string;
   unreadMessages?: Map<string, number>;
   hasActiveChat?: (tradeId: string) => boolean;
+  isUserParticipant?: (tradeId: string) => boolean;
   onInitiateChat?: (tradeId: string, recipientId: string) => void | Promise<void>;
   onDeleteTrade?: (tradeId: string) => void | Promise<void>;
   onOpenChat?: (tradeId: string) => void | Promise<void>;
@@ -117,6 +118,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   userRole,
   unreadMessages = new Map(),
   hasActiveChat = () => false,
+  isUserParticipant = () => false,
   onInitiateChat,
   onDeleteTrade,
   onOpenChat,
@@ -176,6 +178,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
       if (typeof trade.latitude !== "number" || typeof trade.longitude !== "number") return;
 
       const isOwn = trade.user_id === currentUserId;
+      const isParticipant = isUserParticipant(trade.id);
       const isAdmin = userRole === 'admin';
       const showDelete = isAdmin && !isOwn;
       const tradeHasActiveChat = hasActiveChat(trade.id);
@@ -188,7 +191,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
           isAdmin, 
           showDelete, 
           tradeHasActiveChat, 
-          isOwn ? unreadCount : 0
+          unreadCount
         ),
       });
 
@@ -218,11 +221,13 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
             </div>
           </div>
           ${
-            trade.user_id !== currentUserId
-              ? tradeHasActiveChat 
-                ? `<div class="mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-orange-100 to-red-100 text-orange-800 text-xs text-center border border-orange-200">🔒 Troca em andamento</div>`
+            tradeHasActiveChat
+              ? (isOwn || isParticipant)
+                ? `<button data-trade-id="${trade.id}" class="open-chat-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Abrir chat da troca</button>`
+                : `<div class="mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-orange-100 to-red-100 text-orange-800 text-xs text-center border border-orange-200">🔒 Troca em andamento</div>`
+              : trade.user_id === currentUserId
+                ? `<button data-trade-id="${trade.id}" class="open-chat-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Abrir chat da troca</button>`
                 : `<button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Iniciar Conversa</button>`
-              : `<button data-trade-id="${trade.id}" class="open-chat-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Abrir chat da troca</button>`
           }
           ${showDelete && isAdmin ? `
             <button data-trade-id="${trade.id}" class="admin-delete-btn mt-2 w-full px-2 py-1 rounded bg-red-500 text-white text-xs hover:bg-red-600 transition-colors">🗑️ Excluir (Admin)</button>
