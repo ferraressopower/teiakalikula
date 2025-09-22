@@ -75,15 +75,15 @@ const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: bo
   const borderClass = isOwn 
     ? "border-4 border-amber-500" 
     : hasActiveChat 
-      ? "border-4 border-orange-500" 
+      ? "border-4 border-orange-300" 
       : "border-4 border-emerald-500";
 
   const markerHtml = `
     <div class="relative">
-      <div class="w-12 h-12 rounded-full ${borderClass} shadow-xl overflow-hidden">
+      <div class="w-12 h-12 rounded-full ${borderClass} shadow-xl overflow-hidden p-0">
         ${avatarUrl
-          ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover" />`
-          : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 font-bold text-lg">🌿</div>`}
+          ? `<img src="${avatarUrl}" alt="User" class="w-full h-full object-cover rounded-full" />`
+          : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 font-bold text-lg rounded-full">🌿</div>`}
       </div>
       ${hasActiveChat ? `
         <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-orange-500 rounded-full border-2 border-white shadow-lg"></div>
