@@ -24,6 +24,7 @@ interface Props {
   userRole?: string;
   onInitiateChat?: (tradeId: string, recipientId: string) => void | Promise<void>;
   onDeleteTrade?: (tradeId: string) => void | Promise<void>;
+  onOpenChat?: (tradeId: string) => void | Promise<void>;
   className?: string;
 }
 
@@ -103,6 +104,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   userRole,
   onInitiateChat,
   onDeleteTrade,
+  onOpenChat,
   className,
 }) => {
   const mapRef = useRef<L.Map | null>(null);
@@ -194,7 +196,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
           ${
             trade.user_id !== currentUserId
               ? `<button data-trade-id="${trade.id}" data-recipient-id="${trade.user_id}" class="start-trade-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Iniciar Conversa</button>`
-              : `<div class="mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-amber-100 to-orange-100 text-amber-800 text-xs text-center border border-amber-200">📍 Sua Troca</div>`
+              : `<button data-trade-id="${trade.id}" class="open-chat-btn mt-3 w-full px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md">💬 Abrir chat da troca</button>`
           }
           ${showDelete && isAdmin ? `
             <button data-trade-id="${trade.id}" class="admin-delete-btn mt-2 w-full px-2 py-1 rounded bg-red-500 text-white text-xs hover:bg-red-600 transition-colors">🗑️ Excluir (Admin)</button>
@@ -217,6 +219,15 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
           const tradeId = chatBtn.getAttribute("data-trade-id")!;
           const recipientId = chatBtn.getAttribute("data-recipient-id")!;
           await onInitiateChat(tradeId, recipientId);
+          mapRef.current?.closePopup();
+        });
+      }
+
+      const openChatBtn = content.querySelector<HTMLButtonElement>(".open-chat-btn");
+      if (openChatBtn && onOpenChat) {
+        openChatBtn.addEventListener("click", async () => {
+          const tradeId = openChatBtn.getAttribute("data-trade-id")!;
+          await onOpenChat(tradeId);
           mapRef.current?.closePopup();
         });
       }

@@ -209,6 +209,18 @@ export default function HerbTradeMap() {
     }
   };
 
+  const handleOpenChatForTrade = (tradeId: string) => {
+    const chat = userChats.find(c => c.trade_id === tradeId);
+    const trade = trades.find(t => t.id === tradeId);
+    if (chat && trade) {
+      setSelectedChat(chat);
+      setSelectedTrade(trade);
+      setChatModalOpen(true);
+    } else {
+      toast.info("Nenhuma conversa aberta ainda para esta troca.");
+    }
+  };
+
   const handleDeleteTrade = async (tradeId: string) => {
     if (!user || !userProfile) return;
 
@@ -348,6 +360,7 @@ export default function HerbTradeMap() {
                 userRole={userProfile?.role}
                 onInitiateChat={handleInitiateChat}
                 onDeleteTrade={handleDeleteTrade}
+                onOpenChat={handleOpenChatForTrade}
                 className="h-full w-full"
               />
             </main>
@@ -448,6 +461,7 @@ export default function HerbTradeMap() {
               userRole={userProfile?.role}
               onInitiateChat={handleInitiateChat}
               onDeleteTrade={handleDeleteTrade}
+              onOpenChat={handleOpenChatForTrade}
               className="h-full w-full"
             />
           </main>
