@@ -162,9 +162,7 @@ export function SubscriptionManagement() {
         'Quizzes ilimitados',
         'Acesso aos Espaços da Comunidade',
         'Conteúdos exclusivos nos Espaços',
-        'Projetos Lovable para remix',
-        'Prompts para criar seus projetos',
-        'Participação em Eventos',
+        'Crie pins ilimitados no mapa de trocas de ervas!',
         'Suporte prioritário'
       ]
     },
@@ -179,6 +177,7 @@ export function SubscriptionManagement() {
       popular: true,
       features: [
         'Todos os benefícios do Mensal',
+        'Crie pins ilimitados no mapa de trocas de ervas!',
         'Selo ⚡Intermediário no perfil',
         'Desconto de 28%'
       ]
@@ -194,7 +193,7 @@ export function SubscriptionManagement() {
       popular: false,
       features: [
         'Todos os benefícios do Intermediário',
-        '🎯 Remix completo da comunidade',
+        'Crie pins ilimitados no mapa de trocas de ervas!',
         'Selo ⚡Premium no perfil',
         'Acesso vitalício a atualizações'
       ]

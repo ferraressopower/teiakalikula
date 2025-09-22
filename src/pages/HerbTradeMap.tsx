@@ -155,9 +155,14 @@ export default function HerbTradeMap() {
       toast.success("Troca cadastrada com sucesso!");
       setCreateModalOpen(false);
       setFormData({ hasHerb: "", wantsHerb: "", location: "" });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating trade:', error);
-      toast.error("Erro ao cadastrar troca");
+      
+      if (error.message === 'FREE_PLAN_LIMIT') {
+        toast.error("Você só pode criar 1 troca simultanea no plano gratuito. Faça upgrade para o plano pro para criar pins ilimitados!");
+      } else {
+        toast.error("Erro ao cadastrar troca");
+      }
     }
   };
 
@@ -301,12 +306,12 @@ export default function HerbTradeMap() {
         <div className="flex flex-col w-full">
           {sidebarOpen && (
             <div 
-              className="fixed inset-0 bg-black/50 z-40 lg:hidden" 
+              className="fixed inset-0 bg-black/50 z-[9999] lg:hidden" 
               onClick={() => setSidebarOpen(false)} 
             />
           )}
           
-          <div className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card border-r border-border z-50 transition-transform duration-300 ease-in-out ${
+          <div className={`fixed left-0 top-16 h-[calc(100vh-4rem)] bg-card border-r border-border z-[10000] transition-transform duration-300 ease-in-out ${
             sidebarOpen ? 'translate-x-0' : '-translate-x-full'
           } w-64 lg:hidden`}>
             <Sidebar />

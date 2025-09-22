@@ -155,16 +155,24 @@ export function useHerbTrades() {
   }) => {
     if (!user) throw new Error('User not authenticated');
 
-    // Check if user already has an active trade
-    const { data: existingTrade } = await supabase
+    // Check if user already has an active trade (for free users)
+    const { data: userTrades } = await supabase
       .from('herb_trades')
       .select('id')
       .eq('user_id', user.id)
-      .eq('is_active', true)
+      .eq('is_active', true);
+
+    // Check subscription status
+    const { data: subscription } = await supabase
+      .from('subscribers')
+      .select('subscription_tier, subscribed')
+      .eq('user_id', user.id)
       .single();
 
-    if (existingTrade) {
-      throw new Error('Você já possui uma troca ativa');
+    const isFreePlan = !subscription?.subscribed || subscription?.subscription_tier === 'free';
+    
+    if (isFreePlan && userTrades && userTrades.length >= 1) {
+      throw new Error('FREE_PLAN_LIMIT');
     }
 
     const { data, error } = await supabase
