@@ -17,7 +17,11 @@ import { MapPin, Plus, MessageCircle, Search, Filter } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useHerbTrades } from "@/hooks/useHerbTrades";
+import { useHerbDiscoveries } from "@/hooks/useHerbDiscoveries";
 import { TradeChatModal } from "@/components/TradeChatModal";
+import { CreateHerbDiscoveryModal } from "@/components/CreateHerbDiscoveryModal";
+import { HerbDiscoveryCard } from "@/components/HerbDiscoveryCard";
+import { HerbDiscoveriesLeafletMap } from "@/components/HerbDiscoveriesLeafletMap";
 import { toast } from "sonner";
 import "leaflet/dist/leaflet.css";
 
@@ -63,6 +67,8 @@ export default function HerbTradeMap() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [chatModalOpen, setChatModalOpen] = useState(false);
+  const [createDiscoveryModalOpen, setCreateDiscoveryModalOpen] = useState(false);
+  const [showDiscoveries, setShowDiscoveries] = useState(false);
   const [selectedChat, setSelectedChat] = useState<any>(null);
   const [selectedTrade, setSelectedTrade] = useState<any>(null);
   // Start with Brazil center to avoid waiting on geolocation permissions
@@ -78,6 +84,7 @@ export default function HerbTradeMap() {
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
   const { trades, userChats, loading, unreadMessages, createTrade, initiateChat, deleteTrade } = useHerbTrades();
+  const { discoveries, createDiscovery, validateDiscovery } = useHerbDiscoveries();
 
   // Check if trade has an active chat (from the trade data itself)
   const hasActiveChat = (tradeId: string): boolean => {
@@ -323,6 +330,26 @@ export default function HerbTradeMap() {
                         Cadastrar Troca
                       </Button>
                     </DialogTrigger>
+                  </Dialog>
+                  
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="bg-card/90 backdrop-blur"
+                    onClick={() => setCreateDiscoveryModalOpen(true)}
+                  >
+                    🌿 Descoberta
+                  </Button>
+                  
+                  <Button 
+                    size="sm" 
+                    variant={showDiscoveries ? "default" : "outline"}
+                    className="bg-card/90 backdrop-blur"
+                    onClick={() => setShowDiscoveries(!showDiscoveries)}
+                  >
+                    {showDiscoveries ? "Trocas" : "Mapa Vivo"}
+                  </Button>
+                    </DialogTrigger>
                     <DialogContent className="w-[95%] max-w-md z-[10002]">
                       <DialogHeader>
                         <DialogTitle>Cadastrar Nova Troca</DialogTitle>
@@ -388,7 +415,16 @@ export default function HerbTradeMap() {
               </div>
 
               {/* Map */}
-              <HerbTradesLeafletMap
+              {showDiscoveries ? (
+                <HerbDiscoveriesLeafletMap
+                  center={userLocation}
+                  zoom={6}
+                  discoveries={discoveries}
+                  currentUserId={user?.id}
+                  className="h-full w-full"
+                />
+              ) : (
+                <HerbTradesLeafletMap
                 center={userLocation}
                 zoom={6}
                 trades={filteredTrades as any}
@@ -402,6 +438,7 @@ export default function HerbTradeMap() {
                 onOpenChat={handleOpenChatForTrade}
                 className="h-full w-full"
               />
+              )}
             </main>
           </div>
         </div>

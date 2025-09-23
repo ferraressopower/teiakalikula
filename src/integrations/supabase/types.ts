@@ -339,6 +339,163 @@ export type Database = {
         }
         Relationships: []
       }
+      herb_achievements: {
+        Row: {
+          description: string
+          icon: string
+          id: number
+          name: string
+          points: number
+          requirement_count: number
+          requirement_type: string
+        }
+        Insert: {
+          description: string
+          icon: string
+          id?: number
+          name: string
+          points?: number
+          requirement_count?: number
+          requirement_type: string
+        }
+        Update: {
+          description?: string
+          icon?: string
+          id?: number
+          name?: string
+          points?: number
+          requirement_count?: number
+          requirement_type?: string
+        }
+        Relationships: []
+      }
+      herb_discoveries: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          is_validated: boolean | null
+          latitude: number | null
+          location: string
+          longitude: number | null
+          name_popular: string
+          name_scientific: string | null
+          part_used: string | null
+          photos: string[] | null
+          tags: string[] | null
+          updated_at: string
+          user_id: string
+          uses: string | null
+          validation_score: number | null
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          is_validated?: boolean | null
+          latitude?: number | null
+          location: string
+          longitude?: number | null
+          name_popular: string
+          name_scientific?: string | null
+          part_used?: string | null
+          photos?: string[] | null
+          tags?: string[] | null
+          updated_at?: string
+          user_id: string
+          uses?: string | null
+          validation_score?: number | null
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          is_validated?: boolean | null
+          latitude?: number | null
+          location?: string
+          longitude?: number | null
+          name_popular?: string
+          name_scientific?: string | null
+          part_used?: string | null
+          photos?: string[] | null
+          tags?: string[] | null
+          updated_at?: string
+          user_id?: string
+          uses?: string | null
+          validation_score?: number | null
+        }
+        Relationships: []
+      }
+      herb_discovery_comments: {
+        Row: {
+          content: string
+          created_at: string
+          discovery_id: string
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          discovery_id: string
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          discovery_id?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "herb_discovery_comments_discovery_id_fkey"
+            columns: ["discovery_id"]
+            isOneToOne: false
+            referencedRelation: "herb_discoveries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      herb_regional_names: {
+        Row: {
+          created_at: string
+          discovery_id: string
+          id: string
+          region: string
+          regional_name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          discovery_id: string
+          id?: string
+          region: string
+          regional_name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          discovery_id?: string
+          id?: string
+          region?: string
+          regional_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "herb_regional_names_discovery_id_fkey"
+            columns: ["discovery_id"]
+            isOneToOne: false
+            referencedRelation: "herb_discoveries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       herb_trades: {
         Row: {
           created_at: string
@@ -380,6 +537,97 @@ export type Database = {
           wants_herb?: string
         }
         Relationships: []
+      }
+      herb_tribe_members: {
+        Row: {
+          id: string
+          joined_at: string
+          tribe_id: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          joined_at?: string
+          tribe_id: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          joined_at?: string
+          tribe_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "herb_tribe_members_tribe_id_fkey"
+            columns: ["tribe_id"]
+            isOneToOne: false
+            referencedRelation: "herb_tribes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      herb_tribes: {
+        Row: {
+          created_at: string
+          created_by: string
+          description: string | null
+          icon: string | null
+          id: string
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          icon?: string | null
+          id?: string
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      herb_validations: {
+        Row: {
+          created_at: string
+          discovery_id: string
+          id: string
+          is_positive: boolean
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          discovery_id: string
+          id?: string
+          is_positive: boolean
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          discovery_id?: string
+          id?: string
+          is_positive?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "herb_validations_discovery_id_fkey"
+            columns: ["discovery_id"]
+            isOneToOne: false
+            referencedRelation: "herb_discoveries"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       monthly_quiz_usage: {
         Row: {
@@ -981,6 +1229,38 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      user_herb_achievements: {
+        Row: {
+          achievement_id: number
+          id: string
+          points_earned: number
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          achievement_id: number
+          id?: string
+          points_earned?: number
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          achievement_id?: number
+          id?: string
+          points_earned?: number
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_herb_achievements_achievement_id_fkey"
+            columns: ["achievement_id"]
+            isOneToOne: false
+            referencedRelation: "herb_achievements"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_settings: {
         Row: {
