@@ -107,7 +107,6 @@ export default function HerbTradeMap() {
     
     return isOwner || hasChat;
   };
-  // const mapRef = useRef<L.Map | null>(null);
 
   // Get user's real-time location with high accuracy
   useEffect(() => {
@@ -142,7 +141,6 @@ export default function HerbTradeMap() {
     }
 
     try {
-
       // Use real-time location for pin placement
       const tradeData = {
         has_herb: formData.hasHerb,
@@ -330,26 +328,6 @@ export default function HerbTradeMap() {
                         Cadastrar Troca
                       </Button>
                     </DialogTrigger>
-                  </Dialog>
-                  
-                  <Button 
-                    size="sm" 
-                    variant="outline" 
-                    className="bg-card/90 backdrop-blur"
-                    onClick={() => setCreateDiscoveryModalOpen(true)}
-                  >
-                    🌿 Descoberta
-                  </Button>
-                  
-                  <Button 
-                    size="sm" 
-                    variant={showDiscoveries ? "default" : "outline"}
-                    className="bg-card/90 backdrop-blur"
-                    onClick={() => setShowDiscoveries(!showDiscoveries)}
-                  >
-                    {showDiscoveries ? "Trocas" : "Mapa Vivo"}
-                  </Button>
-                    </DialogTrigger>
                     <DialogContent className="w-[95%] max-w-md z-[10002]">
                       <DialogHeader>
                         <DialogTitle>Cadastrar Nova Troca</DialogTitle>
@@ -391,6 +369,24 @@ export default function HerbTradeMap() {
                       </div>
                     </DialogContent>
                   </Dialog>
+                  
+                  <Button 
+                    size="sm" 
+                    variant="outline" 
+                    className="bg-card/90 backdrop-blur"
+                    onClick={() => setCreateDiscoveryModalOpen(true)}
+                  >
+                    🌿 Descoberta
+                  </Button>
+                  
+                  <Button 
+                    size="sm" 
+                    variant={showDiscoveries ? "default" : "outline"}
+                    className="bg-card/90 backdrop-blur"
+                    onClick={() => setShowDiscoveries(!showDiscoveries)}
+                  >
+                    {showDiscoveries ? "Trocas" : "Mapa Vivo"}
+                  </Button>
                 </div>
                 
                 {/* Filters */}
@@ -425,19 +421,19 @@ export default function HerbTradeMap() {
                 />
               ) : (
                 <HerbTradesLeafletMap
-                center={userLocation}
-                zoom={6}
-                trades={filteredTrades as any}
-                currentUserId={user?.id}
-                userRole={userProfile?.role}
-                unreadMessages={unreadMessages}
-                hasActiveChat={hasActiveChat}
-                isUserParticipant={isUserParticipant}
-                onInitiateChat={handleInitiateChat}
-                onDeleteTrade={handleDeleteTrade}
-                onOpenChat={handleOpenChatForTrade}
-                className="h-full w-full"
-              />
+                  center={userLocation}
+                  zoom={6}
+                  trades={filteredTrades as any}
+                  currentUserId={user?.id}
+                  userRole={userProfile?.role}
+                  unreadMessages={unreadMessages}
+                  hasActiveChat={hasActiveChat}
+                  isUserParticipant={isUserParticipant}
+                  onInitiateChat={handleInitiateChat}
+                  onDeleteTrade={handleDeleteTrade}
+                  onOpenChat={handleOpenChatForTrade}
+                  className="h-full w-full"
+                />
               )}
             </main>
           </div>
@@ -453,62 +449,83 @@ export default function HerbTradeMap() {
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <MapPin className="h-5 w-5 text-primary" />
-                    Mapa de Trocas de Ervas
+                    {showDiscoveries ? "Mapa Vivo de Ervas" : "Mapa de Trocas de Ervas"}
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
-                    <DialogTrigger asChild>
-                      <Button className="w-full">
-                        <Plus className="h-4 w-4 mr-2" />
-                        Cadastrar Nova Troca
-                      </Button>
-                    </DialogTrigger>
-                    <DialogContent className="z-[10002]">
-                      <DialogHeader>
-                        <DialogTitle>Cadastrar Nova Troca</DialogTitle>
-                      </DialogHeader>
-                      <div className="space-y-4">
-                        <div>
-                          <Label htmlFor="hasHerb">Tenho</Label>
-                          <Input
-                            id="hasHerb"
-                            placeholder="Arruda, Guiné..."
-                            value={formData.hasHerb}
-                            onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="wantsHerb">Procuro</Label>
-                          <Input
-                            id="wantsHerb"
-                            placeholder="Pinhão Roxo, Manjericão..."
-                            value={formData.wantsHerb}
-                            onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="location">Localização (Descritiva)</Label>
-                          <Input
-                            id="location"
-                            placeholder="Ex: Zona Sul - São Paulo, SP"
-                            value={formData.location}
-                            onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
-                          />
-                          <p className="text-xs text-muted-foreground mt-1">
-                            📍 O pin será posicionado na sua localização GPS real
-                          </p>
-                        </div>
-                        <Button onClick={handleCreateTrade} className="w-full">
+                  <div className="flex gap-2">
+                    <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
+                      <DialogTrigger asChild>
+                        <Button className="flex-1">
+                          <Plus className="h-4 w-4 mr-2" />
                           Cadastrar Troca
                         </Button>
-                      </div>
-                    </DialogContent>
-                  </Dialog>
+                      </DialogTrigger>
+                      <DialogContent className="z-[10002]">
+                        <DialogHeader>
+                          <DialogTitle>Cadastrar Nova Troca</DialogTitle>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div>
+                            <Label htmlFor="hasHerb">Tenho</Label>
+                            <Input
+                              id="hasHerb"
+                              placeholder="Arruda, Guiné..."
+                              value={formData.hasHerb}
+                              onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="wantsHerb">Procuro</Label>
+                            <Input
+                              id="wantsHerb"
+                              placeholder="Pinhão Roxo, Manjericão..."
+                              value={formData.wantsHerb}
+                              onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="location">Localização (Descritiva)</Label>
+                            <Input
+                              id="location"
+                              placeholder="Ex: Zona Sul - São Paulo, SP"
+                              value={formData.location}
+                              onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
+                            />
+                            <p className="text-xs text-muted-foreground mt-1">
+                              📍 O pin será posicionado na sua localização GPS real
+                            </p>
+                          </div>
+                          <Button onClick={handleCreateTrade} className="w-full">
+                            Cadastrar Troca
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                    
+                    <Button 
+                      variant="outline" 
+                      className="flex-1"
+                      onClick={() => setCreateDiscoveryModalOpen(true)}
+                    >
+                      🌿 Nova Descoberta
+                    </Button>
+                  </div>
                   
-                  {/* Filters */}
-                  <div className="space-y-2">
-                    <Label className="text-sm font-medium">Filtros</Label>
+                  <Button 
+                    variant={showDiscoveries ? "default" : "outline"}
+                    className="w-full"
+                    onClick={() => setShowDiscoveries(!showDiscoveries)}
+                  >
+                    {showDiscoveries ? "Ver Trocas" : "Ver Mapa Vivo"}
+                  </Button>
+                  
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-2">
+                      <Search className="h-4 w-4 text-muted-foreground" />
+                      <span className="text-sm font-medium">Filtros</span>
+                    </div>
+                    
                     <Input
                       placeholder="Filtrar por erva que tem..."
                       value={filterHasHerb}
@@ -522,27 +539,40 @@ export default function HerbTradeMap() {
                   </div>
                   
                   <div className="text-sm text-muted-foreground">
-                    {filteredTrades.length} trocas encontradas
+                    {showDiscoveries 
+                      ? `${discoveries.length} descobertas encontradas`
+                      : `${filteredTrades.length} trocas encontradas`
+                    }
                   </div>
                 </CardContent>
               </Card>
             </div>
 
             {/* Map */}
-            <HerbTradesLeafletMap
-              center={userLocation}
-              zoom={6}
-              trades={filteredTrades as any}
-              currentUserId={user?.id}
-              userRole={userProfile?.role}
-              unreadMessages={unreadMessages}
-              hasActiveChat={hasActiveChat}
-              isUserParticipant={isUserParticipant}
-              onInitiateChat={handleInitiateChat}
-              onDeleteTrade={handleDeleteTrade}
-              onOpenChat={handleOpenChatForTrade}
-              className="h-full w-full"
-            />
+            {showDiscoveries ? (
+              <HerbDiscoveriesLeafletMap
+                center={userLocation}
+                zoom={6}
+                discoveries={discoveries}
+                currentUserId={user?.id}
+                className="h-full w-full"
+              />
+            ) : (
+              <HerbTradesLeafletMap
+                center={userLocation}
+                zoom={6}
+                trades={filteredTrades as any}
+                currentUserId={user?.id}
+                userRole={userProfile?.role}
+                unreadMessages={unreadMessages}
+                hasActiveChat={hasActiveChat}
+                isUserParticipant={isUserParticipant}
+                onInitiateChat={handleInitiateChat}
+                onDeleteTrade={handleDeleteTrade}
+                onOpenChat={handleOpenChatForTrade}
+                className="h-full w-full"
+              />
+            )}
           </main>
           <RightSidebar />
         </div>
@@ -558,6 +588,16 @@ export default function HerbTradeMap() {
         }}
         chat={selectedChat}
         trade={selectedTrade}
+      />
+
+      {/* Create Discovery Modal */}
+      <CreateHerbDiscoveryModal
+        open={createDiscoveryModalOpen}
+        onOpenChange={setCreateDiscoveryModalOpen}
+        onSubmit={async (data) => {
+          await createDiscovery(data);
+        }}
+        userLocation={userLocation}
       />
     </div>
   );
