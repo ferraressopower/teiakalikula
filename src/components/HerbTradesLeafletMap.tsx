@@ -222,7 +222,10 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
                 ? `<img src="${headerAvatarUrl}" alt="User" class="w-full h-full object-cover" />` 
                 : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 text-xs">🌿</div>`}
             </div>
-            <div class="font-semibold text-sm text-green-800">${headerDisplayName}</div>
+            <div class="flex flex-col">
+              <div class="font-semibold text-sm text-green-800">${headerDisplayName}</div>
+              <div class="text-xs text-gray-600">${(trade.profiles as any)?.successful_trades_count || 0} trocas realizadas</div>
+            </div>
           </div>
           <div class="space-y-2 text-xs bg-gradient-to-r from-green-50 to-emerald-50 p-3 rounded-lg border border-green-200">
             <div class="flex items-center gap-2">

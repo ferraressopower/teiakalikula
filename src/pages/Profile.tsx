@@ -302,6 +302,11 @@ export default function Profile() {
                       <span className="font-medium text-foreground">{unlockedAchievements?.length || 0}</span>
                       <span className="text-muted-foreground">Conquistas</span>
                     </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-600">🌿</span>
+                      <span className="font-medium text-foreground">{displayProfile?.successful_trades_count || 0}</span>
+                      <span className="text-muted-foreground">Trocas</span>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -511,6 +516,11 @@ export default function Profile() {
                       <Trophy className="h-4 w-4 text-muted-foreground" />
                       <span className="font-medium text-foreground">{unlockedAchievements?.length || 0}</span>
                       <span className="text-muted-foreground">Conquistas</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="text-green-600">🌿</span>
+                      <span className="font-medium text-foreground">{displayProfile?.successful_trades_count || 0}</span>
+                      <span className="text-muted-foreground">Trocas</span>
                     </div>
                   </div>
                 </div>

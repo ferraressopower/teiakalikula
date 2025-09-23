@@ -587,6 +587,7 @@ export type Database = {
           gamification_points: number | null
           id: string
           role: Database["public"]["Enums"]["user_role"] | null
+          successful_trades_count: number | null
           updated_at: string
           user_id: string
         }
@@ -600,6 +601,7 @@ export type Database = {
           gamification_points?: number | null
           id?: string
           role?: Database["public"]["Enums"]["user_role"] | null
+          successful_trades_count?: number | null
           updated_at?: string
           user_id: string
         }
@@ -613,6 +615,7 @@ export type Database = {
           gamification_points?: number | null
           id?: string
           role?: Database["public"]["Enums"]["user_role"] | null
+          successful_trades_count?: number | null
           updated_at?: string
           user_id?: string
         }
