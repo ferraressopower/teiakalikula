@@ -314,7 +314,7 @@ export default function HerbTradeMap() {
           <div className="flex-1">
             <main className="h-[calc(100vh-4rem)] relative">
               {/* Mobile controls */}
-              <div className="absolute top-4 left-4 right-4 z-30 space-y-2">
+              <div className="absolute top-4 left-4 right-4 z-[1001] space-y-2">
                 <div className="flex gap-2">
                   <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
                     <DialogTrigger asChild>
@@ -323,7 +323,7 @@ export default function HerbTradeMap() {
                         Cadastrar Troca
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="w-[95%] max-w-md">
+                    <DialogContent className="w-[95%] max-w-md z-[10002]">
                       <DialogHeader>
                         <DialogTitle>Cadastrar Nova Troca</DialogTitle>
                       </DialogHeader>
@@ -411,7 +411,7 @@ export default function HerbTradeMap() {
           <Sidebar />
           <main className="flex-1 h-[calc(100vh-4rem)] relative">
             {/* Desktop controls */}
-            <div className="absolute top-6 left-6 z-[1000] space-y-4">
+            <div className="absolute top-6 left-6 z-[1001] space-y-4">
               <Card className="bg-card/90 backdrop-blur">
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -427,7 +427,7 @@ export default function HerbTradeMap() {
                         Cadastrar Nova Troca
                       </Button>
                     </DialogTrigger>
-                    <DialogContent>
+                    <DialogContent className="z-[10002]">
                       <DialogHeader>
                         <DialogTitle>Cadastrar Nova Troca</DialogTitle>
                       </DialogHeader>
