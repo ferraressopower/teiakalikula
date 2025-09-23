@@ -22,7 +22,34 @@ interface HerbDiscoveriesLeafletMapProps {
 
 // Função para criar marcador customizado para descobertas
 const createDiscoveryMarker = (discovery: HerbDiscovery, isValidated: boolean = false) => {
-  const markerHtml = `
+  const firstPhoto = discovery.photos && discovery.photos.length > 0 ? discovery.photos[0] : null;
+  
+  const markerHtml = firstPhoto ? `
+    <div class="relative">
+      <div class="w-10 h-10 rounded-full border-3 ${
+        isValidated 
+          ? 'border-green-500' 
+          : 'border-primary'
+      } shadow-lg overflow-hidden">
+        <img 
+          src="${firstPhoto}" 
+          alt="${discovery.name_popular}"
+          class="w-full h-full object-cover rounded-full"
+          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        />
+        <div class="w-full h-full rounded-full ${
+          isValidated 
+            ? 'bg-green-100' 
+            : 'bg-primary/10'
+        } flex items-center justify-center" style="display: none;">
+          <span class="text-lg">${isValidated ? '🌿' : '🔍'}</span>
+        </div>
+      </div>
+      <div class="absolute -bottom-1 -right-1 w-3 h-3 ${
+        isValidated ? 'bg-green-500' : 'bg-primary'
+      } rounded-full border-2 border-white shadow-sm"></div>
+    </div>
+  ` : `
     <div class="relative">
       <div class="w-10 h-10 rounded-full border-3 ${
         isValidated 

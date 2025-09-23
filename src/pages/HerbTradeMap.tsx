@@ -22,6 +22,7 @@ import { TradeChatModal } from "@/components/TradeChatModal";
 import { CreateHerbDiscoveryModal } from "@/components/CreateHerbDiscoveryModal";
 import { HerbDiscoveryCard } from "@/components/HerbDiscoveryCard";
 import { HerbDiscoveriesLeafletMap } from "@/components/HerbDiscoveriesLeafletMap";
+import { HerbDiscoveryDetailModal } from "@/components/modals/HerbDiscoveryDetailModal";
 import { toast } from "sonner";
 import "leaflet/dist/leaflet.css";
 
@@ -69,6 +70,8 @@ export default function HerbTradeMap() {
   const [chatModalOpen, setChatModalOpen] = useState(false);
   const [createDiscoveryModalOpen, setCreateDiscoveryModalOpen] = useState(false);
   const [showDiscoveries, setShowDiscoveries] = useState(false);
+  const [selectedDiscovery, setSelectedDiscovery] = useState<any>(null);
+  const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
   const [selectedChat, setSelectedChat] = useState<any>(null);
   const [selectedTrade, setSelectedTrade] = useState<any>(null);
   // Start with Brazil center to avoid waiting on geolocation permissions
@@ -273,6 +276,11 @@ export default function HerbTradeMap() {
       console.error('[HerbTradeMap] Error deleting trade:', error);
       toast.error("Erro ao excluir troca");
     }
+  };
+
+  const handleDiscoveryClick = (discovery: any) => {
+    setSelectedDiscovery(discovery);
+    setIsDetailModalOpen(true);
   };
 
   const filteredTrades = trades.filter(trade => {
@@ -556,6 +564,7 @@ export default function HerbTradeMap() {
                 discoveries={discoveries}
                 currentUserId={user?.id}
                 className="h-full w-full"
+                onDiscoveryClick={handleDiscoveryClick}
               />
             ) : (
               <HerbTradesLeafletMap
@@ -598,6 +607,18 @@ export default function HerbTradeMap() {
           await createDiscovery(data);
         }}
         userLocation={userLocation}
+      />
+
+      {/* Herb Discovery Detail Modal */}
+      <HerbDiscoveryDetailModal
+        discovery={selectedDiscovery}
+        isOpen={isDetailModalOpen}
+        onClose={() => {
+          setIsDetailModalOpen(false);
+          setSelectedDiscovery(null);
+        }}
+        onValidate={validateDiscovery}
+        currentUserId={user?.id}
       />
     </div>
   );
