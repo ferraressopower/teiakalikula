@@ -78,6 +78,7 @@ export default function HerbTradeMap() {
   const [userLocation, setUserLocation] = useState<[number, number] | null>([-14.235, -51.9253]);
   const [filterHasHerb, setFilterHasHerb] = useState("");
   const [filterWantsHerb, setFilterWantsHerb] = useState("");
+  const [filterDiscoveryName, setFilterDiscoveryName] = useState("");
   const [formData, setFormData] = useState<TradeFormData>({
     hasHerb: "",
     wantsHerb: "",
@@ -316,6 +317,13 @@ export default function HerbTradeMap() {
     return matchesHas && matchesWants;
   });
 
+  const filteredDiscoveries = discoveries.filter(discovery => {
+    const matchesName = !filterDiscoveryName || discovery.name_popular.toLowerCase().includes(filterDiscoveryName.toLowerCase());
+    return matchesName;
+  });
+
+  console.log(`[HerbTradeMap] Discoveries total: ${discoveries.length}, filtered: ${filteredDiscoveries.length}`);
+
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
 
   if (!userLocation) {
@@ -427,20 +435,29 @@ export default function HerbTradeMap() {
                 {/* Filters */}
                 <Card className="bg-card/90 backdrop-blur">
                   <CardContent className="p-3 space-y-2">
-                    <div className="flex gap-2">
+                    {showDiscoveries ? (
                       <Input
-                        placeholder="Filtrar por erva que tem..."
-                        value={filterHasHerb}
-                        onChange={(e) => setFilterHasHerb(e.target.value)}
+                        placeholder="Filtrar descobertas por nome..."
+                        value={filterDiscoveryName}
+                        onChange={(e) => setFilterDiscoveryName(e.target.value)}
                         className="text-sm"
                       />
-                      <Input
-                        placeholder="Filtrar por erva que procura..."
-                        value={filterWantsHerb}
-                        onChange={(e) => setFilterWantsHerb(e.target.value)}
-                        className="text-sm"
-                      />
-                    </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <Input
+                          placeholder="Filtrar por erva que tem..."
+                          value={filterHasHerb}
+                          onChange={(e) => setFilterHasHerb(e.target.value)}
+                          className="text-sm"
+                        />
+                        <Input
+                          placeholder="Filtrar por erva que procura..."
+                          value={filterWantsHerb}
+                          onChange={(e) => setFilterWantsHerb(e.target.value)}
+                          className="text-sm"
+                        />
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               </div>
@@ -450,7 +467,7 @@ export default function HerbTradeMap() {
                 <HerbDiscoveriesLeafletMap
                   center={userLocation}
                   zoom={6}
-                  discoveries={discoveries}
+                  discoveries={filteredDiscoveries}
                   currentUserId={user?.id}
                   userRole={userProfile?.role}
                   className="h-full w-full"
@@ -591,7 +608,7 @@ export default function HerbTradeMap() {
               <HerbDiscoveriesLeafletMap
                 center={userLocation}
                 zoom={6}
-                discoveries={discoveries}
+                discoveries={filteredDiscoveries}
                 currentUserId={user?.id}
                 userRole={userProfile?.role}
                 className="h-full w-full"
@@ -649,7 +666,9 @@ export default function HerbTradeMap() {
         onValidate={validateDiscovery}
         onGetComments={getDiscoveryComments}
         onAddComment={addComment}
+        onDeleteDiscovery={handleDeleteDiscovery}
         currentUserId={user?.id}
+        userRole={userProfile?.role}
       />
     </div>
   );

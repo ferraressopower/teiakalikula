@@ -1,6 +1,6 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, User, ThumbsUp, ThumbsDown, Star, MessageCircle, Send } from "lucide-react";
+import { MapPin, User, ThumbsUp, ThumbsDown, Star, MessageCircle, Send, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { HerbDiscovery, HerbComment } from "@/hooks/useHerbDiscoveries";
@@ -17,7 +17,9 @@ interface HerbDiscoveryDetailModalProps {
   onValidate?: (discoveryId: string, isPositive: boolean) => void;
   onGetComments?: (discoveryId: string) => Promise<HerbComment[]>;
   onAddComment?: (discoveryId: string, content: string) => Promise<any>;
+  onDeleteDiscovery?: (discoveryId: string) => void;
   currentUserId?: string;
+  userRole?: string;
 }
 
 export function HerbDiscoveryDetailModal({
@@ -27,7 +29,9 @@ export function HerbDiscoveryDetailModal({
   onValidate,
   onGetComments,
   onAddComment,
-  currentUserId
+  onDeleteDiscovery,
+  currentUserId,
+  userRole
 }: HerbDiscoveryDetailModalProps) {
   const [comments, setComments] = useState<HerbComment[]>([]);
   const [newComment, setNewComment] = useState('');
@@ -64,6 +68,15 @@ export function HerbDiscoveryDetailModal({
     }
   };
 
+  const handleDeleteDiscovery = async () => {
+    if (!discovery || userRole !== 'admin') return;
+    
+    if (confirm('Tem certeza que deseja excluir esta descoberta? Esta ação não pode ser desfeita.')) {
+      onDeleteDiscovery?.(discovery.id);
+      onClose();
+    }
+  };
+
   useEffect(() => {
     if (isOpen && discovery) {
       loadComments();
@@ -89,12 +102,24 @@ export function HerbDiscoveryDetailModal({
                     </p>
                   )}
                 </div>
-                {discovery.is_validated && (
-                  <div className="flex items-center gap-1 text-green-600">
-                    <Star size={16} fill="currentColor" />
-                    <span className="text-sm font-medium">Validado</span>
-                  </div>
-                )}
+                <div className="flex gap-2">
+                  {discovery.is_validated && (
+                    <div className="flex items-center gap-1 text-green-600">
+                      <Star size={16} fill="currentColor" />
+                      <span className="text-sm font-medium">Validado</span>
+                    </div>
+                  )}
+                  {userRole === 'admin' && (
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      onClick={handleDeleteDiscovery}
+                      className="ml-2"
+                    >
+                      <Trash2 size={16} />
+                    </Button>
+                  )}
+                </div>
               </div>
             </DialogHeader>
 
