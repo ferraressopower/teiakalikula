@@ -157,13 +157,11 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
           '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(mapRef.current);
 
-      // Add zoom controls only on desktop (not mobile)
+      // Add zoom controls with responsive positioning
       const isMobile = window.innerWidth < 768;
-      if (!isMobile) {
-        L.control.zoom({
-          position: 'topright'
-        }).addTo(mapRef.current);
-      }
+      L.control.zoom({
+        position: isMobile ? 'bottomright' : 'topright'
+      }).addTo(mapRef.current);
 
       markersLayerRef.current = L.layerGroup().addTo(mapRef.current);
     } else {
