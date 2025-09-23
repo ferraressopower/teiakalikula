@@ -193,22 +193,35 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
 
     try {
       const result = await confirmTrade(chat.id);
+      console.log('Confirm trade result:', result);
+      
       if (result === 'completed_awarded') {
         toast.success('Troca concluída! Ambos confirmaram. +5 pontos para cada um! 🎉');
-        // Close modal automatically after successful completion
         setTimeout(() => {
           onClose();
         }, 2000);
       } else if (result === 'already_completed') {
         toast.info('Esta troca já foi concluída anteriormente.');
-      } else {
+      } else if (result === 'already_confirmed') {
+        toast.info('Você já confirmou esta troca');
+      } else if (result === 'pending_other') {
         toast.success('Confirmação registrada! Aguardando o outro usuário confirmar.');
+      } else {
+        toast.success('Confirmação registrada!');
       }
       checkConfirmations();
     } catch (error) {
       console.error('Error confirming trade:', error);
-      if (error instanceof Error && error.message.includes('already confirmed')) {
-        toast.info('Você já confirmou esta troca');
+      if (error instanceof Error) {
+        if (error.message.includes('already_confirmed')) {
+          toast.info('Você já confirmou esta troca');
+        } else if (error.message.includes('not_participant')) {
+          toast.error('Erro: você não é participante desta troca');
+        } else if (error.message.includes('not_authenticated')) {
+          toast.error('Erro: não autenticado');
+        } else {
+          toast.error('Erro ao confirmar troca');
+        }
       } else {
         toast.error('Erro ao confirmar troca');
       }
