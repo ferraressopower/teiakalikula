@@ -252,8 +252,8 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-lg h-[600px] flex flex-col p-0">
-        <DialogHeader className="p-4 border-b">
+      <DialogContent className="max-w-lg h-[95vh] md:h-[600px] flex flex-col p-0 overflow-hidden">
+        <DialogHeader className="p-4 border-b flex-shrink-0">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-3">
               {/* Current user avatar */}
@@ -296,7 +296,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
           </div>
         </DialogHeader>
 
-        <ScrollArea className="flex-1 p-4">
+        <ScrollArea className="flex-1 p-4 min-h-0">
           <div className="space-y-3">
             {messages.map((message) => (
               <div
@@ -334,7 +334,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
           </div>
         </ScrollArea>
 
-        <div className="p-4 border-t space-y-3">
+        <div className="p-3 md:p-4 border-t space-y-3 bg-background flex-shrink-0">
           {/* Confirmation Status */}
           <div className="flex items-center justify-between text-xs bg-amber-50 p-2 rounded-lg border border-amber-200">
             <div className="flex items-center gap-2">
