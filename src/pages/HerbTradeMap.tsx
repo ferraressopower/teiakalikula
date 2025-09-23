@@ -87,7 +87,15 @@ export default function HerbTradeMap() {
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
   const { trades, userChats, loading, unreadMessages, createTrade, initiateChat, deleteTrade } = useHerbTrades();
-  const { discoveries, createDiscovery, validateDiscovery } = useHerbDiscoveries();
+  const {
+    discoveries,
+    loading: discoveriesLoading,
+    createDiscovery,
+    validateDiscovery,
+    getDiscoveryComments,
+    addComment,
+    deleteDiscovery
+  } = useHerbDiscoveries();
 
   // Check if trade has an active chat (from the trade data itself)
   const hasActiveChat = (tradeId: string): boolean => {
@@ -425,7 +433,10 @@ export default function HerbTradeMap() {
                   zoom={6}
                   discoveries={discoveries}
                   currentUserId={user?.id}
+                  userRole={userProfile?.role}
                   className="h-full w-full"
+                  onDiscoveryClick={setSelectedDiscovery}
+                  onDeleteDiscovery={deleteDiscovery}
                 />
               ) : (
                 <HerbTradesLeafletMap
@@ -563,8 +574,10 @@ export default function HerbTradeMap() {
                 zoom={6}
                 discoveries={discoveries}
                 currentUserId={user?.id}
+                userRole={userProfile?.role}
                 className="h-full w-full"
-                onDiscoveryClick={handleDiscoveryClick}
+                onDiscoveryClick={setSelectedDiscovery}
+                onDeleteDiscovery={deleteDiscovery}
               />
             ) : (
               <HerbTradesLeafletMap
@@ -612,12 +625,11 @@ export default function HerbTradeMap() {
       {/* Herb Discovery Detail Modal */}
       <HerbDiscoveryDetailModal
         discovery={selectedDiscovery}
-        isOpen={isDetailModalOpen}
-        onClose={() => {
-          setIsDetailModalOpen(false);
-          setSelectedDiscovery(null);
-        }}
+        isOpen={!!selectedDiscovery}
+        onClose={() => setSelectedDiscovery(null)}
         onValidate={validateDiscovery}
+        onGetComments={getDiscoveryComments}
+        onAddComment={addComment}
         currentUserId={user?.id}
       />
     </div>
