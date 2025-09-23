@@ -16,60 +16,53 @@ interface HerbDiscoveriesLeafletMapProps {
   zoom: number;
   discoveries: HerbDiscovery[];
   currentUserId?: string;
+  userRole?: string;
   className?: string;
   onDiscoveryClick?: (discovery: HerbDiscovery) => void;
+  onDeleteDiscovery?: (discoveryId: string) => void;
 }
 
 // Função para criar marcador customizado para descobertas
-const createDiscoveryMarker = (discovery: HerbDiscovery, isValidated: boolean = false) => {
+const createDiscoveryMarker = (discovery: HerbDiscovery, isValidated: boolean = false, isAdmin: boolean = false) => {
   const firstPhoto = discovery.photos && discovery.photos.length > 0 ? discovery.photos[0] : null;
   
   const markerHtml = firstPhoto ? `
     <div class="relative">
-      <div class="w-10 h-10 rounded-full border-3 ${
+      <div class="w-12 h-12 rounded-full ring-4 ${
         isValidated 
-          ? 'border-green-500' 
-          : 'border-primary'
-      } shadow-lg overflow-hidden">
-        <img 
-          src="${firstPhoto}" 
-          alt="${discovery.name_popular}"
-          class="w-full h-full object-cover rounded-full"
-          onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
-        />
-        <div class="w-full h-full rounded-full ${
-          isValidated 
-            ? 'bg-green-100' 
-            : 'bg-primary/10'
-        } flex items-center justify-center" style="display: none;">
-          <span class="text-lg">${isValidated ? '🌿' : '🔍'}</span>
-        </div>
+          ? 'ring-emerald-500' 
+          : 'ring-emerald-500'
+      } shadow-xl overflow-hidden" style="background-image:url('${firstPhoto}'); background-size: cover; background-position: center;">
       </div>
-      <div class="absolute -bottom-1 -right-1 w-3 h-3 ${
-        isValidated ? 'bg-green-500' : 'bg-primary'
-      } rounded-full border-2 border-white shadow-sm"></div>
+      <div class="absolute -bottom-1 -right-1 w-4 h-4 ${
+        isValidated ? 'bg-emerald-500' : 'bg-emerald-500'
+      } rounded-full border-2 border-white shadow-lg"></div>
+      ${isAdmin ? `
+        <div class="absolute -top-1 -left-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center discovery-delete-btn" data-discovery-id="${discovery.id}">
+          <span class="text-white text-xs font-bold">×</span>
+        </div>
+      ` : ''}
     </div>
   ` : `
     <div class="relative">
-      <div class="w-10 h-10 rounded-full border-3 ${
-        isValidated 
-          ? 'border-green-500 bg-green-100' 
-          : 'border-primary bg-primary/10'
-      } shadow-lg flex items-center justify-center">
-        <span class="text-lg">${isValidated ? '🌿' : '🔍'}</span>
+      <div class="w-12 h-12 rounded-full ring-4 ring-emerald-500 shadow-xl overflow-hidden bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center">
+        <span class="text-emerald-800 font-bold text-lg">🌿</span>
       </div>
-      <div class="absolute -bottom-1 -right-1 w-3 h-3 ${
-        isValidated ? 'bg-green-500' : 'bg-primary'
-      } rounded-full border-2 border-white shadow-sm"></div>
+      <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-emerald-500 rounded-full border-2 border-white shadow-lg"></div>
+      ${isAdmin ? `
+        <div class="absolute -top-1 -left-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center discovery-delete-btn" data-discovery-id="${discovery.id}">
+          <span class="text-white text-xs font-bold">×</span>
+        </div>
+      ` : ''}
     </div>
   `;
   
   return L.divIcon({
     html: markerHtml,
     className: 'custom-discovery-marker',
-    iconSize: [40, 40],
-    iconAnchor: [20, 40],
-    popupAnchor: [0, -40]
+    iconSize: [48, 48],
+    iconAnchor: [24, 48],
+    popupAnchor: [0, -48]
   });
 };
 
@@ -120,8 +113,10 @@ export function HerbDiscoveriesLeafletMap({
   zoom,
   discoveries,
   currentUserId,
+  userRole,
   className = '',
-  onDiscoveryClick
+  onDiscoveryClick,
+  onDeleteDiscovery
 }: HerbDiscoveriesLeafletMapProps) {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -168,10 +163,11 @@ export function HerbDiscoveriesLeafletMap({
     processedDiscoveries.forEach(discovery => {
       if (!discovery.latitude || !discovery.longitude) return;
 
+      const isAdmin = userRole === 'admin';
       const marker = L.marker(
         [discovery.latitude, discovery.longitude],
         { 
-          icon: createDiscoveryMarker(discovery, discovery.is_validated)
+          icon: createDiscoveryMarker(discovery, discovery.is_validated, isAdmin)
         }
       );
 
@@ -203,11 +199,20 @@ export function HerbDiscoveriesLeafletMap({
           ` : ''}
           
           <button 
-            class="w-full mt-2 px-3 py-2 bg-primary text-primary-foreground rounded text-sm hover:bg-primary/90 transition-colors"
+            class="w-full mt-2 px-3 py-2 bg-emerald-500 text-white rounded text-sm hover:bg-emerald-600 transition-colors"
             onclick="window.openDiscoveryDetail('${discovery.id}')"
           >
             Ver Detalhes
           </button>
+          
+          ${isAdmin ? `
+            <button 
+              class="admin-delete-discovery-btn w-full mt-2 px-2 py-1 rounded bg-red-500 text-white text-xs hover:bg-red-600 transition-colors"
+              data-discovery-id="${discovery.id}"
+            >
+              🗑️ Excluir (Admin)
+            </button>
+          ` : ''}
         </div>
       `;
 
@@ -229,7 +234,31 @@ export function HerbDiscoveriesLeafletMap({
       }
     };
 
-  }, [discoveries, onDiscoveryClick]);
+    // Adicionar event listeners para botões de deletar
+    const onPopupOpen = (e: L.LeafletEvent) => {
+      const popup = (e as any).popup as L.Popup;
+      const content = popup.getElement();
+      if (!content) return;
+      
+      const deleteBtn = content.querySelector<HTMLButtonElement>(".admin-delete-discovery-btn");
+      if (deleteBtn && onDeleteDiscovery) {
+        deleteBtn.addEventListener("click", async () => {
+          const discoveryId = deleteBtn.getAttribute("data-discovery-id")!;
+          if (confirm('Tem certeza que deseja excluir esta descoberta?')) {
+            onDeleteDiscovery(discoveryId);
+            map.closePopup();
+          }
+        });
+      }
+    };
+
+    map.on("popupopen", onPopupOpen);
+
+    return () => {
+      map.off("popupopen", onPopupOpen);
+    };
+
+  }, [discoveries, onDiscoveryClick, userRole, onDeleteDiscovery]);
 
   return (
     <div ref={mapContainer} className={`h-full w-full ${className}`} />

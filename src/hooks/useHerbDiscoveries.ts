@@ -269,6 +269,28 @@ export function useHerbDiscoveries() {
     }
   };
 
+  const deleteDiscovery = async (discoveryId: string) => {
+    if (!user?.id) {
+      toast.error('Você precisa estar logado');
+      return;
+    }
+
+    try {
+      const { error } = await supabase
+        .from('herb_discoveries')
+        .delete()
+        .eq('id', discoveryId);
+
+      if (error) throw error;
+      
+      setDiscoveries(prev => prev.filter(d => d.id !== discoveryId));
+      toast.success('Descoberta excluída com sucesso!');
+    } catch (error) {
+      console.error('Error deleting discovery:', error);
+      toast.error('Erro ao excluir descoberta');
+    }
+  };
+
   useEffect(() => {
     fetchDiscoveries();
 
@@ -298,6 +320,7 @@ export function useHerbDiscoveries() {
     getDiscoveryComments,
     addComment,
     getUserValidation,
+    deleteDiscovery,
     refreshDiscoveries: fetchDiscoveries
   };
 }
