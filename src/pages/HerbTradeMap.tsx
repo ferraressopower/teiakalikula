@@ -119,7 +119,7 @@ export default function HerbTradeMap() {
     return isOwner || hasChat;
   };
 
-  // Get user's real-time location with high accuracy
+  // Get user's real-time location with maximum precision
   useEffect(() => {
     console.log("[HerbTradeMap] Component mounted, getting precise location...");
     if (navigator.geolocation) {
@@ -135,8 +135,8 @@ export default function HerbTradeMap() {
         },
         {
           enableHighAccuracy: true,
-          timeout: 10000,
-          maximumAge: 60000
+          timeout: 15000,
+          maximumAge: 0 // Force fresh GPS reading
         }
       );
     } else {

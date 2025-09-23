@@ -222,7 +222,7 @@ export function CreateHerbDiscoveryModal({
               />
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              📍 O pin será posicionado na sua localização GPS atual
+              📍 O pin será posicionado exatamente na sua localização GPS atual (precisão máxima)
             </p>
           </div>
 

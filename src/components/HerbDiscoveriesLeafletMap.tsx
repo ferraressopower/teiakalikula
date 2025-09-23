@@ -66,46 +66,13 @@ const createDiscoveryMarker = (discovery: HerbDiscovery, isValidated: boolean = 
   });
 };
 
-// Função para aplicar deslocamento de privacidade e clustering
+// Função para manter posições exatas das descobertas
 const processDiscoveries = (discoveries: HerbDiscovery[]): HerbDiscovery[] => {
-  const processed: HerbDiscovery[] = [];
-  const proximityThreshold = 0.01; // ~1km
-
-  discoveries.forEach(discovery => {
-    if (!discovery.latitude || !discovery.longitude) return;
-
-    // Verificar se há descobertas próximas
-    const nearby = processed.filter(p => {
-      if (!p.latitude || !p.longitude) return false;
-      const distance = Math.sqrt(
-        Math.pow(p.latitude - discovery.latitude!, 2) + 
-        Math.pow(p.longitude - discovery.longitude!, 2)
-      );
-      return distance < proximityThreshold;
-    });
-
-    if (nearby.length > 0) {
-      // Aplicar pequeno deslocamento para evitar sobreposição
-      const offset = (nearby.length * 0.002) * (Math.random() > 0.5 ? 1 : -1);
-      processed.push({
-        ...discovery,
-        latitude: discovery.latitude + offset,
-        longitude: discovery.longitude + offset
-      });
-    } else {
-      // Aplicar deslocamento de privacidade (100-200m)
-      const privacyOffset = 0.001 + (Math.random() * 0.001);
-      const angle = Math.random() * 2 * Math.PI;
-      
-      processed.push({
-        ...discovery,
-        latitude: discovery.latitude + (privacyOffset * Math.cos(angle)),
-        longitude: discovery.longitude + (privacyOffset * Math.sin(angle))
-      });
-    }
-  });
-
-  return processed;
+  // Retorna as descobertas exatamente como estão, sem deslocamento de privacidade
+  return discoveries.filter(discovery => 
+    discovery.latitude !== null && 
+    discovery.longitude !== null
+  );
 };
 
 export function HerbDiscoveriesLeafletMap({
