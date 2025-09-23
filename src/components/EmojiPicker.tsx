@@ -32,7 +32,7 @@ export const EmojiPicker = ({ onEmojiSelect, className }: EmojiPickerProps) => {
       </PopoverTrigger>
       <PopoverContent 
         side="top" 
-        className="w-auto p-0 border-0 shadow-lg bg-popover rounded-lg"
+        className="w-auto p-0 border-0 shadow-lg bg-popover rounded-lg z-[9999]"
         sideOffset={8}
       >
         <Picker
