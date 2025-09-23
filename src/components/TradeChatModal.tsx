@@ -8,6 +8,8 @@ import { useHerbTrades, TradeMessage, TradeChat } from '@/hooks/useHerbTrades';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
 import { Send, Image, Video, CheckCheck } from 'lucide-react';
+import { EmojiPicker } from '@/components/EmojiPicker';
+import { useInputEmoji } from '@/hooks/useInputEmoji';
 
 interface Props {
   isOpen: boolean;
@@ -29,6 +31,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
   const { sendMessage, getChatMessages, confirmTrade } = useHerbTrades();
   const [otherProfile, setOtherProfile] = useState<{ display_name: string; avatar_url?: string | null } | null>(null);
   const [currentUserProfile, setCurrentUserProfile] = useState<{ display_name: string; avatar_url?: string | null } | null>(null);
+  const { inputRef, insertEmoji } = useInputEmoji(newMessage, setNewMessage);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -362,13 +365,23 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
 
           {/* Message Input */}
           <div className="flex gap-2">
-            <Input
-              value={newMessage}
-              onChange={(e) => setNewMessage(e.target.value)}
-              placeholder="Digite sua mensagem..."
-              onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
-              disabled={loading}
-            />
+            <div className="flex-1 relative">
+              <Input
+                ref={inputRef}
+                value={newMessage}
+                onChange={(e) => setNewMessage(e.target.value)}
+                placeholder="Digite sua mensagem..."
+                onKeyPress={(e) => e.key === 'Enter' && !e.shiftKey && handleSendMessage()}
+                disabled={loading}
+                className="pr-10"
+              />
+              <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                <EmojiPicker 
+                  onEmojiSelect={insertEmoji}
+                  className="h-6 w-6"
+                />
+              </div>
+            </div>
             <Button 
               onClick={handleSendMessage} 
               disabled={loading || !newMessage.trim()}

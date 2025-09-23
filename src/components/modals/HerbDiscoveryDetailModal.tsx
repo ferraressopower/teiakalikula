@@ -7,6 +7,8 @@ import { HerbDiscovery, HerbComment } from "@/hooks/useHerbDiscoveries";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useState, useEffect } from "react";
 import { Separator } from "@/components/ui/separator";
+import { EmojiPicker } from "@/components/EmojiPicker";
+import { useInputEmoji } from "@/hooks/useInputEmoji";
 
 interface HerbDiscoveryDetailModalProps {
   discovery: HerbDiscovery | null;
@@ -30,6 +32,7 @@ export function HerbDiscoveryDetailModal({
   const [comments, setComments] = useState<HerbComment[]>([]);
   const [newComment, setNewComment] = useState('');
   const [loadingComments, setLoadingComments] = useState(false);
+  const { inputRef, insertEmoji } = useInputEmoji(newComment, setNewComment);
 
   const handleValidation = (isPositive: boolean) => {
     if (!discovery) return;
@@ -164,7 +167,19 @@ export function HerbDiscoveryDetailModal({
                   <span>{discovery.location}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <User size={14} />
+                  <div className="w-5 h-5 rounded-full overflow-hidden bg-gradient-to-br from-emerald-100 to-green-200 flex-shrink-0">
+                    {discovery.profiles?.avatar_url ? (
+                      <img
+                        src={discovery.profiles.avatar_url}
+                        alt={discovery.profiles.display_name}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-emerald-800 text-xs">
+                        🌿
+                      </div>
+                    )}
+                  </div>
                   <span>Registrado por: {discovery.profiles?.display_name || 'Usuário'}</span>
                 </div>
                 <div className="flex items-center gap-2">
@@ -256,13 +271,22 @@ export function HerbDiscoveryDetailModal({
               {/* Campo para novo comentário */}
               {currentUserId && (
                 <div className="flex gap-2">
-                  <Input
-                    placeholder="Adicione um comentário..."
-                    value={newComment}
-                    onChange={(e) => setNewComment(e.target.value)}
-                    onKeyPress={(e) => e.key === 'Enter' && handleAddComment()}
-                    className="flex-1"
-                  />
+                  <div className="flex-1 relative">
+                    <Input
+                      ref={inputRef}
+                      placeholder="Adicione um comentário..."
+                      value={newComment}
+                      onChange={(e) => setNewComment(e.target.value)}
+                      onKeyPress={(e) => e.key === 'Enter' && handleAddComment()}
+                      className="pr-10"
+                    />
+                    <div className="absolute right-2 top-1/2 transform -translate-y-1/2">
+                      <EmojiPicker 
+                        onEmojiSelect={insertEmoji}
+                        className="h-6 w-6"
+                      />
+                    </div>
+                  </div>
                   <Button
                     size="sm"
                     onClick={handleAddComment}
