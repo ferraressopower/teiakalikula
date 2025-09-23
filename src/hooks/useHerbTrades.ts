@@ -291,49 +291,19 @@ export function useHerbTrades() {
   const confirmTrade = async (chatId: string) => {
     if (!user) throw new Error('User not authenticated');
 
-    // Check if user already confirmed
-    const { data: existingConfirmation } = await supabase
-      .from('trade_confirmations')
-      .select('id')
-      .eq('chat_id', chatId)
-      .eq('user_id', user.id)
-      .maybeSingle();
+    // Delegate to secure DB function that handles insert + completion atomically
+    const { data, error } = await supabase.rpc('confirm_trade', { p_chat_id: chatId });
 
-    if (existingConfirmation) {
-      throw new Error('Trade already confirmed by this user');
-    }
+    if (error) throw error;
 
-    const { error: insertError } = await supabase
-      .from('trade_confirmations')
-      .insert({
-        chat_id: chatId,
-        user_id: user.id
-      });
+    // Refresh local state after confirmation
+    fetchTrades();
+    fetchUserChats();
 
-    if (insertError) throw insertError;
-
-    // Check if both users have confirmed
-    const { data: allConfirmations } = await supabase
-      .from('trade_confirmations')
-      .select('user_id')
-      .eq('chat_id', chatId);
-
-    // Only complete trade if both users confirmed
-    if (allConfirmations && allConfirmations.length >= 2) {
-      const { data, error: functionError } = await supabase
-        .rpc('complete_trade', { p_chat_id: chatId });
-
-      if (functionError) throw functionError;
-
-      // Refresh data
-      fetchTrades();
-      fetchUserChats();
-      
-      return data; // returns 'completed_awarded' or 'already_completed'
-    }
-
-    return null;
+    // data can be 'completed_awarded' | 'already_completed' | 'already_confirmed' | 'pending_other'
+    return data as string | null;
   };
+
 
   // Delete a trade (admin can delete any trade)
   const deleteTrade = async (tradeId: string) => {

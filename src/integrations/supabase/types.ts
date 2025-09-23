@@ -1105,6 +1105,10 @@ export type Database = {
         Args: { p_chat_id: string }
         Returns: string
       }
+      confirm_trade: {
+        Args: { p_chat_id: string }
+        Returns: string
+      }
       create_activity: {
         Args: {
           p_action_text: string
