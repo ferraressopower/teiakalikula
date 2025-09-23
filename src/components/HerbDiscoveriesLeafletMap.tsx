@@ -68,11 +68,21 @@ const createDiscoveryMarker = (discovery: HerbDiscovery, isValidated: boolean = 
 
 // Função para manter posições exatas das descobertas
 const processDiscoveries = (discoveries: HerbDiscovery[]): HerbDiscovery[] => {
+  console.log(`[HerbDiscoveriesMap] Input discoveries:`, discoveries.map(d => ({
+    id: d.id,
+    name: d.name_popular,
+    lat: d.latitude,
+    lng: d.longitude
+  })));
+  
   // Retorna as descobertas exatamente como estão, sem deslocamento de privacidade
-  return discoveries.filter(discovery => 
+  const validDiscoveries = discoveries.filter(discovery => 
     discovery.latitude !== null && 
     discovery.longitude !== null
   );
+  
+  console.log(`[HerbDiscoveriesMap] Valid discoveries with coordinates: ${validDiscoveries.length}`);
+  return validDiscoveries;
 };
 
 export function HerbDiscoveriesLeafletMap({
@@ -125,6 +135,7 @@ export function HerbDiscoveriesLeafletMap({
 
     // Processar descobertas para clustering e privacidade
     const processedDiscoveries = processDiscoveries(discoveries);
+    console.log(`[HerbDiscoveriesMap] Processing ${discoveries.length} discoveries, filtered to ${processedDiscoveries.length} with valid coordinates`);
 
     // Adicionar marcadores das descobertas
     processedDiscoveries.forEach(discovery => {
