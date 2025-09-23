@@ -1165,6 +1165,10 @@ export type Database = {
         Args: { user_uuid: string }
         Returns: number
       }
+      increment_successful_trades: {
+        Args: { p_chat_id: string }
+        Returns: undefined
+      }
       schedule_cleanup: {
         Args: Record<PropertyKey, never>
         Returns: undefined
