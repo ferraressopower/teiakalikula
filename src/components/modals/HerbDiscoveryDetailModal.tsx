@@ -31,14 +31,13 @@ export function HerbDiscoveryDetailModal({
   const [newComment, setNewComment] = useState('');
   const [loadingComments, setLoadingComments] = useState(false);
 
-  if (!discovery) return null;
-
   const handleValidation = (isPositive: boolean) => {
+    if (!discovery) return;
     onValidate?.(discovery.id, isPositive);
   };
 
   const loadComments = async () => {
-    if (!onGetComments) return;
+    if (!onGetComments || !discovery) return;
     setLoadingComments(true);
     try {
       const comments = await onGetComments(discovery.id);
@@ -51,7 +50,7 @@ export function HerbDiscoveryDetailModal({
   };
 
   const handleAddComment = async () => {
-    if (!newComment.trim() || !onAddComment) return;
+    if (!newComment.trim() || !onAddComment || !discovery) return;
     
     try {
       await onAddComment(discovery.id, newComment.trim());
@@ -67,6 +66,8 @@ export function HerbDiscoveryDetailModal({
       loadComments();
     }
   }, [isOpen, discovery?.id]);
+
+  if (!discovery) return null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
