@@ -332,7 +332,7 @@ export default function HerbTradeMap() {
                           <Label htmlFor="hasHerb">Tenho</Label>
                           <Input
                             id="hasHerb"
-                            placeholder="Ex: Alecrim, Hortelã..."
+                            placeholder="Arruda, Guiné..."
                             value={formData.hasHerb}
                             onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
                           />
@@ -341,7 +341,7 @@ export default function HerbTradeMap() {
                           <Label htmlFor="wantsHerb">Procuro</Label>
                           <Input
                             id="wantsHerb"
-                            placeholder="Ex: Lavanda, Camomila..."
+                            placeholder="Pinhão Roxo, Manjericão..."
                             value={formData.wantsHerb}
                             onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
                           />
@@ -402,6 +402,36 @@ export default function HerbTradeMap() {
                 onOpenChat={handleOpenChatForTrade}
                 className="h-full w-full"
               />
+              
+              {/* Mobile zoom controls - bottom right */}
+              <div className="absolute bottom-4 right-4 z-[1001] lg:hidden">
+                <div className="flex flex-col gap-1">
+                  <Button
+                    size="sm"
+                    className="h-10 w-10 rounded-full bg-card/90 backdrop-blur border shadow-lg"
+                    onClick={() => {
+                      const map = document.querySelector('.leaflet-container') as any;
+                      if (map && map._leaflet_map) {
+                        map._leaflet_map.zoomIn();
+                      }
+                    }}
+                  >
+                    +
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="h-10 w-10 rounded-full bg-card/90 backdrop-blur border shadow-lg"
+                    onClick={() => {
+                      const map = document.querySelector('.leaflet-container') as any;
+                      if (map && map._leaflet_map) {
+                        map._leaflet_map.zoomOut();
+                      }
+                    }}
+                  >
+                    -
+                  </Button>
+                </div>
+              </div>
             </main>
           </div>
         </div>
@@ -436,7 +466,7 @@ export default function HerbTradeMap() {
                           <Label htmlFor="hasHerb">Tenho</Label>
                           <Input
                             id="hasHerb"
-                            placeholder="Ex: Alecrim, Hortelã..."
+                            placeholder="Arruda, Guiné..."
                             value={formData.hasHerb}
                             onChange={(e) => setFormData(prev => ({ ...prev, hasHerb: e.target.value }))}
                           />
@@ -445,7 +475,7 @@ export default function HerbTradeMap() {
                           <Label htmlFor="wantsHerb">Procuro</Label>
                           <Input
                             id="wantsHerb"
-                            placeholder="Ex: Lavanda, Camomila..."
+                            placeholder="Pinhão Roxo, Manjericão..."
                             value={formData.wantsHerb}
                             onChange={(e) => setFormData(prev => ({ ...prev, wantsHerb: e.target.value }))}
                           />
