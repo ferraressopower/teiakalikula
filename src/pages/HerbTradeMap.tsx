@@ -341,7 +341,7 @@ export default function HerbTradeMap() {
                     <DialogTrigger asChild>
                       <Button size="sm" className="bg-primary/90 backdrop-blur flex-1 min-w-[100px] max-w-[140px]">
                         <Plus className="h-4 w-4 mr-1" />
-                        Cadastrar Troca
+                        Troca
                       </Button>
                     </DialogTrigger>
                     <DialogContent className="w-[95%] max-w-md z-[10002]">
