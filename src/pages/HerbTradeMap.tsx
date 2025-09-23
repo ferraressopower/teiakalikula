@@ -291,6 +291,25 @@ export default function HerbTradeMap() {
     setIsDetailModalOpen(true);
   };
 
+  const handleDeleteDiscovery = async (discoveryId: string) => {
+    if (!user || !userProfile) return;
+
+    console.log('[HerbTradeMap] Admin deleting discovery:', discoveryId, 'user role:', userProfile.role);
+
+    if (userProfile.role !== 'admin') {
+      toast.error("Apenas administradores podem excluir descobertas");
+      return;
+    }
+
+    try {
+      await deleteDiscovery(discoveryId);
+      toast.success("Descoberta excluída com sucesso!");
+    } catch (error) {
+      console.error('[HerbTradeMap] Error deleting discovery:', error);
+      toast.error("Erro ao excluir descoberta");
+    }
+  };
+
   const filteredTrades = trades.filter(trade => {
     const matchesHas = !filterHasHerb || trade.has_herb.toLowerCase().includes(filterHasHerb.toLowerCase());
     const matchesWants = !filterWantsHerb || trade.wants_herb.toLowerCase().includes(filterWantsHerb.toLowerCase());
@@ -435,8 +454,8 @@ export default function HerbTradeMap() {
                   currentUserId={user?.id}
                   userRole={userProfile?.role}
                   className="h-full w-full"
-                  onDiscoveryClick={setSelectedDiscovery}
-                  onDeleteDiscovery={deleteDiscovery}
+                  onDiscoveryClick={handleDiscoveryClick}
+                  onDeleteDiscovery={handleDeleteDiscovery}
                 />
               ) : (
                 <HerbTradesLeafletMap
@@ -576,8 +595,8 @@ export default function HerbTradeMap() {
                 currentUserId={user?.id}
                 userRole={userProfile?.role}
                 className="h-full w-full"
-                onDiscoveryClick={setSelectedDiscovery}
-                onDeleteDiscovery={deleteDiscovery}
+                onDiscoveryClick={handleDiscoveryClick}
+                onDeleteDiscovery={handleDeleteDiscovery}
               />
             ) : (
               <HerbTradesLeafletMap

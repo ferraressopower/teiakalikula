@@ -131,6 +131,8 @@ export function HerbDiscoveriesLeafletMap({
       if (!discovery.latitude || !discovery.longitude) return;
 
       const isAdmin = userRole === 'admin';
+      console.log(`[HerbDiscoveriesMap] Adding marker for discovery ${discovery.id} at [${discovery.latitude}, ${discovery.longitude}]`);
+      
       const marker = L.marker(
         [discovery.latitude, discovery.longitude],
         { 
@@ -212,11 +214,28 @@ export function HerbDiscoveriesLeafletMap({
         deleteBtn.addEventListener("click", async () => {
           const discoveryId = deleteBtn.getAttribute("data-discovery-id")!;
           if (confirm('Tem certeza que deseja excluir esta descoberta?')) {
+            console.log(`[HerbDiscoveriesMap] Admin deleting discovery: ${discoveryId}`);
             onDeleteDiscovery(discoveryId);
             map.closePopup();
           }
         });
       }
+
+      // Event listener para botões X no marcador
+      const markerDeleteBtns = content.querySelectorAll<HTMLButtonElement>(".discovery-delete-btn");
+      markerDeleteBtns.forEach(btn => {
+        if (btn && onDeleteDiscovery) {
+          btn.addEventListener("click", async (event) => {
+            event.stopPropagation();
+            const discoveryId = btn.getAttribute("data-discovery-id")!;
+            if (confirm('Tem certeza que deseja excluir esta descoberta?')) {
+              console.log(`[HerbDiscoveriesMap] Admin deleting discovery via X button: ${discoveryId}`);
+              onDeleteDiscovery(discoveryId);
+              map.closePopup();
+            }
+          });
+        }
+      });
     };
 
     map.on("popupopen", onPopupOpen);
