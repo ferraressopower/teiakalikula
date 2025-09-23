@@ -336,10 +336,10 @@ export default function HerbTradeMap() {
             <main className="h-[calc(100vh-4rem)] relative">
               {/* Mobile controls */}
               <div className="absolute top-4 left-4 right-4 z-[1001] space-y-2">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2 justify-center">
                   <Dialog open={createModalOpen} onOpenChange={setCreateModalOpen}>
                     <DialogTrigger asChild>
-                      <Button size="sm" className="bg-primary/90 backdrop-blur">
+                      <Button size="sm" className="bg-primary/90 backdrop-blur flex-1 min-w-[100px] max-w-[140px]">
                         <Plus className="h-4 w-4 mr-1" />
                         Cadastrar Troca
                       </Button>
@@ -389,7 +389,7 @@ export default function HerbTradeMap() {
                   <Button 
                     size="sm" 
                     variant="outline" 
-                    className="bg-card/90 backdrop-blur"
+                    className="bg-card/90 backdrop-blur flex-1 min-w-[100px] max-w-[120px]"
                     onClick={() => setCreateDiscoveryModalOpen(true)}
                   >
                     🌿 Descoberta
@@ -398,7 +398,7 @@ export default function HerbTradeMap() {
                   <Button 
                     size="sm" 
                     variant={showDiscoveries ? "default" : "outline"}
-                    className="bg-card/90 backdrop-blur"
+                    className="bg-card/90 backdrop-blur flex-1 min-w-[100px] max-w-[110px]"
                     onClick={() => setShowDiscoveries(!showDiscoveries)}
                   >
                     {showDiscoveries ? "Trocas" : "Mapa Vivo"}

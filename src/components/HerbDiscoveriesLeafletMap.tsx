@@ -134,7 +134,7 @@ export function HerbDiscoveriesLeafletMap({
     }).addTo(map);
 
     // Adicionar controles
-    map.addControl(new L.Control.Zoom({ position: 'topright' }));
+    map.addControl(new L.Control.Zoom({ position: 'bottomright' }));
 
     return () => {
       if (mapRef.current) {
