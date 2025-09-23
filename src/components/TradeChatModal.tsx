@@ -220,7 +220,7 @@ export const TradeChatModal: React.FC<Props> = ({ isOpen, onClose, chat, trade }
         } else if (error.message.includes('not_authenticated')) {
           toast.error('Erro: não autenticado');
         } else {
-          toast.error('Erro ao confirmar troca');
+          toast.error(`Erro ao confirmar troca: ${error.message}`);
         }
       } else {
         toast.error('Erro ao confirmar troca');
