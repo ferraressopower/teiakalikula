@@ -80,36 +80,32 @@ const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
 };
 
 const createUserMarker = (avatarUrl: string, isOwn: boolean = false, isAdmin: boolean = false, showDelete: boolean = false, hasActiveChat: boolean = false, unreadCount: number = 0) => {
-  const borderClass = isOwn 
-    ? "border-4 border-amber-600" 
+  const ringClass = isOwn 
+    ? "ring-4 ring-amber-500" 
     : hasActiveChat 
-      ? "border-4 border-orange-600" 
-      : "border-4 border-amber-800";
+      ? "ring-4 ring-orange-400" 
+      : "ring-4 ring-emerald-500";
 
   const markerHtml = `
     <div class="relative">
-      <div class="w-12 h-12 rounded-full ${borderClass} shadow-2xl overflow-hidden relative ${avatarUrl ? '' : 'bg-gradient-to-br from-amber-100 via-amber-200 to-amber-300'}" ${avatarUrl ? `style="background: linear-gradient(145deg, #8B4513, #CD853F); background-image:url('${avatarUrl}'); background-size: cover; background-position: center;"` : ''}>
+      <div class="w-12 h-12 rounded-full ${ringClass} shadow-xl overflow-hidden ${avatarUrl ? '' : 'bg-gradient-to-br from-emerald-100 to-green-200'}" ${avatarUrl ? `style="background-image:url('${avatarUrl}'); background-size: cover; background-position: center;"` : ''}>
         ${avatarUrl
-          ? `<div class="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-amber-900/20"></div>`
-          : `<div class="absolute inset-0 bg-gradient-to-br from-transparent via-transparent to-amber-900/20"></div>
-             <div class="w-full h-full flex items-center justify-center text-amber-900 font-bold text-lg filter drop-shadow-sm relative z-10">🌿</div>`}
+          ? ''
+          : `<div class="w-full h-full flex items-center justify-center text-emerald-800 font-bold text-lg">🌿</div>`}
       </div>
       ${hasActiveChat ? `
-        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-br from-orange-500 to-orange-700 rounded-full border-2 border-amber-100 shadow-lg"></div>
+        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-orange-500 rounded-full border-2 border-white shadow-lg"></div>
       ` : `
-        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-br from-amber-500 to-amber-700 rounded-full border-2 border-amber-100 shadow-lg"></div>
+        <div class="absolute -bottom-1 -right-1 w-4 h-4 bg-gradient-to-r from-amber-400 to-orange-500 rounded-full border-2 border-white shadow-lg"></div>
       `}
       ${unreadCount > 0 ? `
-        <div class="absolute -top-2 -right-2 min-w-5 h-5 bg-gradient-to-br from-red-600 to-red-800 text-amber-50 rounded-full text-xs font-bold flex items-center justify-center px-1 border-2 border-amber-100 shadow-lg">
+        <div class="absolute -top-2 -right-2 min-w-5 h-5 bg-red-500 text-white rounded-full text-xs font-bold flex items-center justify-center px-1 border-2 border-white shadow-lg">
           ${unreadCount > 99 ? '99+' : unreadCount}
         </div>
       ` : ''}
-      ${isOwn ? `
-        <div class="absolute -top-2 -left-2 text-amber-800 text-lg filter drop-shadow-lg">👑</div>
-      ` : ''}
       ${showDelete && isAdmin ? `
-        <div class="absolute -top-1 -left-1 w-5 h-5 bg-gradient-to-br from-red-600 to-red-800 hover:from-red-700 hover:to-red-900 rounded-full border-2 border-amber-100 shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${Math.random()}">
-          <span class="text-amber-50 text-xs font-bold">×</span>
+        <div class="absolute -top-1 -left-1 w-5 h-5 bg-red-500 hover:bg-red-600 rounded-full border-2 border-white shadow-lg cursor-pointer flex items-center justify-center trade-delete-btn" data-trade-id="${Math.random()}">
+          <span class="text-white text-xs font-bold">×</span>
         </div>
       ` : ''}
     </div>
@@ -156,84 +152,10 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
         zoomControl: false, // We'll add custom positioned controls
       });
 
-      // Base layer com imagem de satélite
-      L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-        attribution: '© Esri'
-      }).addTo(mapRef.current);
-
-      // Overlay com filtro sépia para aparência de pergaminho antigo
       L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: '© OpenStreetMap contributors',
-        opacity: 0.7,
-        className: 'sepia-overlay'
+        attribution:
+          '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
       }).addTo(mapRef.current);
-
-      // Adicionar CSS personalizado para o mapa
-      const style = document.createElement('style');
-      style.textContent = `
-        .sepia-overlay {
-          filter: sepia(70%) hue-rotate(20deg) saturate(1.2) brightness(0.8) contrast(1.1);
-          mix-blend-mode: multiply;
-        }
-        
-        .leaflet-container {
-          background: linear-gradient(135deg, #8B4513 0%, #D2691E 25%, #DEB887 50%, #8FBC8F 75%, #A0522D 100%);
-          font-family: 'Cinzel', 'Times New Roman', serif;
-        }
-        
-        .leaflet-control-zoom a {
-          background: rgba(139, 69, 19, 0.9) !important;
-          border: 2px solid #8B4513 !important;
-          color: #F5E6D3 !important;
-          font-weight: bold;
-          text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
-          box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-          border-radius: 8px !important;
-        }
-        
-        .leaflet-control-zoom a:hover {
-          background: rgba(160, 82, 45, 0.95) !important;
-          transform: scale(1.05);
-          transition: all 0.2s ease;
-        }
-        
-        .leaflet-popup-content-wrapper {
-          background: linear-gradient(145deg, #F5E6D3, #E6D3B7) !important;
-          border: 3px solid #8B4513 !important;
-          border-radius: 15px !important;
-          box-shadow: 0 8px 25px rgba(0,0,0,0.4), inset 0 1px 3px rgba(255,255,255,0.3) !important;
-          font-family: 'Cinzel', 'Times New Roman', serif;
-          position: relative;
-        }
-        
-        .leaflet-popup-content-wrapper::before {
-          content: '';
-          position: absolute;
-          top: -2px;
-          left: -2px;
-          right: -2px;
-          bottom: -2px;
-          background: linear-gradient(45deg, #8B4513, #CD853F, #8B4513);
-          border-radius: 17px;
-          z-index: -1;
-        }
-        
-        .leaflet-popup-content {
-          margin: 15px !important;
-          color: #4A4A4A !important;
-        }
-        
-        .leaflet-popup-tip {
-          background: #F5E6D3 !important;
-          border: 2px solid #8B4513 !important;
-          box-shadow: 0 2px 8px rgba(0,0,0,0.3) !important;
-        }
-        
-        .custom-user-marker {
-          filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));
-        }
-      `;
-      document.head.appendChild(style);
 
       // Add zoom controls with responsive positioning
       const isMobile = window.innerWidth < 768;
