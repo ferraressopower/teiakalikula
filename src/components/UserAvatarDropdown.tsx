@@ -64,13 +64,7 @@ export function UserAvatarDropdown() {
             <p className="text-xs leading-none text-muted-foreground">
               {user.email}
             </p>
-            <div className="flex items-center justify-between mt-1">
-              <div className="flex items-center">
-                <div className="h-2 w-2 rounded-full bg-gaming-neon-green mr-2"></div>
-                <span className="text-xs text-gaming-neon-green">Online</span>
-              </div>
-              {userProfile?.gamification_level}
-            </div>
+            
           </div>
         </DropdownMenuLabel>
         
