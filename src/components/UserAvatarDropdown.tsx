@@ -1,57 +1,52 @@
 import { User, Settings, Trophy, Bookmark, LogOut } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
-
 export function UserAvatarDropdown() {
-  const { user, signOut } = useAuth();
+  const {
+    user,
+    signOut
+  } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
-  const { userProfile, getUserAvatar, getDisplayName, isAvatarImage } = useUserProfileContext();
-
+  const {
+    toast
+  } = useToast();
+  const {
+    userProfile,
+    getUserAvatar,
+    getDisplayName,
+    isAvatarImage
+  } = useUserProfileContext();
   const handleSignOut = async () => {
     try {
       await signOut();
       toast({
         title: "Logout realizado",
-        description: "Você foi desconectado com sucesso.",
+        description: "Você foi desconectado com sucesso."
       });
       navigate("/auth");
     } catch (error) {
       toast({
         title: "Erro",
         description: "Erro ao fazer logout. Tente novamente.",
-        variant: "destructive",
+        variant: "destructive"
       });
     }
   };
-
   const handleMenuClick = (path: string) => {
     navigate(path);
   };
-
   if (!user) return null;
-
-  return (
-    <DropdownMenu>
+  return <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" className="relative h-10 w-10 rounded-full p-0">
           <Avatar className="h-8 w-8">
-            {isAvatarImage() ? (
-              <AvatarImage src={getUserAvatar()} alt="User avatar" />
-            ) : null}
+            {isAvatarImage() ? <AvatarImage src={getUserAvatar()} alt="User avatar" /> : null}
             <AvatarFallback className="bg-gradient-primary text-primary-foreground text-sm font-medium">
               {getUserAvatar()}
             </AvatarFallback>
@@ -60,11 +55,7 @@ export function UserAvatarDropdown() {
         </Button>
       </DropdownMenuTrigger>
       
-      <DropdownMenuContent 
-        className="w-56 bg-gaming-surface border-border/50 shadow-xl" 
-        align="end" 
-        forceMount
-      >
+      <DropdownMenuContent className="w-56 bg-gaming-surface border-border/50 shadow-xl" align="end" forceMount>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none text-foreground">
@@ -78,59 +69,39 @@ export function UserAvatarDropdown() {
                 <div className="h-2 w-2 rounded-full bg-gaming-neon-green mr-2"></div>
                 <span className="text-xs text-gaming-neon-green">Online</span>
               </div>
-              {userProfile?.gamification_level && (
-                <Badge variant="outline" className="text-xs">
-                  Nível {userProfile.gamification_level}
-                </Badge>
-              )}
+              {userProfile?.gamification_level}
             </div>
           </div>
         </DropdownMenuLabel>
         
         <DropdownMenuSeparator className="bg-border/50" />
         
-        <DropdownMenuItem 
-          className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer"
-          onClick={() => handleMenuClick('/profile')}
-        >
+        <DropdownMenuItem className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer" onClick={() => handleMenuClick('/profile')}>
           <User className="mr-2 h-4 w-4" />
           <span>Meu Perfil</span>
         </DropdownMenuItem>
         
-        <DropdownMenuItem 
-          className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer"
-          onClick={() => handleMenuClick('/settings')}
-        >
+        <DropdownMenuItem className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer" onClick={() => handleMenuClick('/settings')}>
           <Settings className="mr-2 h-4 w-4" />
           <span>Minhas Configurações</span>
         </DropdownMenuItem>
         
-        <DropdownMenuItem 
-          className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer"
-          onClick={() => handleMenuClick('/user-saved')}
-        >
+        <DropdownMenuItem className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer" onClick={() => handleMenuClick('/user-saved')}>
           <Bookmark className="mr-2 h-4 w-4" />
           <span>Salvos</span>
         </DropdownMenuItem>
         
-        <DropdownMenuItem 
-          className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer"
-          onClick={() => handleMenuClick('/achievements')}
-        >
+        <DropdownMenuItem className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer" onClick={() => handleMenuClick('/achievements')}>
           <Trophy className="mr-2 h-4 w-4" />
           <span>Minhas Conquistas</span>
         </DropdownMenuItem>
         
         <DropdownMenuSeparator className="bg-border/50" />
         
-        <DropdownMenuItem 
-          className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 text-muted-foreground cursor-pointer"
-          onClick={handleSignOut}
-        >
+        <DropdownMenuItem className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 text-muted-foreground cursor-pointer" onClick={handleSignOut}>
           <LogOut className="mr-2 h-4 w-4" />
           <span>Sair</span>
         </DropdownMenuItem>
       </DropdownMenuContent>
-    </DropdownMenu>
-  );
+    </DropdownMenu>;
 }
