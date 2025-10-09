@@ -84,6 +84,9 @@ export default function HerbTradeMap() {
     wantsHerb: "",
     location: ""
   });
+  const [adjustedPinPosition, setAdjustedPinPosition] = useState<[number, number] | null>(null);
+  const [pinAdjusterMap, setPinAdjusterMap] = useState<L.Map | null>(null);
+  const [pinMarker, setPinMarker] = useState<L.Marker | null>(null);
   
   const { user } = useAuth();
   const { userProfile } = useUserProfile();
@@ -146,6 +149,76 @@ export default function HerbTradeMap() {
     }
   }, []);
 
+  // Initialize pin adjuster map when modal opens
+  useEffect(() => {
+    if (createModalOpen && userLocation) {
+      setTimeout(() => {
+        const container = document.getElementById('pin-adjuster-map');
+        if (!container || pinAdjusterMap) return;
+
+        const map = L.map(container, {
+          center: userLocation,
+          zoom: 16,
+          zoomControl: true,
+        });
+
+        L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+          attribution: '&copy; OpenStreetMap contributors',
+        }).addTo(map);
+
+        const marker = L.marker(userLocation, {
+          draggable: true,
+          autoPan: true,
+        }).addTo(map);
+
+        const maxRadius = 50;
+        L.circle(userLocation, {
+          radius: maxRadius,
+          color: '#10b981',
+          fillColor: '#10b981',
+          fillOpacity: 0.1,
+          weight: 2,
+        }).addTo(map);
+
+        marker.on('drag', (e) => {
+          const marker = e.target as L.Marker;
+          const markerLatLng = marker.getLatLng();
+          const center = L.latLng(userLocation);
+          const distance = center.distanceTo(markerLatLng);
+
+          if (distance > maxRadius) {
+            const bearing = Math.atan2(
+              markerLatLng.lng - center.lng,
+              markerLatLng.lat - center.lat
+            );
+            const latOffset = (maxRadius / 111320) * Math.cos(bearing);
+            const lngOffset = (maxRadius / (111320 * Math.cos(center.lat * Math.PI / 180))) * Math.sin(bearing);
+            
+            marker.setLatLng([
+              center.lat + latOffset,
+              center.lng + lngOffset
+            ]);
+          }
+        });
+
+        marker.on('dragend', (e) => {
+          const marker = e.target as L.Marker;
+          const pos = marker.getLatLng();
+          setAdjustedPinPosition([pos.lat, pos.lng]);
+          console.log('[PinAdjuster] Pin adjusted to:', pos.lat, pos.lng);
+        });
+
+        setPinAdjusterMap(map);
+        setPinMarker(marker);
+      }, 100);
+    } else if (!createModalOpen && pinAdjusterMap) {
+      pinAdjusterMap.remove();
+      setPinAdjusterMap(null);
+      setPinMarker(null);
+      setAdjustedPinPosition(null);
+    }
+  }, [createModalOpen, userLocation]);
+
   const handleCreateTrade = async () => {
     if (!user || !formData.hasHerb || !formData.wantsHerb || !formData.location || !userLocation) {
       toast.error("Preencha todos os campos");
@@ -153,19 +226,25 @@ export default function HerbTradeMap() {
     }
 
     try {
-      // Use real-time location for pin placement
+      const finalPosition = adjustedPinPosition || userLocation;
+      
+      console.log('[CreateTrade] GPS location:', userLocation);
+      console.log('[CreateTrade] Adjusted position:', adjustedPinPosition);
+      console.log('[CreateTrade] Final position:', finalPosition);
+
       const tradeData = {
         has_herb: formData.hasHerb,
         wants_herb: formData.wantsHerb,
-        location: formData.location, // This is just descriptive text
-        latitude: userLocation[0],   // Real GPS coordinates
-        longitude: userLocation[1]   // Real GPS coordinates
+        location: formData.location,
+        latitude: finalPosition[0],
+        longitude: finalPosition[1]
       };
 
       await createTrade(tradeData);
       toast.success("Troca cadastrada com sucesso!");
       setCreateModalOpen(false);
       setFormData({ hasHerb: "", wantsHerb: "", location: "" });
+      setAdjustedPinPosition(null);
     } catch (error: any) {
       console.error('Error creating trade:', error);
       
@@ -516,7 +595,7 @@ export default function HerbTradeMap() {
                           Cadastrar Troca
                         </Button>
                       </DialogTrigger>
-                      <DialogContent className="z-[10002]">
+                      <DialogContent className="z-[10002] max-w-2xl">
                         <DialogHeader>
                           <DialogTitle>Cadastrar Nova Troca</DialogTitle>
                         </DialogHeader>
@@ -547,10 +626,19 @@ export default function HerbTradeMap() {
                               value={formData.location}
                               onChange={(e) => setFormData(prev => ({ ...prev, location: e.target.value }))}
                             />
+                          </div>
+                          
+                          {/* Pin Position Adjuster */}
+                          <div>
+                            <Label>Ajustar Posição do Pin</Label>
+                            <div className="mt-2 relative h-[300px] w-full rounded-lg overflow-hidden border">
+                              <div id="pin-adjuster-map" className="h-full w-full"></div>
+                            </div>
                             <p className="text-xs text-muted-foreground mt-1">
-                              📍 O pin será posicionado na sua localização GPS real
+                              📍 Arraste o pin para ajustar sua posição exata (raio limitado)
                             </p>
                           </div>
+                          
                           <Button onClick={handleCreateTrade} className="w-full">
                             Cadastrar Troca
                           </Button>
