@@ -415,6 +415,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
               adjustUIRef.current = null;
             }
           });
+        });
       }
     };
 
