@@ -348,7 +348,7 @@ export function HerbDiscoveriesLeafletMap({
             adjustUIRef.current = null;
           }
           const ui = document.createElement('div');
-          ui.className = 'fixed inset-x-0 bottom-4 flex justify-center z?[10000] pointer-events-none'.replace('?', '-');
+          ui.className = 'fixed inset-x-0 bottom-4 flex justify-center z-[10000] pointer-events-none';
           ui.innerHTML = `
             <button class="confirm-adjust-btn pointer-events-auto px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm shadow-lg">
               ✅ Confirmar localização
