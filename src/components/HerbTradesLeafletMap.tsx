@@ -136,6 +136,8 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   const adjustingMarkerRef = useRef<L.Marker | null>(null);
   const adjustingCircleRef = useRef<L.Circle | null>(null);
   const originalPositionRef = useRef<[number, number] | null>(null);
+  const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  const adjustUIRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     ensureDefaultIcons();
@@ -180,6 +182,7 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
     if (!mapRef.current || !markersLayerRef.current) return;
 
     markersLayerRef.current.clearLayers();
+    markersRef.current.clear();
 
     // Group trades by proximity to handle clustering/offset
     const processedTrades = processTrades(trades);
@@ -347,44 +350,71 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
             }
           });
           
-          // Update button to confirm
+          // Update button to confirm (keep text, but use floating confirm UI to stay visible)
           adjustPinBtn.innerHTML = '<span>✅</span> <span>Confirmar localização</span>';
           adjustPinBtn.classList.remove('bg-emerald-50', 'text-emerald-700', 'hover:bg-emerald-100', 'border-emerald-200');
           adjustPinBtn.classList.add('bg-green-500', 'text-white', 'hover:bg-green-600');
           
-          adjustPinBtn.onclick = async () => {
-            if (adjustingMarkerRef.current) {
-              const newPos = adjustingMarkerRef.current.getLatLng();
-              
-              // Update trade position in database
-              const { supabase } = await import("@/integrations/supabase/client");
-              const { error } = await supabase
-                .from('herb_trades')
-                .update({
-                  latitude: newPos.lat,
-                  longitude: newPos.lng
-                })
-                .eq('id', tradeId);
-              
-              if (!error) {
-                // Show success toast
-                const toast = document.createElement('div');
-                toast.innerHTML = '📍 Localização confirmada com sucesso!';
-                toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-[10000] animate-in slide-in-from-top';
-                document.body.appendChild(toast);
-                setTimeout(() => toast.remove(), 3000);
+          // Create floating confirm button (visible during drag)
+          if (adjustUIRef.current) {
+            document.body.removeChild(adjustUIRef.current);
+            adjustUIRef.current = null;
+          }
+          const ui = document.createElement('div');
+          ui.className = 'fixed inset-x-0 bottom-4 flex justify-center z-[10000] pointer-events-none';
+          ui.innerHTML = `
+            <button class="confirm-adjust-btn pointer-events-auto px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm shadow-lg">
+              ✅ Confirmar localização
+            </button>
+          `;
+          document.body.appendChild(ui);
+          adjustUIRef.current = ui;
+
+          const confirmBtn = ui.querySelector<HTMLButtonElement>('.confirm-adjust-btn')!;
+          confirmBtn.addEventListener('click', async () => {
+            if (!adjustingMarkerRef.current) return;
+
+            const newPos = adjustingMarkerRef.current.getLatLng();
+            
+            // Update trade position in database
+            const { supabase } = await import("@/integrations/supabase/client");
+            const { error } = await supabase
+              .from('herb_trades')
+              .update({
+                latitude: newPos.lat,
+                longitude: newPos.lng
+              })
+              .eq('id', tradeId);
+            
+            if (!error) {
+              // Move original marker immediately without reloading or recentering
+              const orig = markersRef.current.get(tradeId);
+              if (orig) {
+                orig.setLatLng(newPos);
               }
-              
-              mapRef.current?.removeLayer(adjustingMarkerRef.current);
-              if (adjustingCircleRef.current) {
-                mapRef.current?.removeLayer(adjustingCircleRef.current);
-              }
-              adjustingMarkerRef.current = null;
-              adjustingCircleRef.current = null;
-              mapRef.current?.closePopup();
+              // Show success toast
+              const toast = document.createElement('div');
+              toast.innerHTML = '📍 Localização atualizada com sucesso!';
+              toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-[10000] animate-in slide-in-from-top';
+              document.body.appendChild(toast);
+              setTimeout(() => toast.remove(), 3000);
             }
-          };
-        });
+            
+            // Clean up adjust UI and temp layers, keep popup open and viewport unchanged
+            if (adjustingMarkerRef.current) {
+              mapRef.current?.removeLayer(adjustingMarkerRef.current);
+            }
+            if (adjustingCircleRef.current) {
+              mapRef.current?.removeLayer(adjustingCircleRef.current);
+            }
+            adjustingMarkerRef.current = null;
+            adjustingCircleRef.current = null;
+
+            if (adjustUIRef.current) {
+              document.body.removeChild(adjustUIRef.current);
+              adjustUIRef.current = null;
+            }
+          });
       }
     };
 

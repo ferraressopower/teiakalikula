@@ -55,7 +55,7 @@ export function UserAvatarDropdown() {
         </Button>
       </DropdownMenuTrigger>
       
-      <DropdownMenuContent className="w-56 bg-gaming-surface border-border/50 shadow-xl z-[10000]" align="end" forceMount>
+      <DropdownMenuContent className="w-56 bg-gaming-surface border-border/50 shadow-xl z-[10000]" align="end" forceMount sideOffset={8}>
         <DropdownMenuLabel className="font-normal">
           <div className="flex flex-col space-y-1">
             <p className="text-sm font-medium leading-none text-foreground">

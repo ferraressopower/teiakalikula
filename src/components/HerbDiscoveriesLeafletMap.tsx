@@ -115,6 +115,8 @@ export function HerbDiscoveriesLeafletMap({
   const adjustingMarkerRef = useRef<L.Marker | null>(null);
   const adjustingCircleRef = useRef<L.Circle | null>(null);
   const originalPositionRef = useRef<[number, number] | null>(null);
+  const markersRef = useRef<Map<string, L.Marker>>(new Map());
+  const adjustUIRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!mapContainer.current || mapRef.current) return;
@@ -150,6 +152,8 @@ export function HerbDiscoveriesLeafletMap({
         map.removeLayer(layer);
       }
     });
+
+    markersRef.current.clear();
 
     // Processar descobertas para clustering e privacidade
     const processedDiscoveries = processDiscoveries(discoveries);
@@ -235,6 +239,7 @@ export function HerbDiscoveriesLeafletMap({
       });
 
       marker.addTo(map);
+      markersRef.current.set(discovery.id, marker);
     });
 
     // Função global para abrir detalhes da descoberta
@@ -332,43 +337,66 @@ export function HerbDiscoveriesLeafletMap({
             }
           });
           
-          // Update button to confirm
+          // Update button to confirm (keep text, but use floating confirm UI to stay visible)
           adjustPinBtn.innerHTML = '<span>✅</span> <span>Confirmar localização</span>';
           adjustPinBtn.classList.remove('bg-emerald-50', 'text-emerald-700', 'hover:bg-emerald-100', 'border-emerald-200');
           adjustPinBtn.classList.add('bg-green-500', 'text-white', 'hover:bg-green-600');
           
-          adjustPinBtn.onclick = async () => {
-            if (adjustingMarkerRef.current) {
-              const newPos = adjustingMarkerRef.current.getLatLng();
-              
-              // Update discovery position in database
-              const { supabase } = await import("@/integrations/supabase/client");
-              const { error } = await supabase
-                .from('herb_discoveries')
-                .update({
-                  latitude: newPos.lat,
-                  longitude: newPos.lng
-                })
-                .eq('id', discoveryId);
-              
-              if (!error) {
-                // Show success toast
-                const toast = document.createElement('div');
-                toast.innerHTML = '📍 Localização confirmada com sucesso!';
-                toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-[10000] animate-in slide-in-from-top';
-                document.body.appendChild(toast);
-                setTimeout(() => toast.remove(), 3000);
+          // Create floating confirm button (visible during drag)
+          if (adjustUIRef.current) {
+            document.body.removeChild(adjustUIRef.current);
+            adjustUIRef.current = null;
+          }
+          const ui = document.createElement('div');
+          ui.className = 'fixed inset-x-0 bottom-4 flex justify-center z?[10000] pointer-events-none'.replace('?', '-');
+          ui.innerHTML = `
+            <button class="confirm-adjust-btn pointer-events-auto px-4 py-2 rounded-lg bg-emerald-500 text-white text-sm shadow-lg">
+              ✅ Confirmar localização
+            </button>
+          `;
+          document.body.appendChild(ui);
+          adjustUIRef.current = ui;
+          
+          const confirmBtn = ui.querySelector<HTMLButtonElement>('.confirm-adjust-btn')!;
+          confirmBtn.addEventListener('click', async () => {
+            if (!adjustingMarkerRef.current) return;
+            const newPos = adjustingMarkerRef.current.getLatLng();
+
+            const { supabase } = await import("@/integrations/supabase/client");
+            const { error } = await supabase
+              .from('herb_discoveries')
+              .update({
+                latitude: newPos.lat,
+                longitude: newPos.lng
+              })
+              .eq('id', discoveryId);
+
+            if (!error) {
+              const orig = markersRef.current.get(discoveryId);
+              if (orig) {
+                orig.setLatLng(newPos);
               }
-              
-              map.removeLayer(adjustingMarkerRef.current);
-              if (adjustingCircleRef.current) {
-                map.removeLayer(adjustingCircleRef.current);
-              }
-              adjustingMarkerRef.current = null;
-              adjustingCircleRef.current = null;
-              map.closePopup();
+              const toast = document.createElement('div');
+              toast.innerHTML = '📍 Localização atualizada com sucesso!';
+              toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-[10000] animate-in slide-in-from-top';
+              document.body.appendChild(toast);
+              setTimeout(() => toast.remove(), 3000);
             }
-          };
+
+            if (adjustingMarkerRef.current) {
+              map.removeLayer(adjustingMarkerRef.current);
+            }
+            if (adjustingCircleRef.current) {
+              map.removeLayer(adjustingCircleRef.current);
+            }
+            adjustingMarkerRef.current = null;
+            adjustingCircleRef.current = null;
+
+            if (adjustUIRef.current) {
+              document.body.removeChild(adjustUIRef.current);
+              adjustUIRef.current = null;
+            }
+          });
         });
       }
     };
