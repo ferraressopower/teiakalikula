@@ -48,7 +48,7 @@ const ensureDefaultIcons = () => {
   });
 };
 
-// Process trades to handle proximity clustering/offset with privacy displacement
+// Process trades - keep exact positions, only handle overlapping pins
 const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
   const processed: HerbTradeMapItem[] = [];
   const positionMap = new Map<string, number>();
@@ -56,23 +56,18 @@ const processTrades = (trades: HerbTradeMapItem[]): HerbTradeMapItem[] => {
   trades.forEach(trade => {
     if (typeof trade.latitude !== "number" || typeof trade.longitude !== "number") return;
     
-    const key = `${trade.latitude.toFixed(4)}_${trade.longitude.toFixed(4)}`;
+    // Use exact coordinates without privacy displacement
+    const key = `${trade.latitude.toFixed(6)}_${trade.longitude.toFixed(6)}`;
     const count = positionMap.get(key) || 0;
     positionMap.set(key, count + 1);
 
-    // Generate random offset for privacy (20-50 meters displacement)
-    const offsetDistance = 0.0002 + Math.random() * 0.0003; // ~20-50 meters
-    const offsetAngle = Math.random() * 2 * Math.PI;
-    const latOffset = Math.cos(offsetAngle) * offsetDistance;
-    const lngOffset = Math.sin(offsetAngle) * offsetDistance;
-    
-    // Add clustering offset for overlapping trades
-    const clusterOffset = count * 0.0001;
+    // Only add minimal offset for overlapping pins at exact same location
+    const clusterOffset = count * 0.00005; // ~5 meters offset for overlapping pins
     
     processed.push({
       ...trade,
-      latitude: trade.latitude + latOffset + clusterOffset,
-      longitude: trade.longitude + lngOffset + clusterOffset
+      latitude: trade.latitude + clusterOffset,
+      longitude: trade.longitude + clusterOffset
     });
   });
 

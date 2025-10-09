@@ -66,7 +66,7 @@ const createDiscoveryMarker = (discovery: HerbDiscovery, isValidated: boolean = 
   });
 };
 
-// Função para manter posições exatas das descobertas
+// Função para processar descobertas - mantém posições exatas
 const processDiscoveries = (discoveries: HerbDiscovery[]): HerbDiscovery[] => {
   console.log(`[HerbDiscoveriesMap] Input discoveries:`, discoveries.map(d => ({
     id: d.id,
@@ -75,14 +75,29 @@ const processDiscoveries = (discoveries: HerbDiscovery[]): HerbDiscovery[] => {
     lng: d.longitude
   })));
   
-  // Retorna as descobertas exatamente como estão, sem deslocamento de privacidade
-  const validDiscoveries = discoveries.filter(discovery => 
-    discovery.latitude !== null && 
-    discovery.longitude !== null
-  );
+  const processed: HerbDiscovery[] = [];
+  const positionMap = new Map<string, number>();
   
-  console.log(`[HerbDiscoveriesMap] Valid discoveries with coordinates: ${validDiscoveries.length}`);
-  return validDiscoveries;
+  discoveries.forEach(discovery => {
+    if (discovery.latitude === null || discovery.longitude === null) return;
+    
+    // Use exact coordinates without privacy displacement
+    const key = `${discovery.latitude.toFixed(6)}_${discovery.longitude.toFixed(6)}`;
+    const count = positionMap.get(key) || 0;
+    positionMap.set(key, count + 1);
+
+    // Only add minimal offset for overlapping discoveries at exact same location
+    const clusterOffset = count * 0.00005; // ~5 meters offset for overlapping pins
+    
+    processed.push({
+      ...discovery,
+      latitude: discovery.latitude + clusterOffset,
+      longitude: discovery.longitude + clusterOffset
+    });
+  });
+  
+  console.log(`[HerbDiscoveriesMap] Valid discoveries with coordinates: ${processed.length}`);
+  return processed;
 };
 
 export function HerbDiscoveriesLeafletMap({
