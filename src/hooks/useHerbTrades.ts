@@ -47,7 +47,7 @@ export function useHerbTrades() {
   const [unreadMessages, setUnreadMessages] = useState<Map<string, number>>(new Map());
   const { user } = useAuth();
 
-  // Fetch all active trades
+  // Fetch all active trades (excluding trades with completed chats)
   const fetchTrades = async () => {
     try {
       console.log("[useHerbTrades] Fetching trades...");
@@ -296,9 +296,18 @@ export function useHerbTrades() {
 
     if (error) throw error;
 
-    // Refresh local state after confirmation
-    fetchTrades();
-    fetchUserChats();
+    // If trade completed, immediately refresh to hide the pin
+    if (data === 'completed_awarded' || data === 'already_completed') {
+      // Small delay to ensure database trigger has completed
+      setTimeout(() => {
+        fetchTrades();
+        fetchUserChats();
+      }, 500);
+    } else {
+      // Refresh local state after confirmation
+      fetchTrades();
+      fetchUserChats();
+    }
 
     // data can be 'completed_awarded' | 'already_completed' | 'already_confirmed' | 'pending_other'
     return data as string | null;
