@@ -175,36 +175,43 @@ export function HerbDiscoveriesLeafletMap({
 
       const isOwner = discovery.user_id === currentUserId;
       
-      // Popup com informações da descoberta
+      // Popup com informações da descoberta (estilo modal do Mapa de Trocas)
       const popupContent = `
-        <div class="p-3 min-w-[250px]">
-          <div class="flex items-start justify-between mb-2">
-            <h3 class="font-semibold text-lg">${discovery.name_popular}</h3>
-            ${discovery.is_validated ? '<span class="text-green-600 text-sm font-medium">✓ Validado</span>' : ''}
-          </div>
-          
-          ${discovery.name_scientific ? `<p class="text-sm text-gray-600 italic mb-2">${discovery.name_scientific}</p>` : ''}
-          
-          <p class="text-sm mb-3 line-clamp-3">${discovery.description}</p>
-          
-          <div class="text-xs text-gray-500 mb-3">
-            <p>📍 ${discovery.location}</p>
-            <p>👤 ${discovery.profiles?.display_name || 'Usuário'}</p>
-            <p>📊 ${discovery.validation_score} votos</p>
-          </div>
-
-          ${discovery.tags && discovery.tags.length > 0 ? `
-            <div class="flex flex-wrap gap-1 mb-3">
-              ${discovery.tags.slice(0, 3).map(tag => 
-                `<span class="px-2 py-1 bg-gray-100 text-xs rounded">${tag}</span>`
-              ).join('')}
-              ${discovery.tags.length > 3 ? `<span class="text-xs text-gray-500">+${discovery.tags.length - 3} mais</span>` : ''}
+        <div class="w-64 p-2">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-8 h-8 rounded-full overflow-hidden border-2 border-emerald-400">
+              ${discovery.profiles?.avatar_url 
+                ? `<img src="${discovery.profiles.avatar_url}" alt="User" class="w-full h-full object-cover" />` 
+                : `<div class="w-full h-full bg-gradient-to-br from-emerald-100 to-green-200 flex items-center justify-center text-emerald-800 text-xs">🌿</div>`}
             </div>
-          ` : ''}
+            <div class="flex flex-col">
+              <div class="font-semibold text-sm text-green-800">${discovery.profiles?.display_name || 'Usuário'}</div>
+              ${discovery.is_validated ? '<div class="text-xs text-green-600">✓ Validado pela comunidade</div>' : '<div class="text-xs text-gray-500">Aguardando validação</div>'}
+            </div>
+          </div>
+          
+          <div class="space-y-2 text-xs bg-gradient-to-r from-green-50 to-emerald-50 p-3 rounded-lg border border-green-200">
+            <div class="flex items-center gap-2">
+              <span class="text-green-600 font-medium">🌿 Nome:</span> 
+              <span class="text-gray-700">${discovery.name_popular}</span>
+            </div>
+            ${discovery.name_scientific ? `
+            <div class="flex items-center gap-2">
+              <span class="text-emerald-600 font-medium">🔬 Científico:</span> 
+              <span class="text-gray-700 italic">${discovery.name_scientific}</span>
+            </div>
+            ` : ''}
+            <div class="flex items-center gap-2 text-gray-500">
+              <span>📍</span> <span>${discovery.location}</span>
+            </div>
+            <div class="flex items-center gap-2 text-gray-500">
+              <span>📊</span> <span>${discovery.validation_score} votos</span>
+            </div>
+          </div>
           
           ${isOwner ? `
             <button 
-              class="adjust-discovery-pin-btn w-full mt-2 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100 transition-all border border-emerald-200 flex items-center justify-center gap-1"
+              class="adjust-discovery-pin-btn w-full mt-3 px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100 transition-all border border-emerald-200 flex items-center justify-center gap-1"
               data-discovery-id="${discovery.id}"
               data-lat="${discovery.latitude}"
               data-lng="${discovery.longitude}"
@@ -214,10 +221,10 @@ export function HerbDiscoveriesLeafletMap({
           ` : ''}
           
           <button 
-            class="w-full mt-2 px-3 py-2 bg-emerald-500 text-white rounded text-sm hover:bg-emerald-600 transition-colors"
-            onclick="window.openDiscoveryDetail('${discovery.id}')"
+            class="view-discovery-details-btn w-full mt-3 px-3 py-2 rounded-lg bg-gradient-to-r from-emerald-500 to-green-600 text-white text-xs font-medium hover:from-emerald-600 hover:to-green-700 transition-all shadow-md"
+            data-discovery-id="${discovery.id}"
           >
-            Ver Detalhes
+            🔍 Ver mais informações
           </button>
           
           ${isAdmin ? `
@@ -242,20 +249,26 @@ export function HerbDiscoveriesLeafletMap({
       markersRef.current.set(discovery.id, marker);
     });
 
-    // Função global para abrir detalhes da descoberta
-    (window as any).openDiscoveryDetail = (discoveryId: string) => {
-      const discovery = discoveries.find(d => d.id === discoveryId);
-      if (discovery) {
-        onDiscoveryClick?.(discovery);
-      }
-    };
-
-    // Adicionar event listeners para botões de deletar
+    // Adicionar event listeners para botões do popup
     const onPopupOpen = (e: L.LeafletEvent) => {
       const popup = (e as any).popup as L.Popup;
       const content = popup.getElement();
       if (!content) return;
       
+      // Botão "Ver mais informações"
+      const viewDetailsBtn = content.querySelector<HTMLButtonElement>(".view-discovery-details-btn");
+      if (viewDetailsBtn && onDiscoveryClick) {
+        viewDetailsBtn.addEventListener("click", () => {
+          const discoveryId = viewDetailsBtn.getAttribute("data-discovery-id")!;
+          const discovery = discoveries.find(d => d.id === discoveryId);
+          if (discovery) {
+            onDiscoveryClick(discovery);
+            map.closePopup();
+          }
+        });
+      }
+      
+      // Botão deletar (admin)
       const deleteBtn = content.querySelector<HTMLButtonElement>(".admin-delete-discovery-btn");
       if (deleteBtn && onDeleteDiscovery) {
         deleteBtn.addEventListener("click", async () => {
