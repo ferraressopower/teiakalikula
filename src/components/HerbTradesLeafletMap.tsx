@@ -133,6 +133,9 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
   const mapRef = useRef<L.Map | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const adjustingMarkerRef = useRef<L.Marker | null>(null);
+  const adjustingCircleRef = useRef<L.Circle | null>(null);
+  const originalPositionRef = useRef<[number, number] | null>(null);
 
   useEffect(() => {
     ensureDefaultIcons();
@@ -233,6 +236,11 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
               <span>📍</span> <span>${trade.location}</span>
             </div>
           </div>
+          ${isOwn ? `
+            <button data-trade-id="${trade.id}" data-lat="${trade.latitude}" data-lng="${trade.longitude}" class="adjust-pin-btn mt-3 w-full px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 text-xs font-medium hover:bg-emerald-100 transition-all border border-emerald-200 flex items-center justify-center gap-1">
+              <span>📍</span> <span>Ajustar localização</span>
+            </button>
+          ` : ''}
           ${
             trade.has_active_chat
               ? (isOwn || isParticipant)
@@ -284,6 +292,98 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
             await onDeleteTrade(tradeId);
             mapRef.current?.closePopup();
           }
+        });
+      }
+
+      const adjustPinBtn = content.querySelector<HTMLButtonElement>(".adjust-pin-btn");
+      if (adjustPinBtn) {
+        adjustPinBtn.addEventListener("click", () => {
+          const lat = parseFloat(adjustPinBtn.getAttribute("data-lat")!);
+          const lng = parseFloat(adjustPinBtn.getAttribute("data-lng")!);
+          const tradeId = adjustPinBtn.getAttribute("data-trade-id")!;
+          
+          originalPositionRef.current = [lat, lng];
+          
+          // Create draggable marker
+          if (adjustingMarkerRef.current) {
+            mapRef.current?.removeLayer(adjustingMarkerRef.current);
+          }
+          if (adjustingCircleRef.current) {
+            mapRef.current?.removeLayer(adjustingCircleRef.current);
+          }
+          
+          const maxRadius = 50; // 50 meters
+          adjustingCircleRef.current = L.circle([lat, lng], {
+            radius: maxRadius,
+            color: '#10b981',
+            fillColor: '#10b981',
+            fillOpacity: 0.1,
+            weight: 2,
+          }).addTo(mapRef.current!);
+          
+          adjustingMarkerRef.current = L.marker([lat, lng], {
+            draggable: true,
+            autoPan: true,
+          }).addTo(mapRef.current!);
+          
+          adjustingMarkerRef.current.on('drag', (e) => {
+            const marker = e.target as L.Marker;
+            const markerLatLng = marker.getLatLng();
+            const center = L.latLng(originalPositionRef.current!);
+            const distance = center.distanceTo(markerLatLng);
+            
+            if (distance > maxRadius) {
+              const bearing = Math.atan2(
+                markerLatLng.lng - center.lng,
+                markerLatLng.lat - center.lat
+              );
+              const latOffset = (maxRadius / 111320) * Math.cos(bearing);
+              const lngOffset = (maxRadius / (111320 * Math.cos(center.lat * Math.PI / 180))) * Math.sin(bearing);
+              
+              marker.setLatLng([
+                center.lat + latOffset,
+                center.lng + lngOffset
+              ]);
+            }
+          });
+          
+          // Update button to confirm
+          adjustPinBtn.innerHTML = '<span>✅</span> <span>Confirmar localização</span>';
+          adjustPinBtn.classList.remove('bg-emerald-50', 'text-emerald-700', 'hover:bg-emerald-100', 'border-emerald-200');
+          adjustPinBtn.classList.add('bg-green-500', 'text-white', 'hover:bg-green-600');
+          
+          adjustPinBtn.onclick = async () => {
+            if (adjustingMarkerRef.current) {
+              const newPos = adjustingMarkerRef.current.getLatLng();
+              
+              // Update trade position in database
+              const { supabase } = await import("@/integrations/supabase/client");
+              const { error } = await supabase
+                .from('herb_trades')
+                .update({
+                  latitude: newPos.lat,
+                  longitude: newPos.lng
+                })
+                .eq('id', tradeId);
+              
+              if (!error) {
+                // Show success toast
+                const toast = document.createElement('div');
+                toast.innerHTML = '📍 Localização confirmada com sucesso!';
+                toast.className = 'fixed top-4 right-4 bg-green-500 text-white px-4 py-2 rounded-lg shadow-lg z-[10000] animate-in slide-in-from-top';
+                document.body.appendChild(toast);
+                setTimeout(() => toast.remove(), 3000);
+              }
+              
+              mapRef.current?.removeLayer(adjustingMarkerRef.current);
+              if (adjustingCircleRef.current) {
+                mapRef.current?.removeLayer(adjustingCircleRef.current);
+              }
+              adjustingMarkerRef.current = null;
+              adjustingCircleRef.current = null;
+              mapRef.current?.closePopup();
+            }
+          };
         });
       }
     };
