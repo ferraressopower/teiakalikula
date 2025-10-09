@@ -423,7 +423,18 @@ export const HerbTradesLeafletMap: React.FC<Props> = ({
     return () => {
       mapRef.current?.off("popupopen", onPopupOpen);
     };
-  }, [trades, currentUserId, userRole, onInitiateChat, onDeleteTrade, onOpenChat, hasActiveChat, isUserParticipant, unreadMessages, participantProfiles]);
+  }, [
+    trades, 
+    currentUserId, 
+    userRole, 
+    onInitiateChat, 
+    onDeleteTrade, 
+    onOpenChat, 
+    hasActiveChat, 
+    isUserParticipant, 
+    unreadMessages, 
+    participantProfiles
+  ]);
 
   return <div ref={containerRef} className={className || "h-full w-full"} />;
 };
