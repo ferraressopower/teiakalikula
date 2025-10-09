@@ -239,12 +239,6 @@ export function HerbDiscoveriesLeafletMap({
       `;
 
       marker.bindPopup(popupContent);
-
-      // Evento de clique
-      marker.on('click', () => {
-        onDiscoveryClick?.(discovery);
-      });
-
       marker.addTo(map);
       markersRef.current.set(discovery.id, marker);
     });
