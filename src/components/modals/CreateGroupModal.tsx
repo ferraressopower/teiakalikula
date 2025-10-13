@@ -206,7 +206,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
                 <SelectTrigger className="bg-gaming-dark border-gaming-accent">
                   <SelectValue placeholder="Selecione uma categoria" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-gaming-surface border-gaming-accent z-50">
                   {categories.map((category) => (
                     <SelectItem key={category} value={category}>
                       {category}

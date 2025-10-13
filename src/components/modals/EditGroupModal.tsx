@@ -210,7 +210,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
                 <SelectTrigger className="bg-gaming-dark border-gaming-accent">
                   <SelectValue placeholder="Selecione uma categoria" />
                 </SelectTrigger>
-                <SelectContent>
+                <SelectContent className="bg-gaming-surface border-gaming-accent z-50">
                   {categories.map((category) => (
                     <SelectItem key={category} value={category}>
                       {category}
