@@ -76,7 +76,7 @@ export function GroupProvider({ children }: { children: ReactNode }) {
           name: group.name,
           description: group.description || '',
           members: memberCount,
-          category: 'Tecnologia',
+          category: group.category || 'Geral',
           thumbnail: group.cover_image || "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&h=400&fit=crop",
           isPrivate: false,
           isJoined: userMemberships.includes(group.id),

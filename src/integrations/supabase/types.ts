@@ -211,6 +211,27 @@ export type Database = {
         }
         Relationships: []
       }
+      group_categories: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          name: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          name?: string
+        }
+        Relationships: []
+      }
       group_files: {
         Row: {
           created_at: string
@@ -308,6 +329,7 @@ export type Database = {
       }
       groups: {
         Row: {
+          category: string | null
           cover_image: string | null
           created_at: string
           created_by: string
@@ -318,6 +340,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          category?: string | null
           cover_image?: string | null
           created_at?: string
           created_by: string
@@ -328,6 +351,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          category?: string | null
           cover_image?: string | null
           created_at?: string
           created_by?: string

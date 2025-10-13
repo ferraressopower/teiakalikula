@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,7 +29,23 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const categories = ["Ervas & Cura", "Ancestralidade", "Rituais", "Natureza & Tradição", "Feitiços"];
+  const [categories, setCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const { data, error } = await supabase
+        .from('group_categories')
+        .select('name')
+        .eq('is_active', true)
+        .order('name', { ascending: true });
+      if (error) {
+        console.error('Erro ao carregar categorias:', error);
+      } else {
+        setCategories((data || []).map((c: any) => c.name));
+      }
+    })();
+  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -75,6 +91,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
             description: formData.description,
             cover_image: coverImageUrl,
             created_by: user.id,
+            category: formData.category,
           }
         ])
         .select()

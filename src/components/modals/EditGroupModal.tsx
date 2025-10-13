@@ -31,7 +31,23 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const categories = ["Ervas & Cura", "Ancestralidade", "Rituais", "Natureza & Tradição", "Feitiços"];
+  const [categories, setCategories] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (!open) return;
+    (async () => {
+      const { data, error } = await supabase
+        .from('group_categories')
+        .select('name')
+        .eq('is_active', true)
+        .order('name', { ascending: true });
+      if (error) {
+        console.error('Erro ao carregar categorias:', error);
+      } else {
+        setCategories((data || []).map((c: any) => c.name));
+      }
+    })();
+  }, [open]);
 
   // Update form when group changes
   useEffect(() => {
@@ -89,6 +105,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
           name: formData.name,
           description: formData.description,
           cover_image: coverImageUrl || null,
+          category: formData.category,
         })
         .eq('id', group.id)
         .select()
