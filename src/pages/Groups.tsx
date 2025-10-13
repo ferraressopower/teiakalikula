@@ -22,8 +22,6 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGroupMembers } from "@/hooks/useGroupMembers";
 
-const categories = ["Todos", "Ervas e Cura", "Ancestralidade", "Rituais", "Natureza e Tradição", "Feitiços"];
-
 // Função para normalizar texto (remove acentos e converte para minúscula)
 const normalizeText = (text: string) => {
   return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -33,7 +31,6 @@ export default function Groups() {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("Todos");
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [selectedGroup, setSelectedGroup] = useState<Group | null>(null);
@@ -55,14 +52,9 @@ export default function Groups() {
     getMemberCount
   } = useGroupMembers();
 
-  // Filtrar espaços baseado na pesquisa e categoria, com favoritos primeiro
+  // Filtrar espaços baseado na pesquisa, com favoritos primeiro
   const filteredGroups = useMemo(() => {
     let filtered = groups;
-
-    // Filtro por categoria
-    if (selectedCategory !== "Todos") {
-      filtered = filtered.filter(group => group.category === selectedCategory);
-    }
 
     // Filtro por termo de pesquisa
     if (searchTerm.trim()) {
@@ -70,8 +62,7 @@ export default function Groups() {
       filtered = filtered.filter(group => {
         const normalizedName = normalizeText(group.name);
         const normalizedDescription = normalizeText(group.description);
-        const normalizedCategory = normalizeText(group.category);
-        return normalizedName.includes(normalizedSearchTerm) || normalizedDescription.includes(normalizedSearchTerm) || normalizedCategory.includes(normalizedSearchTerm);
+        return normalizedName.includes(normalizedSearchTerm) || normalizedDescription.includes(normalizedSearchTerm);
       });
     }
 
@@ -83,7 +74,7 @@ export default function Groups() {
       if (!aIsFavorite && bIsFavorite) return 1;
       return 0;
     });
-  }, [searchTerm, selectedCategory, groups, isFavorite]);
+  }, [searchTerm, groups, isFavorite]);
 
   const handleGroupCreated = (newGroup: any) => {
     setGroups(prev => [newGroup, ...prev]);
@@ -233,7 +224,7 @@ export default function Groups() {
                   )}
                 </div>
 
-                {/* Search and Filters */}
+                {/* Search */}
                 <div className="flex flex-col md:flex-row gap-4">
                   <div className="relative flex-1">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -244,18 +235,6 @@ export default function Groups() {
                       className="pl-10 bg-gaming-surface border-gaming-accent" 
                     />
                   </div>
-                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                    <SelectTrigger className="w-full md:w-48 bg-gaming-surface border-gaming-accent">
-                      <SelectValue placeholder="Categoria" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map(category => (
-                        <SelectItem key={category} value={category}>
-                          {category}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
                 </div>
 
                 {/* Groups Grid */}
@@ -268,7 +247,6 @@ export default function Groups() {
                             src={group.thumbnail} 
                             alt={group.name} 
                             groupName={group.name} 
-                            category={group.category} 
                             className="w-full h-40 group-hover:scale-105 transition-transform duration-300" 
                           />
                           <div className="absolute top-2 right-2 flex gap-2">
@@ -300,9 +278,6 @@ export default function Groups() {
                               <Users className="h-4 w-4" />
                               <span>{getMemberCount(group.id).toLocaleString()} membros</span>
                             </div>
-                            <Badge variant="outline" className="text-xs">
-                              {group.category}
-                            </Badge>
                           </div>
                           
                           <div className="flex gap-2">
@@ -413,7 +388,7 @@ export default function Groups() {
                 )}
               </div>
 
-              {/* Search and Filters */}
+              {/* Search */}
               <div className="flex flex-col md:flex-row gap-4">
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -424,18 +399,6 @@ export default function Groups() {
                     className="pl-10 bg-gaming-surface border-gaming-accent" 
                   />
                 </div>
-                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                  <SelectTrigger className="w-full md:w-48 bg-gaming-surface border-gaming-accent">
-                    <SelectValue placeholder="Categoria" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categories.map(category => (
-                      <SelectItem key={category} value={category}>
-                        {category}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
               </div>
 
               {/* Groups Grid */}
@@ -448,7 +411,6 @@ export default function Groups() {
                           src={group.thumbnail} 
                           alt={group.name} 
                           groupName={group.name} 
-                          category={group.category} 
                           className="w-full h-40 group-hover:scale-105 transition-transform duration-300" 
                         />
                         <div className="absolute top-2 right-2 flex gap-2">
@@ -480,9 +442,6 @@ export default function Groups() {
                             <Users className="h-4 w-4" />
                             <span>{getMemberCount(group.id).toLocaleString()} membros</span>
                           </div>
-                          <Badge variant="outline" className="text-xs">
-                            {group.category}
-                          </Badge>
                         </div>
                         
                         <div className="flex gap-2">
@@ -542,7 +501,7 @@ export default function Groups() {
                   <p className="text-muted-foreground text-center max-w-md">
                     {searchTerm.trim() 
                       ? `Não encontramos espaços com o termo "${searchTerm}"` 
-                      : "Não há espaços disponíveis nesta categoria"
+                      : "Não há espaços disponíveis"
                     }
                   </p>
                   {searchTerm.trim() && (

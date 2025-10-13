@@ -303,7 +303,7 @@ export default function GroupDetail() {
   const GroupContent = useMemo(() => <>
       {/* Group Header */}
       <div className="relative">
-        <GroupThumbnail src={displayGroup.thumbnail} alt={displayGroup.name} groupName={displayGroup.name} category={displayGroup.category} className="w-full h-48 sm:h-64 rounded-xl transition-all duration-500" key={`${displayGroup.id}-${displayGroup.thumbnail}`} />
+        <GroupThumbnail src={displayGroup.thumbnail} alt={displayGroup.name} groupName={displayGroup.name} className="w-full h-48 sm:h-64 rounded-xl transition-all duration-500" key={`${displayGroup.id}-${displayGroup.thumbnail}`} />
         <div className="absolute inset-0 bg-gradient-to-t from-gaming-dark/80 to-transparent rounded-xl" />
         
         <div className="absolute bottom-4 sm:bottom-6 left-4 sm:left-6 text-white">

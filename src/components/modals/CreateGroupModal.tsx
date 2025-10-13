@@ -22,35 +22,17 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
   const [formData, setFormData] = useState({
     name: "",
     description: "",
-    category: "",
     isPrivate: false,
     thumbnail: "",
     imageFile: null as File | null,
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const [categories, setCategories] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!open) return;
-    (async () => {
-      const { data, error } = await supabase
-        .from('group_categories')
-        .select('name')
-        .eq('is_active', true)
-        .order('name', { ascending: true });
-      if (error) {
-        console.error('Erro ao carregar categorias:', error);
-      } else {
-        setCategories((data || []).map((c: any) => c.name));
-      }
-    })();
-  }, [open]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name.trim() || !formData.description.trim() || !formData.category) {
+    if (!formData.name.trim() || !formData.description.trim()) {
       toast.error("Por favor, preencha todos os campos obrigatórios.");
       return;
     }
@@ -91,7 +73,6 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
             description: formData.description,
             cover_image: coverImageUrl,
             created_by: user.id,
-            category: formData.category,
           }
         ])
         .select()
@@ -107,7 +88,7 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
         name: newGroup.name,
         description: newGroup.description || '',
         members: 1,
-        category: formData.category,
+        category: '',
         thumbnail: newGroup.cover_image || "https://images.unsplash.com/photo-1639762681485-074b7f938ba0?w=800&h=400&fit=crop",
         isPrivate: formData.isPrivate,
         isJoined: true, // Creator automatically joins
@@ -122,7 +103,6 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
       setFormData({
         name: "",
         description: "",
-        category: "",
         isPrivate: false,
         thumbnail: "",
         imageFile: null,
@@ -211,26 +191,6 @@ export function CreateGroupModal({ open, onOpenChange, onGroupCreated }: CreateG
               <p className="text-xs text-muted-foreground">
                 {formData.description.length}/300 caracteres
               </p>
-            </div>
-
-            {/* Categoria */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Categoria *</Label>
-              <Select
-                value={formData.category}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
-              >
-                <SelectTrigger className="bg-gaming-dark border-gaming-accent">
-                  <SelectValue placeholder="Selecione uma categoria" />
-                </SelectTrigger>
-                <SelectContent className="bg-gaming-surface border-gaming-accent z-50">
-                  {categories.map((category) => (
-                    <SelectItem key={category} value={category}>
-                      {category}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
 
             {/* Imagem de Capa */}

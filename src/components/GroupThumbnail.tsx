@@ -7,7 +7,6 @@ interface GroupThumbnailProps {
   src: string;
   alt: string;
   groupName: string;
-  category: string;
   className?: string;
   onLoad?: () => void;
   onError?: () => void;
@@ -17,7 +16,6 @@ export function GroupThumbnail({
   src, 
   alt, 
   groupName, 
-  category, 
   className,
   onLoad,
   onError
@@ -27,8 +25,8 @@ export function GroupThumbnail({
   
   // Memoizar o fallback para evitar recálculos
   const fallbackImage = useMemo(() => 
-    generateFallbackThumbnail(groupName, category), 
-    [groupName, category]
+    generateFallbackThumbnail(groupName, ''), 
+    [groupName]
   );
 
   const handleError = useCallback(() => {

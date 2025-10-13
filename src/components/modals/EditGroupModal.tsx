@@ -24,30 +24,12 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
   const [formData, setFormData] = useState({
     name: group?.name || "",
     description: group?.description || "",
-    category: group?.category || "",
     isPrivate: group?.isPrivate || false,
     thumbnail: group?.thumbnail || "",
     imageFile: null as File | null,
   });
   const [isLoading, setIsLoading] = useState(false);
 
-  const [categories, setCategories] = useState<string[]>([]);
-
-  useEffect(() => {
-    if (!open) return;
-    (async () => {
-      const { data, error } = await supabase
-        .from('group_categories')
-        .select('name')
-        .eq('is_active', true)
-        .order('name', { ascending: true });
-      if (error) {
-        console.error('Erro ao carregar categorias:', error);
-      } else {
-        setCategories((data || []).map((c: any) => c.name));
-      }
-    })();
-  }, [open]);
 
   // Update form when group changes
   useEffect(() => {
@@ -55,7 +37,6 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
       setFormData({
         name: group.name,
         description: group.description,
-        category: group.category,
         isPrivate: group.isPrivate,
         thumbnail: group.thumbnail,
         imageFile: null,
@@ -66,7 +47,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.name.trim() || !formData.description.trim() || !formData.category) {
+    if (!formData.name.trim() || !formData.description.trim()) {
       toast.error("Por favor, preencha todos os campos obrigatórios.");
       return;
     }
@@ -105,7 +86,6 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
           name: formData.name,
           description: formData.description,
           cover_image: coverImageUrl || null,
-          category: formData.category,
         })
         .eq('id', group.id)
         .select()
@@ -120,7 +100,7 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
         ...group,
         name: updatedGroup.name,
         description: updatedGroup.description || '',
-        category: formData.category,
+        category: '',
         thumbnail: coverImageUrl,
         isPrivate: formData.isPrivate,
       };
@@ -215,26 +195,6 @@ export function EditGroupModal({ open, onOpenChange, group, onGroupUpdated }: Ed
               <p className="text-xs text-muted-foreground">
                 {formData.description.length}/300 caracteres
               </p>
-            </div>
-
-            {/* Categoria */}
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Categoria *</Label>
-              <Select
-                value={formData.category}
-                onValueChange={(value) => setFormData(prev => ({ ...prev, category: value }))}
-              >
-                <SelectTrigger className="bg-gaming-dark border-gaming-accent">
-                  <SelectValue placeholder="Selecione uma categoria" />
-                </SelectTrigger>
-                <SelectContent className="bg-gaming-surface border-gaming-accent z-50">
-                  {categories.map((category) => (
-                    <SelectItem key={category} value={category}>
-                      {category}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
             </div>
 
             {/* Imagem de Capa */}
