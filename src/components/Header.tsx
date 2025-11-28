@@ -1,4 +1,4 @@
-import { Search, Menu, Users } from "lucide-react";
+import { Search, Menu, Users, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { UserAvatarDropdown } from "./UserAvatarDropdown";
@@ -70,9 +70,11 @@ export function Header({
           {/* Notifications */}
           <NotificationsDropdown />
           
-          {permissions.isAdmin && <Button variant="ghost" size="icon" onClick={handleAdminSettings}>
-              
-            </Button>}
+          {permissions.isAdmin && (
+            <Button variant="ghost" size="icon" onClick={handleAdminSettings}>
+              <Settings className="h-5 w-5" />
+            </Button>
+          )}
 
           {/* User Avatar */}
           <UserAvatarDropdown />
