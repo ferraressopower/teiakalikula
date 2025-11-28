@@ -71,7 +71,12 @@ export function Header({
           <NotificationsDropdown />
           
           {permissions.isAdmin && (
-            <Button variant="ghost" size="icon" onClick={handleAdminSettings}>
+            <Button 
+              variant="ghost" 
+              size="icon" 
+              onClick={handleAdminSettings}
+              type="button"
+            >
               <Settings className="h-5 w-5" />
             </Button>
           )}
