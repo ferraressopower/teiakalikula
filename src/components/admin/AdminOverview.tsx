@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { Users, MessageSquare, DollarSign, Activity, TrendingUp, RefreshCw, Calendar } from "lucide-react";
+import { Users, MessageSquare, DollarSign, Activity, TrendingUp, RefreshCw, Calendar, Home } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useNavigate } from "react-router-dom";
@@ -51,6 +52,19 @@ export function AdminOverview() {
         .from('profiles')
         .select('*', { count: 'exact', head: true });
 
+      // Users online now (last_seen within 3 minutes)
+      const threeMinutesAgo = new Date(Date.now() - 3 * 60 * 1000).toISOString();
+      const { count: usersOnline } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .gte('last_seen', threeMinutesAgo);
+
+      // Active users today (last_seen today)
+      const { count: activeUsersToday } = await supabase
+        .from('profiles')
+        .select('*', { count: 'exact', head: true })
+        .gte('last_seen', today);
+
       // New subscriptions
       const { count: newSubscriptions } = await supabase
         .from('subscriptions')
@@ -58,7 +72,7 @@ export function AdminOverview() {
         .neq('plan', 'free')
         .gte('created_at', startDate);
 
-      // MRR calculation (approximate)
+      // MRR calculation - valores corretos por plano
       const { data: activeSubscriptions } = await supabase
         .from('subscriptions')
         .select('plan')
@@ -68,9 +82,9 @@ export function AdminOverview() {
       let mrr = 0;
       if (activeSubscriptions) {
         activeSubscriptions.forEach(sub => {
-          if (sub.plan === 'monthly') mrr += 19.90;
-          else if (sub.plan === 'intermediate') mrr += 89.90;
-          else if (sub.plan === 'premium') mrr += 149.90;
+          if (sub.plan === 'monthly') mrr += 19.90; // mensal = valor mensal
+          else if (sub.plan === 'intermediate') mrr += 89.90 / 6; // intermediário (semestral) = valor / 6
+          else if (sub.plan === 'premium') mrr += 149.90 / 12; // premium (anual) = valor / 12
         });
       }
 
@@ -91,20 +105,33 @@ export function AdminOverview() {
         .select('*', { count: 'exact', head: true })
         .gte('created_at', today);
 
-      // Total trades (completed)
-      const { count: totalTrades } = await supabase
+      // Reported posts - posts denunciados pendentes
+      const { count: reportedPosts } = await supabase
+        .from('reports')
+        .select('*', { count: 'exact', head: true })
+        .eq('status', 'pending');
+
+      // Total completed trades - contar chats com 2 confirmações
+      const { data: completedTrades } = await supabase
         .from('trade_confirmations')
-        .select('chat_id', { count: 'exact', head: true });
+        .select('chat_id');
+
+      // Agrupar por chat_id e contar quantos têm 2 confirmações
+      const tradesByChat = (completedTrades || []).reduce((acc: Record<string, number>, conf) => {
+        acc[conf.chat_id] = (acc[conf.chat_id] || 0) + 1;
+        return acc;
+      }, {});
+      const totalTrades = Object.values(tradesByChat).filter(count => count >= 2).length;
 
       setMetrics({
         newSubscriptions: newSubscriptions || 0,
         mrr: Math.round(mrr),
-        activeUsersToday: Math.floor((totalUsers || 0) * 0.15),
-        usersOnline: Math.floor((totalUsers || 0) * 0.05),
+        activeUsersToday: activeUsersToday || 0,
+        usersOnline: usersOnline || 0,
         newMembersToday: newMembersToday || 0,
         postsToday: postsToday || 0,
-        reportedPosts: 0,
-        totalTrades: Math.floor((totalTrades || 0) / 2),
+        reportedPosts: reportedPosts || 0,
+        totalTrades,
         totalUsers: totalUsers || 0,
         totalPosts: totalPosts || 0
       });
@@ -117,35 +144,75 @@ export function AdminOverview() {
 
   const fetchTopActiveUsers = async () => {
     try {
-      const { data: activities } = await supabase
-        .from('activities')
-        .select(`
-          user_id,
-          profiles!inner(display_name, avatar_url)
-        `)
-        .gte('created_at', new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
-        .order('created_at', { ascending: false });
+      const lastWeek = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
-      if (activities) {
-        const userActivityCount = activities.reduce((acc: any, activity: any) => {
-          const userId = activity.user_id;
-          if (!acc[userId] && activity.profiles) {
-            acc[userId] = {
-              user_id: userId,
-              display_name: activity.profiles.display_name,
-              avatar_url: activity.profiles.avatar_url,
-              activity_count: 0
-            };
-          }
-          if (acc[userId]) acc[userId].activity_count++;
-          return acc;
-        }, {});
+      // Buscar posts dos últimos 7 dias
+      const { data: posts } = await supabase
+        .from('posts')
+        .select('user_id')
+        .gte('created_at', lastWeek);
 
-        const sortedUsers = Object.values(userActivityCount)
-          .sort((a: any, b: any) => b.activity_count - a.activity_count)
-          .slice(0, 3);
+      // Buscar comentários dos últimos 7 dias
+      const { data: comments } = await supabase
+        .from('post_comments')
+        .select('user_id')
+        .gte('created_at', lastWeek);
 
-        setTopActiveUsers(sortedUsers);
+      // Buscar likes dos últimos 7 dias
+      const { data: likes } = await supabase
+        .from('post_likes')
+        .select('user_id')
+        .gte('created_at', lastWeek);
+
+      // Buscar quizzes completados dos últimos 7 dias
+      const { data: quizzes } = await supabase
+        .from('quiz_completions')
+        .select('user_id')
+        .gte('completed_at', lastWeek);
+
+      // Contar atividades por usuário
+      const userScores: Record<string, number> = {};
+      
+      (posts || []).forEach(p => {
+        userScores[p.user_id] = (userScores[p.user_id] || 0) + 1;
+      });
+      
+      (comments || []).forEach(c => {
+        userScores[c.user_id] = (userScores[c.user_id] || 0) + 1;
+      });
+      
+      (likes || []).forEach(l => {
+        userScores[l.user_id] = (userScores[l.user_id] || 0) + 1;
+      });
+      
+      (quizzes || []).forEach(q => {
+        userScores[q.user_id] = (userScores[q.user_id] || 0) + 1;
+      });
+
+      // Ordenar e pegar top 3
+      const topUserIds = Object.entries(userScores)
+        .sort(([, a], [, b]) => b - a)
+        .slice(0, 3)
+        .map(([userId]) => userId);
+
+      if (topUserIds.length > 0) {
+        // Buscar perfis dos top usuários
+        const { data: profiles } = await supabase
+          .from('profiles')
+          .select('user_id, display_name, avatar_url')
+          .in('user_id', topUserIds);
+
+        const topUsers = topUserIds.map(userId => {
+          const profile = profiles?.find(p => p.user_id === userId);
+          return {
+            user_id: userId,
+            display_name: profile?.display_name || 'Usuário',
+            avatar_url: profile?.avatar_url,
+            activity_count: userScores[userId]
+          };
+        });
+
+        setTopActiveUsers(topUsers);
       }
     } catch (error) {
       console.error('Error fetching top active users:', error);
@@ -158,9 +225,20 @@ export function AdminOverview() {
 
   return (
     <div className="space-y-6">
-      {/* Time Range Filter */}
+      {/* Header with Back Button */}
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold">Painel Administrativo</h2>
+        <div className="flex items-center gap-4">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => navigate('/')}
+            className="gap-2"
+          >
+            <Home className="h-4 w-4" />
+            Voltar
+          </Button>
+          <h2 className="text-2xl font-bold">Painel Administrativo</h2>
+        </div>
         <Tabs value={timeRange} onValueChange={(v) => setTimeRange(v as TimeRange)}>
           <TabsList>
             <TabsTrigger value="today">Hoje</TabsTrigger>
