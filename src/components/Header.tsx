@@ -1,6 +1,7 @@
 import { Search, Menu, Users, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserAvatarDropdown } from "./UserAvatarDropdown";
 import { OnlineUsersModal } from "./modals/OnlineUsersModal";
 import { GlobalSearchModal } from "./GlobalSearchModal";
@@ -71,14 +72,21 @@ export function Header({
           <NotificationsDropdown />
           
           {permissions.isAdmin && (
-            <Button 
-              variant="ghost" 
-              size="icon" 
-              onClick={handleAdminSettings}
-              type="button"
-            >
-              <Settings className="h-5 w-5" />
-            </Button>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon" 
+                  onClick={handleAdminSettings}
+                  type="button"
+                >
+                  <Settings className="h-5 w-5" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>
+                <p>Painel Administrativo</p>
+              </TooltipContent>
+            </Tooltip>
           )}
 
           {/* User Avatar */}
