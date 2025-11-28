@@ -858,6 +858,7 @@ export type Database = {
           gamification_level: number | null
           gamification_points: number | null
           id: string
+          last_seen: string | null
           role: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count: number | null
           updated_at: string
@@ -872,6 +873,7 @@ export type Database = {
           gamification_level?: number | null
           gamification_points?: number | null
           id?: string
+          last_seen?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count?: number | null
           updated_at?: string
@@ -886,6 +888,7 @@ export type Database = {
           gamification_level?: number | null
           gamification_points?: number | null
           id?: string
+          last_seen?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count?: number | null
           updated_at?: string
@@ -1002,6 +1005,50 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      reports: {
+        Row: {
+          created_at: string
+          id: string
+          notes: string | null
+          post_id: string
+          reason: string
+          reported_by: string
+          resolved_at: string | null
+          resolved_by: string | null
+          status: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          post_id: string
+          reason: string
+          reported_by: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          notes?: string | null
+          post_id?: string
+          reason?: string
+          reported_by?: string
+          resolved_at?: string | null
+          resolved_by?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reports_post_id_fkey"
+            columns: ["post_id"]
+            isOneToOne: false
+            referencedRelation: "posts"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       saved_posts: {
         Row: {
