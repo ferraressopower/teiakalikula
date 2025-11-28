@@ -1,14 +1,12 @@
-import { Search, Menu, Users, Settings } from "lucide-react";
+import { Search, Menu, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { UserAvatarDropdown } from "./UserAvatarDropdown";
 import { OnlineUsersModal } from "./modals/OnlineUsersModal";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationsDropdown } from "./NotificationsDropdown";
 import kupixawaLogo from "@/assets/kupixawa-logo.png";
-import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState } from "react";
@@ -18,16 +16,11 @@ interface HeaderProps {
 export function Header({
   onMenuToggle
 }: HeaderProps) {
-  const {
-    permissions
-  } = useUserPermissions();
   const navigate = useNavigate();
   const isMobile = useIsMobile();
   const [showOnlineUsersModal, setShowOnlineUsersModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
-  const handleAdminSettings = () => {
-    navigate('/admin');
-  };
+
   const handleSearchClick = () => {
     setShowSearchModal(true);
   };
@@ -70,24 +63,6 @@ export function Header({
 
           {/* Notifications */}
           <NotificationsDropdown />
-          
-          {permissions.isAdmin && (
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  onClick={handleAdminSettings}
-                  type="button"
-                >
-                  <Settings className="h-5 w-5" />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Painel Administrativo</p>
-              </TooltipContent>
-            </Tooltip>
-          )}
 
           {/* User Avatar */}
           <UserAvatarDropdown />
