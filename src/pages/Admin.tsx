@@ -25,10 +25,22 @@ import { AdminSubscriptions } from "@/components/admin/AdminSubscriptions";
 import { AdminActivityLog } from "@/components/admin/AdminActivityLog";
 
 export default function Admin() {
-  const { permissions } = useUserPermissions();
+  const { permissions, loading } = useUserPermissions();
   const [activeSection, setActiveSection] = useState("overview");
 
-  // Redireciona se não for admin
+  // Mostrar loading enquanto verifica permissões
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="flex flex-col items-center gap-4">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
+          <p className="text-muted-foreground">Verificando permissões...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Redireciona se não for admin (só após carregar)
   if (!permissions.isAdmin) {
     return <Navigate to="/" replace />;
   }
