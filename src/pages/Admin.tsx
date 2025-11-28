@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { 
   Users, Shield, Settings, BarChart3, MessageSquare, Flag, 
-  Trophy, Bell, Eye, Menu 
+  Trophy, Bell, Eye, Menu, CreditCard, Activity as ActivityIcon
 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,6 +21,8 @@ import { AdminPosts } from "@/components/admin/AdminPosts";
 import { AdminGamification } from "@/components/admin/AdminGamification";
 import { AdminSettings } from "@/components/admin/AdminSettings";
 import { AdminNotifications } from "@/components/admin/AdminNotifications";
+import { AdminSubscriptions } from "@/components/admin/AdminSubscriptions";
+import { AdminActivityLog } from "@/components/admin/AdminActivityLog";
 
 export default function Admin() {
   const { permissions } = useUserPermissions();
@@ -37,16 +39,18 @@ export default function Admin() {
         return <AdminOverview />;
       case "users":
         return <AdminUsers />;
+      case "groups":
+        return <AdminGroups />;
+      case "subscriptions":
+        return <AdminSubscriptions />;
+      case "gamification":
+        return <AdminGamification />;
       case "quizzes":
         return <AdminQuizzes />;
       case "achievements":
         return <AdminAchievements />;
-      case "groups":
-        return <AdminGroups />;
       case "posts":
         return <AdminPosts />;
-      case "gamification":
-        return <AdminGamification />;
       case "settings":
         return <AdminSettings />;
       case "notifications":
@@ -80,8 +84,15 @@ export default function Admin() {
             </header>
 
             {/* Content */}
-            <div className="p-4 md:p-6 overflow-y-auto">
-              {renderContent()}
+            <div className="p-4 md:p-6 overflow-y-auto h-[calc(100vh-73px)] flex gap-6">
+              <div className="flex-1">
+                {renderContent()}
+              </div>
+              {activeSection === "overview" && (
+                <div className="w-80 hidden lg:block">
+                  <AdminActivityLog />
+                </div>
+              )}
             </div>
           </main>
         </div>

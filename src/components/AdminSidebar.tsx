@@ -1,6 +1,5 @@
 import { 
-  Users, Shield, Settings, BarChart3, MessageSquare, 
-  Trophy, Bell, Eye, Home
+  Users, Shield, Settings, Trophy, Bell, Home, Folder, CreditCard, Gamepad2
 } from "lucide-react";
 import {
   Sidebar,
@@ -21,11 +20,10 @@ interface AdminSidebarProps {
 
 const sidebarItems = [
   { id: "overview", title: "Visão Geral", icon: Home },
-  { id: "users", title: "Gestão de Admins", icon: Users },
-  { id: "quizzes", title: "Gestão de Quizzes", icon: BarChart3 },
-  { id: "achievements", title: "Gestão de Conquistas", icon: Trophy },
-  { id: "groups", title: "Espaços", icon: MessageSquare },
-  { id: "posts", title: "Postagens", icon: Eye },
+  { id: "users", title: "Usuários", icon: Users },
+  { id: "groups", title: "Espaços", icon: Folder },
+  { id: "subscriptions", title: "Assinaturas", icon: CreditCard },
+  { id: "gamification", title: "Gamificação", icon: Trophy },
   { id: "settings", title: "Configurações", icon: Settings },
   { id: "notifications", title: "Notificações", icon: Bell },
 ];
