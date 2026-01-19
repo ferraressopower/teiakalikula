@@ -26,6 +26,7 @@ import Destaque from "./pages/Destaque";
 import Learning from "./pages/Learning";
 import HerbTradeMap from "./pages/HerbTradeMap";
 import MemberArea from "./pages/MemberArea";
+import CourseDetail from "./pages/CourseDetail";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 
@@ -50,6 +51,11 @@ const App = () => (
                 <Route path="/member-area" element={
                   <ProtectedRoute>
                     <MemberArea />
+                  </ProtectedRoute>
+                } />
+                <Route path="/course/:courseId" element={
+                  <ProtectedRoute>
+                    <CourseDetail />
                   </ProtectedRoute>
                 } />
                 <Route path="/groups" element={
