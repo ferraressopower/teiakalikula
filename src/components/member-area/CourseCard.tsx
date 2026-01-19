@@ -2,17 +2,20 @@ import { useState } from 'react';
 import { Play, Lock, Crown } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
 import { Course } from '@/hooks/useMemberArea';
+import { CourseProgress } from '@/hooks/useCoursesProgress';
 import { useNavigate } from 'react-router-dom';
 
 interface CourseCardProps {
   course: Course;
+  progress?: CourseProgress;
 }
 
-export function CourseCard({ course }: CourseCardProps) {
+export function CourseCard({ course, progress }: CourseCardProps) {
   const { subscription } = useSubscription();
   const { permissions } = useUserPermissions();
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
@@ -23,13 +26,48 @@ export function CourseCard({ course }: CourseCardProps) {
   const isSubscriber = subscription?.subscribed && subscription.subscription_tier !== 'free';
   const hasAccess = permissions.isAdmin || isSubscriber;
 
+  const hasStarted = progress && progress.percentage > 0;
+  const isCompleted = progress && progress.percentage === 100;
+
   const handleClick = () => {
     if (hasAccess) {
-      // Navegar para a página de detalhes do curso
       navigate(`/course/${course.id}`);
     } else {
       setUpgradeModalOpen(true);
     }
+  };
+
+  const getButtonText = () => {
+    if (!hasAccess) {
+      return (
+        <>
+          <Crown className="h-4 w-4 mr-2" />
+          Desbloquear
+        </>
+      );
+    }
+    if (isCompleted) {
+      return (
+        <>
+          <Play className="h-4 w-4 mr-2" />
+          Reassistir
+        </>
+      );
+    }
+    if (hasStarted) {
+      return (
+        <>
+          <Play className="h-4 w-4 mr-2" />
+          Continuar
+        </>
+      );
+    }
+    return (
+      <>
+        <Play className="h-4 w-4 mr-2" />
+        Começar
+      </>
+    );
   };
 
   return (
@@ -77,6 +115,22 @@ export function CourseCard({ course }: CourseCardProps) {
               <span className="text-xs font-medium text-foreground">Pro</span>
             </div>
           )}
+
+          {/* Progress Badge - shown when user has access and started the course */}
+          {hasAccess && hasStarted && (
+            <div className="absolute bottom-3 left-3 right-3">
+              <div className="bg-black/70 backdrop-blur-sm rounded-lg px-3 py-2">
+                <div className="flex items-center justify-between text-xs text-white mb-1.5">
+                  <span className="opacity-80">{progress.completed}/{progress.total} aulas</span>
+                  <span className="font-semibold">{progress.percentage}%</span>
+                </div>
+                <Progress 
+                  value={progress.percentage} 
+                  className="h-1.5 bg-white/20"
+                />
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Content */}
@@ -100,17 +154,7 @@ export function CourseCard({ course }: CourseCardProps) {
               handleClick();
             }}
           >
-            {hasAccess ? (
-              <>
-                <Play className="h-4 w-4 mr-2" />
-                Assistir Agora
-              </>
-            ) : (
-              <>
-                <Crown className="h-4 w-4 mr-2" />
-                Desbloquear
-              </>
-            )}
+            {getButtonText()}
           </Button>
         </CardContent>
       </Card>
