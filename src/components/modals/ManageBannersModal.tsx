@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
-import { Plus, Trash2, GripVertical } from 'lucide-react';
+import { Plus, Trash2, ArrowUp, ArrowDown } from 'lucide-react';
 import { useMemberArea, MemberBanner } from '@/hooks/useMemberArea';
 import { ImageUploadField } from '@/components/ImageUploadField';
 import { BANNER_DIMENSIONS } from '@/utils/imageUpload';
@@ -61,6 +61,22 @@ export function ManageBannersModal({ isOpen, onClose }: ManageBannersModalProps)
 
   const handleUpdateBanner = async (id: string, updates: Partial<MemberBanner>) => {
     await updateBanner(id, updates);
+    loadBanners();
+  };
+
+  const handleReorder = async (bannerId: string, direction: 'up' | 'down') => {
+    const currentIndex = banners.findIndex(b => b.id === bannerId);
+    if (direction === 'up' && currentIndex === 0) return;
+    if (direction === 'down' && currentIndex === banners.length - 1) return;
+
+    const newIndex = direction === 'up' ? currentIndex - 1 : currentIndex + 1;
+    const currentBanner = banners[currentIndex];
+    const swapBanner = banners[newIndex];
+
+    // Update display_order for both banners
+    await updateBanner(currentBanner.id, { display_order: newIndex + 1 });
+    await updateBanner(swapBanner.id, { display_order: currentIndex + 1 });
+    
     loadBanners();
   };
 
@@ -126,7 +142,26 @@ export function ManageBannersModal({ isOpen, onClose }: ManageBannersModalProps)
               banners.map((banner) => (
                 <Card key={banner.id} className="p-4">
                   <div className="flex items-start gap-4">
-                    <GripVertical className="h-5 w-5 text-muted-foreground mt-1 cursor-move" />
+                    <div className="flex flex-col gap-1">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        disabled={banners.indexOf(banner) === 0}
+                        onClick={() => handleReorder(banner.id, 'up')}
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="h-7 w-7"
+                        disabled={banners.indexOf(banner) === banners.length - 1}
+                        onClick={() => handleReorder(banner.id, 'down')}
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </Button>
+                    </div>
                     
                     <div className="flex-1 space-y-3">
                       <div>
