@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MapPin, Plus, MessageCircle, Search, Filter } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useHerbTrades } from "@/hooks/useHerbTrades";
 import { useHerbDiscoveries } from "@/hooks/useHerbDiscoveries";
@@ -86,6 +87,7 @@ export default function HerbTradeMap() {
   });
   
   const { user } = useAuth();
+  const { isFeatureEnabled, loading: platformLoading } = usePlatformSettings();
   const { userProfile } = useUserProfile();
   const { trades, userChats, loading, unreadMessages, createTrade, initiateChat, deleteTrade } = useHerbTrades();
   const {
@@ -326,13 +328,32 @@ export default function HerbTradeMap() {
 
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
 
-  if (!userLocation) {
-    console.log("[HerbTradeMap] No location yet, showing loading spinner");
+  // Show loading while checking platform settings or location
+  if (platformLoading || !userLocation) {
+    console.log("[HerbTradeMap] Loading... platformLoading:", platformLoading, "userLocation:", userLocation);
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center">
           <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full mx-auto mb-4"></div>
           <p className="text-muted-foreground">Carregando mapa...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // If feature is disabled, show message and redirect option
+  if (!isFeatureEnabled('feature_herb_trade_map')) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center max-w-md mx-auto p-6">
+          <MapPin className="h-16 w-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+          <h2 className="text-xl font-semibold mb-2">Funcionalidade Desativada</h2>
+          <p className="text-muted-foreground mb-4">
+            O Mapa de Trocas está temporariamente desativado pelos administradores.
+          </p>
+          <Button asChild>
+            <a href="/">Voltar ao Início</a>
+          </Button>
         </div>
       </div>
     );

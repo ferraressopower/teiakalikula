@@ -12,6 +12,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMemo, useEffect } from "react";
 import { useSubscription } from "@/hooks/useSubscription";
+import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
 const navigationItems = [{
   icon: Home,
@@ -69,6 +70,18 @@ export function Sidebar() {
     hasUsers
   } = useRealRanking();
   const { canAccessFeature, loading: subscriptionLoading } = useSubscription();
+  const { isFeatureEnabled, loading: platformLoading } = usePlatformSettings();
+
+  // Filtrar itens de navegação baseado nas configurações da plataforma
+  const visibleNavigationItems = useMemo(() => {
+    return navigationItems.filter(item => {
+      // Se for o Mapa de Trocas, verificar se está habilitado nas configurações
+      if (item.path === '/herb-trade-map') {
+        return isFeatureEnabled('feature_herb_trade_map');
+      }
+      return true;
+    });
+  }, [isFeatureEnabled]);
 
   // Marcar espaço como lido quando navegado
   useEffect(() => {
@@ -118,7 +131,7 @@ export function Sidebar() {
       {/* Navigation */}
       <div className="p-4">
         <div className="space-y-1">
-          {navigationItems.map(item => {
+          {visibleNavigationItems.map(item => {
             // Verificar se o usuário pode acessar Espaços e Aprendizado
             // Se ainda está carregando a assinatura, permitir acesso para evitar flash visual
             const isRestrictedItem = !subscriptionLoading && 

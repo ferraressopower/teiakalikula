@@ -1,4 +1,4 @@
-import { Save, Upload, Palette, Globe, Shield, Database, Mail } from "lucide-react";
+import { Save, Upload, Palette, Globe, Shield, Database, Mail, ToggleLeft, MapPin } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
 import kupixawaLogo from "@/assets/kupixawa-logo.png";
+import { usePlatformSettings } from "@/hooks/usePlatformSettings";
+import { toast } from "sonner";
 import {
   Select,
   SelectContent,
@@ -16,6 +18,15 @@ import {
 } from "@/components/ui/select";
 
 export function AdminSettings() {
+  const { isFeatureEnabled, updateSetting, loading } = usePlatformSettings();
+
+  const handleFeatureToggle = async (featureKey: string, enabled: boolean) => {
+    const success = await updateSetting(featureKey, { enabled });
+    if (success) {
+      toast.success(enabled ? 'Funcionalidade ativada!' : 'Funcionalidade desativada!');
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -31,6 +42,44 @@ export function AdminSettings() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
+        {/* Feature Toggles */}
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <ToggleLeft className="h-5 w-5" />
+              Funcionalidades
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between p-4 border border-border rounded-lg">
+              <div className="flex items-center gap-4">
+                <div className="w-10 h-10 bg-primary/20 rounded-lg flex items-center justify-center">
+                  <MapPin className="h-5 w-5 text-primary" />
+                </div>
+                <div>
+                  <Label htmlFor="feature-trade-map" className="text-base font-medium">
+                    Mapa de Trocas
+                  </Label>
+                  <p className="text-sm text-muted-foreground">
+                    Permite que usuários troquem ervas através do mapa interativo
+                  </p>
+                </div>
+              </div>
+              <Switch 
+                id="feature-trade-map"
+                checked={isFeatureEnabled('feature_herb_trade_map')}
+                onCheckedChange={(checked) => handleFeatureToggle('feature_herb_trade_map', checked)}
+                disabled={loading}
+              />
+            </div>
+            
+            <p className="text-xs text-muted-foreground">
+              💡 Quando desativado, o item será completamente removido do menu para todos os usuários.
+            </p>
+          </CardContent>
+        </Card>
+
+        {/* Community Settings */}
         {/* Community Settings */}
         <Card>
           <CardHeader>
