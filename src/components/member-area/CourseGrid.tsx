@@ -5,6 +5,13 @@ import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useCoursesProgress } from '@/hooks/useCoursesProgress';
 import { CourseCard } from './CourseCard';
 import { Course } from '@/hooks/useMemberArea';
+import {
+  Carousel,
+  CarouselContent,
+  CarouselItem,
+  CarouselNext,
+  CarouselPrevious,
+} from "@/components/ui/carousel";
 
 interface CourseGridProps {
   courses: Course[];
@@ -55,14 +62,30 @@ export function CourseGrid({ courses, onEditClick }: CourseGridProps) {
         )}
       </div>
       
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
-        {courses.map((course) => (
-          <CourseCard 
-            key={course.id} 
-            course={course} 
-            progress={progressMap[course.id]}
-          />
-        ))}
+      <div className="relative px-12">
+        <Carousel
+          opts={{
+            align: "start",
+            loop: courses.length > 4,
+          }}
+          className="w-full"
+        >
+          <CarouselContent className="-ml-2 md:-ml-4">
+            {courses.map((course) => (
+              <CarouselItem 
+                key={course.id} 
+                className="pl-2 md:pl-4 basis-full sm:basis-1/2 lg:basis-1/3 xl:basis-1/4"
+              >
+                <CourseCard 
+                  course={course} 
+                  progress={progressMap[course.id]}
+                />
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+          <CarouselPrevious className="-left-10" />
+          <CarouselNext className="-right-10" />
+        </Carousel>
       </div>
     </div>
   );
