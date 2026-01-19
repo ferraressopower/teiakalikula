@@ -906,6 +906,7 @@ export type Database = {
           created_at: string
           display_order: number
           id: string
+          image_position: string | null
           image_url: string
           is_active: boolean
           link_url: string | null
@@ -916,6 +917,7 @@ export type Database = {
           created_at?: string
           display_order?: number
           id?: string
+          image_position?: string | null
           image_url: string
           is_active?: boolean
           link_url?: string | null
@@ -926,6 +928,7 @@ export type Database = {
           created_at?: string
           display_order?: number
           id?: string
+          image_position?: string | null
           image_url?: string
           is_active?: boolean
           link_url?: string | null

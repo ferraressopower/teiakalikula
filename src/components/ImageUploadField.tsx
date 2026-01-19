@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback } from 'react';
-import { Upload, X, Image as ImageIcon, Loader2, Move } from 'lucide-react';
+import { useState, useRef, useCallback, useEffect } from 'react';
+import { Upload, X, Image as ImageIcon, Loader2, Move, Save } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -7,6 +7,11 @@ import { Slider } from '@/components/ui/slider';
 import { uploadResizedImage, ImageDimensions } from '@/utils/imageUpload';
 import { cn } from '@/lib/utils';
 
+// Helper to extract numeric position from "center XX%"
+const parsePositionY = (pos: string): number => {
+  const match = pos.match(/(\d+)%/);
+  return match ? parseInt(match[1], 10) : 50;
+};
 interface ImageUploadFieldProps {
   label: string;
   dimensions: ImageDimensions;
@@ -36,8 +41,15 @@ export function ImageUploadField({
   const [isDragging, setIsDragging] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
   const [showPositionAdjust, setShowPositionAdjust] = useState(false);
-  const [positionY, setPositionY] = useState(50); // 0 = top, 50 = center, 100 = bottom
+  const [positionY, setPositionY] = useState(() => parsePositionY(objectPosition));
+  const [hasUnsavedPosition, setHasUnsavedPosition] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Sync positionY when objectPosition prop changes
+  useEffect(() => {
+    setPositionY(parsePositionY(objectPosition));
+    setHasUnsavedPosition(false);
+  }, [objectPosition]);
 
   const handleFileSelect = useCallback(async (file: File) => {
     if (!file.type.startsWith('image/')) {
@@ -100,10 +112,16 @@ export function ImageUploadField({
   const handlePositionChange = useCallback((values: number[]) => {
     const newY = values[0];
     setPositionY(newY);
+    setHasUnsavedPosition(true);
+  }, []);
+
+  const handleSavePosition = useCallback(() => {
     if (onPositionChange) {
-      onPositionChange(`center ${newY}%`);
+      onPositionChange(`center ${positionY}%`);
+      setHasUnsavedPosition(false);
+      setShowPositionAdjust(false);
     }
-  }, [onPositionChange]);
+  }, [positionY, onPositionChange]);
 
   const currentObjectPosition = `center ${positionY}%`;
 
@@ -156,7 +174,7 @@ export function ImageUploadField({
           
           {/* Position Adjustment Slider */}
           {showPositionAdjust && (
-            <div className="p-3 rounded-lg border bg-muted/50 space-y-2">
+            <div className="p-3 rounded-lg border bg-muted/50 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-medium">Ajustar posição vertical</span>
                 <span className="text-xs text-muted-foreground">
@@ -175,6 +193,16 @@ export function ImageUploadField({
                 />
                 <span className="text-xs text-muted-foreground">Base</span>
               </div>
+              {/* Save Position Button */}
+              <Button 
+                size="sm" 
+                className="w-full"
+                onClick={handleSavePosition}
+                disabled={!hasUnsavedPosition}
+              >
+                <Save className="h-4 w-4 mr-2" />
+                Salvar Posição
+              </Button>
             </div>
           )}
         </div>

@@ -179,6 +179,8 @@ export function ManageBannersModal({ isOpen, onClose }: ManageBannersModalProps)
                         folder="banners"
                         value={banner.image_url}
                         onChange={(url) => handleUpdateBanner(banner.id, { image_url: url })}
+                        objectPosition={banner.image_position || 'center 50%'}
+                        onPositionChange={(position) => handleUpdateBanner(banner.id, { image_position: position })}
                       />
                       
                       <div>

@@ -81,6 +81,7 @@ export function BannerSlider({ banners, onEditClick }: BannerSliderProps) {
               src={banner.image_url}
               alt={banner.title}
               className="w-full h-full object-cover"
+              style={{ objectPosition: banner.image_position || 'center 50%' }}
             />
             {/* Overlay gradient - smooth fade to background */}
             <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 via-15% to-transparent" />
