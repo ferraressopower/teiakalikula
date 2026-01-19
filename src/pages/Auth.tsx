@@ -34,7 +34,7 @@ const Auth = () => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        navigate("/");
+        navigate("/member-area");
       }
     });
 
@@ -47,13 +47,13 @@ const Auth = () => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        navigate("/");
+        navigate("/member-area");
       }
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
   const handleSignUp = async (email: string, password: string) => {
-    const redirectUrl = `${window.location.origin}/`;
+    const redirectUrl = `${window.location.origin}/member-area`;
     const {
       error
     } = await supabase.auth.signUp({
@@ -155,7 +155,7 @@ const Auth = () => {
     const {
       error
     } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/`
+      redirectTo: `${window.location.origin}/member-area`
     });
     if (error) {
       toast({
