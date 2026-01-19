@@ -5,8 +5,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
-import { Plus, Trash2, GripVertical, Save } from 'lucide-react';
+import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { useMemberArea, MemberBanner } from '@/hooks/useMemberArea';
+import { ImageUploadField } from '@/components/ImageUploadField';
+import { BANNER_DIMENSIONS } from '@/utils/imageUpload';
 
 interface ManageBannersModalProps {
   isOpen: boolean;
@@ -80,7 +82,7 @@ export function ManageBannersModal({ isOpen, onClose }: ManageBannersModalProps)
           {/* New Banner Form */}
           <Card className="p-4">
             <h3 className="font-medium mb-3">Adicionar Novo Banner</h3>
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div>
                 <Label>Título</Label>
                 <Input
@@ -89,16 +91,17 @@ export function ManageBannersModal({ isOpen, onClose }: ManageBannersModalProps)
                   placeholder="Título do banner"
                 />
               </div>
+              
+              <ImageUploadField
+                label="Imagem do Banner"
+                dimensions={BANNER_DIMENSIONS}
+                folder="banners"
+                value={newBanner.image_url}
+                onChange={(url) => setNewBanner({ ...newBanner, image_url: url })}
+              />
+              
               <div>
-                <Label>URL da Imagem</Label>
-                <Input
-                  value={newBanner.image_url}
-                  onChange={(e) => setNewBanner({ ...newBanner, image_url: e.target.value })}
-                  placeholder="https://..."
-                />
-              </div>
-              <div>
-                <Label>Link (opcional)</Label>
+                <Label>Link de destino (opcional)</Label>
                 <Input
                   value={newBanner.link_url}
                   onChange={(e) => setNewBanner({ ...newBanner, link_url: e.target.value })}

@@ -8,6 +8,8 @@ import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { useMemberArea, Course } from '@/hooks/useMemberArea';
+import { ImageUploadField } from '@/components/ImageUploadField';
+import { COURSE_DIMENSIONS } from '@/utils/imageUpload';
 
 interface ManageCoursesModalProps {
   isOpen: boolean;
@@ -81,7 +83,7 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
           {/* New Course Form */}
           <Card className="p-4">
             <h3 className="font-medium mb-3">Adicionar Novo Curso</h3>
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div>
                 <Label>Título</Label>
                 <Input
@@ -99,14 +101,15 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                   rows={2}
                 />
               </div>
-              <div>
-                <Label>URL da Capa</Label>
-                <Input
-                  value={newCourse.cover_image}
-                  onChange={(e) => setNewCourse({ ...newCourse, cover_image: e.target.value })}
-                  placeholder="https://..."
-                />
-              </div>
+              
+              <ImageUploadField
+                label="Capa do Curso"
+                dimensions={COURSE_DIMENSIONS}
+                folder="courses"
+                value={newCourse.cover_image}
+                onChange={(url) => setNewCourse({ ...newCourse, cover_image: url })}
+              />
+              
               <Button onClick={handleCreateCourse} disabled={!newCourse.title}>
                 <Plus className="h-4 w-4 mr-2" />
                 Adicionar Curso
