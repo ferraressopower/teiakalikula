@@ -25,8 +25,8 @@ export function CourseCard({ course }: CourseCardProps) {
 
   const handleClick = () => {
     if (hasAccess) {
-      // Redirecionar para a página de aprendizado ou curso específico
-      navigate('/learning');
+      // Navegar para a página de detalhes do curso
+      navigate(`/course/${course.id}`);
     } else {
       setUpgradeModalOpen(true);
     }
