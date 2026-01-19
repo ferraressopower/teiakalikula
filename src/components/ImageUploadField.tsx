@@ -1,8 +1,9 @@
 import { useState, useRef, useCallback } from 'react';
-import { Upload, X, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Upload, X, Image as ImageIcon, Loader2, Move } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
 import { uploadResizedImage, ImageDimensions } from '@/utils/imageUpload';
 import { cn } from '@/lib/utils';
 
@@ -13,6 +14,11 @@ interface ImageUploadFieldProps {
   value: string;
   onChange: (url: string) => void;
   placeholder?: string;
+  /** Enable position adjustment for the preview */
+  allowPositionAdjust?: boolean;
+  /** Object position value (e.g., "center", "50% 30%") */
+  objectPosition?: string;
+  onPositionChange?: (position: string) => void;
 }
 
 export function ImageUploadField({
@@ -21,11 +27,16 @@ export function ImageUploadField({
   folder,
   value,
   onChange,
-  placeholder = 'https://...'
+  placeholder = 'https://...',
+  allowPositionAdjust = true,
+  objectPosition = 'center',
+  onPositionChange
 }: ImageUploadFieldProps) {
   const [isUploading, setIsUploading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showUrlInput, setShowUrlInput] = useState(false);
+  const [showPositionAdjust, setShowPositionAdjust] = useState(false);
+  const [positionY, setPositionY] = useState(50); // 0 = top, 50 = center, 100 = bottom
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileSelect = useCallback(async (file: File) => {
@@ -43,6 +54,7 @@ export function ImageUploadField({
       );
       if (url) {
         onChange(url);
+        setPositionY(50); // Reset position on new image
       }
     } finally {
       setIsUploading(false);
@@ -78,10 +90,22 @@ export function ImageUploadField({
 
   const handleClear = useCallback(() => {
     onChange('');
+    setPositionY(50);
+    setShowPositionAdjust(false);
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
     }
   }, [onChange]);
+
+  const handlePositionChange = useCallback((values: number[]) => {
+    const newY = values[0];
+    setPositionY(newY);
+    if (onPositionChange) {
+      onPositionChange(`center ${newY}%`);
+    }
+  }, [onPositionChange]);
+
+  const currentObjectPosition = `center ${positionY}%`;
 
   return (
     <div className="space-y-2">
@@ -94,21 +118,62 @@ export function ImageUploadField({
 
       {/* Preview or Upload Area */}
       {value ? (
-        <div className="relative rounded-lg overflow-hidden border bg-muted">
-          <img
-            src={value}
-            alt="Preview"
-            className="w-full h-32 object-cover"
-          />
-          <Button
-            type="button"
-            variant="destructive"
-            size="icon"
-            className="absolute top-2 right-2 h-8 w-8"
-            onClick={handleClear}
-          >
-            <X className="h-4 w-4" />
-          </Button>
+        <div className="space-y-2">
+          <div className="relative rounded-lg overflow-hidden border bg-muted">
+            <img
+              src={value}
+              alt="Preview"
+              className="w-full h-32 object-cover transition-all"
+              style={{ objectPosition: currentObjectPosition }}
+            />
+            <div className="absolute top-2 right-2 flex gap-1">
+              {allowPositionAdjust && (
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="icon"
+                  className="h-8 w-8"
+                  onClick={() => setShowPositionAdjust(!showPositionAdjust)}
+                  title="Ajustar posição"
+                >
+                  <Move className="h-4 w-4" />
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant="destructive"
+                size="icon"
+                className="h-8 w-8"
+                onClick={handleClear}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
+          
+          {/* Position Adjustment Slider */}
+          {showPositionAdjust && (
+            <div className="p-3 rounded-lg border bg-muted/50 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-medium">Ajustar posição vertical</span>
+                <span className="text-xs text-muted-foreground">
+                  {positionY === 0 ? 'Topo' : positionY === 50 ? 'Centro' : positionY === 100 ? 'Base' : `${positionY}%`}
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="text-xs text-muted-foreground">Topo</span>
+                <Slider
+                  value={[positionY]}
+                  onValueChange={handlePositionChange}
+                  min={0}
+                  max={100}
+                  step={5}
+                  className="flex-1"
+                />
+                <span className="text-xs text-muted-foreground">Base</span>
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div
