@@ -1,5 +1,4 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
-import ReactPlayer from 'react-player';
 import { Play, Pause, Volume2, VolumeX, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -14,22 +13,44 @@ function formatTime(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
+function getEmbedUrl(url: string): string {
+  // YouTube: watch?v=, youtu.be/, embed/
+  const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (youtubeMatch) {
+    return `https://www.youtube.com/embed/${youtubeMatch[1]}?enablejsapi=1&modestbranding=1&rel=0&showinfo=0&controls=0&disablekb=1&iv_load_policy=3`;
+  }
+  
+  // Vimeo
+  const vimeoMatch = url.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}?title=0&byline=0&portrait=0&controls=0`;
+  }
+  
+  return url;
+}
+
+function isYouTubeUrl(url: string): boolean {
+  return /youtube\.com|youtu\.be/.test(url);
+}
+
+function isVimeoUrl(url: string): boolean {
+  return /vimeo\.com/.test(url);
+}
+
 export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
-  const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
 
   const [playing, setPlaying] = useState(false);
   const [played, setPlayed] = useState(0);
   const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(0.8);
-  const [muted, setMuted] = useState(false);
-  const [seeking, setSeeking] = useState(false);
   const [showControls, setShowControls] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [showVolumeSlider, setShowVolumeSlider] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
 
   const hideControlsTimeout = useRef<NodeJS.Timeout>();
+  const isEmbedPlayer = isYouTubeUrl(url) || isVimeoUrl(url);
 
   const handleMouseMove = useCallback(() => {
     setShowControls(true);
@@ -43,65 +64,91 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
     }
   }, [playing]);
 
+  // YouTube API integration
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
+    if (!isYouTubeUrl(url)) return;
 
-    const handleTimeUpdate = () => {
-      if (!seeking && video.duration) {
-        setPlayed(video.currentTime / video.duration);
+    const handleMessage = (event: MessageEvent) => {
+      if (event.origin !== 'https://www.youtube.com') return;
+      
+      try {
+        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
+        
+        if (data.event === 'onStateChange') {
+          if (data.info === 1) setPlaying(true);
+          if (data.info === 2) setPlaying(false);
+          if (data.info === 0) { setPlaying(false); onEnded?.(); }
+        }
+        
+        if (data.event === 'infoDelivery') {
+          if (data.info?.currentTime !== undefined) {
+            setCurrentTime(data.info.currentTime);
+            if (data.info.duration) {
+              setDuration(data.info.duration);
+              setPlayed(data.info.currentTime / data.info.duration);
+            }
+          }
+        }
+      } catch {
+        // Ignore parsing errors
       }
     };
 
-    const handleDurationChange = () => setDuration(video.duration || 0);
-    const handlePlay = () => setPlaying(true);
-    const handlePause = () => setPlaying(false);
-    const handleEnded = () => { setPlaying(false); onEnded?.(); };
+    window.addEventListener('message', handleMessage);
+    return () => window.removeEventListener('message', handleMessage);
+  }, [url, onEnded]);
 
-    video.addEventListener('timeupdate', handleTimeUpdate);
-    video.addEventListener('durationchange', handleDurationChange);
-    video.addEventListener('play', handlePlay);
-    video.addEventListener('pause', handlePause);
-    video.addEventListener('ended', handleEnded);
+  // Request time updates from YouTube
+  useEffect(() => {
+    if (!isYouTubeUrl(url) || !iframeRef.current) return;
 
-    return () => {
-      video.removeEventListener('timeupdate', handleTimeUpdate);
-      video.removeEventListener('durationchange', handleDurationChange);
-      video.removeEventListener('play', handlePlay);
-      video.removeEventListener('pause', handlePause);
-      video.removeEventListener('ended', handleEnded);
-    };
-  }, [seeking, onEnded]);
+    const interval = setInterval(() => {
+      if (playing && iframeRef.current?.contentWindow) {
+        iframeRef.current.contentWindow.postMessage(
+          JSON.stringify({ event: 'command', func: 'getCurrentTime' }),
+          '*'
+        );
+        iframeRef.current.contentWindow.postMessage(
+          JSON.stringify({ event: 'command', func: 'getDuration' }),
+          '*'
+        );
+      }
+    }, 500);
 
-  const handleSeekMouseDown = () => setSeeking(true);
+    return () => clearInterval(interval);
+  }, [url, playing]);
 
-  const handleSeekChange = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!progressRef.current) return;
-    const rect = progressRef.current.getBoundingClientRect();
-    const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    setPlayed(percent);
-  };
-
-  const handleSeekMouseUp = (e: React.MouseEvent<HTMLDivElement>) => {
-    setSeeking(false);
-    if (!progressRef.current || !videoRef.current) return;
-    const rect = progressRef.current.getBoundingClientRect();
-    const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-    videoRef.current.currentTime = percent * (videoRef.current.duration || 0);
+  const sendYouTubeCommand = (command: string, args?: unknown[]) => {
+    if (iframeRef.current?.contentWindow) {
+      iframeRef.current.contentWindow.postMessage(
+        JSON.stringify({ event: 'command', func: command, args: args || [] }),
+        '*'
+      );
+    }
   };
 
   const togglePlay = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    playing ? video.pause() : video.play();
+    if (isYouTubeUrl(url)) {
+      if (playing) {
+        sendYouTubeCommand('pauseVideo');
+      } else {
+        sendYouTubeCommand('playVideo');
+      }
+      setPlaying(!playing);
+    }
   };
 
-  const toggleMute = () => {
-    const video = videoRef.current;
-    if (!video) return;
-    const newMuted = !muted;
-    setMuted(newMuted);
-    video.muted = newMuted;
+  const handleSeekClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!progressRef.current || !duration) return;
+    const rect = progressRef.current.getBoundingClientRect();
+    const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+    const seekTime = percent * duration;
+    
+    if (isYouTubeUrl(url)) {
+      sendYouTubeCommand('seekTo', [seekTime, true]);
+    }
+    setPlayed(percent);
+    setCurrentTime(seekTime);
   };
 
   const toggleFullscreen = async () => {
@@ -115,17 +162,7 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
     }
   };
 
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const video = videoRef.current;
-    if (!video) return;
-    const newVolume = parseFloat(e.target.value);
-    setVolume(newVolume);
-    video.volume = newVolume;
-    setMuted(newVolume === 0);
-    video.muted = newVolume === 0;
-  };
-
-  const currentTime = duration * played;
+  const embedUrl = getEmbedUrl(url);
 
   return (
     <div
@@ -134,23 +171,19 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
       onMouseMove={handleMouseMove}
       onMouseLeave={() => playing && setShowControls(false)}
     >
-      {/* Video Player */}
-      <ReactPlayer
-        ref={videoRef}
-        src={url}
-        width="100%"
-        height="100%"
-        playing={playing}
-        volume={volume}
-        muted={muted}
-        playsInline
-        style={{ position: 'absolute', top: 0, left: 0 }}
+      {/* Video iframe */}
+      <iframe
+        ref={iframeRef}
+        src={embedUrl}
+        className="w-full h-full"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
       />
 
-      {/* Big Play Button Overlay */}
+      {/* Big Play Button Overlay - Only when paused */}
       {!playing && (
         <div
-          className="absolute inset-0 flex items-center justify-center cursor-pointer bg-black/30 transition-opacity z-10"
+          className="absolute inset-0 flex items-center justify-center cursor-pointer bg-black/40 transition-opacity z-10"
           onClick={togglePlay}
         >
           <div className="w-20 h-20 rounded-full bg-gradient-to-r from-primary to-accent flex items-center justify-center shadow-lg transform hover:scale-110 transition-transform">
@@ -170,14 +203,13 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
         <div
           ref={progressRef}
           className="w-full h-2 bg-white/20 rounded-full cursor-pointer mb-3 group/progress"
-          onMouseDown={handleSeekMouseDown}
-          onClick={handleSeekChange}
-          onMouseUp={handleSeekMouseUp}
+          onClick={handleSeekClick}
         >
           <div
             className="h-full bg-gradient-to-r from-primary to-accent rounded-full relative transition-all"
             style={{ width: `${played * 100}%` }}
           >
+            {/* Seek Handle */}
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-md opacity-0 group-hover/progress:opacity-100 transition-opacity transform translate-x-1/2" />
           </div>
         </div>
@@ -185,30 +217,48 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
         {/* Controls Row */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={togglePlay} className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
-              {playing ? <Pause className="h-5 w-5 text-white" /> : <Play className="h-5 w-5 text-white ml-0.5" />}
+            {/* Play/Pause */}
+            <button
+              onClick={togglePlay}
+              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+            >
+              {playing ? (
+                <Pause className="h-5 w-5 text-white" />
+              ) : (
+                <Play className="h-5 w-5 text-white ml-0.5" />
+              )}
             </button>
 
-            <div className="relative flex items-center" onMouseEnter={() => setShowVolumeSlider(true)} onMouseLeave={() => setShowVolumeSlider(false)}>
-              <button onClick={toggleMute} className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
-                {muted || volume === 0 ? <VolumeX className="h-5 w-5 text-white" /> : <Volume2 className="h-5 w-5 text-white" />}
-              </button>
-              <div className={cn("absolute left-12 flex items-center transition-all duration-200", showVolumeSlider ? "opacity-100 w-20" : "opacity-0 w-0 overflow-hidden")}>
-                <input type="range" min={0} max={1} step={0.05} value={muted ? 0 : volume} onChange={handleVolumeChange}
-                  className="w-full h-1 bg-white/30 rounded-full appearance-none cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3 [&::-webkit-slider-thumb]:h-3 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white [&::-webkit-slider-thumb]:shadow-md" />
-              </div>
-            </div>
-
-            <span className="text-white text-sm font-medium ml-2">{formatTime(currentTime)} / {formatTime(duration)}</span>
+            {/* Time Display */}
+            <span className="text-white text-sm font-medium">
+              {formatTime(currentTime)} / {formatTime(duration)}
+            </span>
           </div>
 
-          <button onClick={toggleFullscreen} className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors">
-            {isFullscreen ? <Minimize2 className="h-5 w-5 text-white" /> : <Maximize2 className="h-5 w-5 text-white" />}
-          </button>
+          <div className="flex items-center gap-2">
+            {/* Fullscreen */}
+            <button
+              onClick={toggleFullscreen}
+              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="h-5 w-5 text-white" />
+              ) : (
+                <Maximize2 className="h-5 w-5 text-white" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
-      {playing && <div className="absolute inset-0 cursor-pointer z-10" onClick={togglePlay} style={{ bottom: '80px' }} />}
+      {/* Invisible overlay to capture clicks when playing */}
+      {playing && (
+        <div
+          className="absolute inset-0 z-10"
+          style={{ bottom: '80px' }}
+          onClick={togglePlay}
+        />
+      )}
     </div>
   );
 }
