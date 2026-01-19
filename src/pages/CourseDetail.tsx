@@ -24,12 +24,13 @@ const CourseDetail = () => {
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [contentModalOpen, setContentModalOpen] = useState(false);
 
-  const { subscription } = useSubscription();
-  const { permissions } = useUserPermissions();
+  const { subscription, loading: subscriptionLoading } = useSubscription();
+  const { permissions, loading: permissionsLoading } = useUserPermissions();
 
   // Check access
   const isSubscriber = subscription?.subscribed && subscription.subscription_tier !== 'free';
   const hasAccess = permissions.isAdmin || isSubscriber;
+  const accessLoading = subscriptionLoading || permissionsLoading;
 
   const {
     course,
@@ -70,12 +71,12 @@ const CourseDetail = () => {
     window.location.reload();
   };
 
-  // Show upgrade modal if no access
+  // Show upgrade modal if no access (only after access has finished loading)
   useEffect(() => {
-    if (!loading && !hasAccess) {
+    if (!loading && !accessLoading && !hasAccess) {
       setUpgradeModalOpen(true);
     }
-  }, [loading, hasAccess]);
+  }, [loading, accessLoading, hasAccess]);
 
   const toggleSidebar = () => setSidebarOpen(!sidebarOpen);
 
