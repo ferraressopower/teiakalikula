@@ -1,18 +1,19 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Header } from '@/components/Header';
 import { Sidebar } from '@/components/Sidebar';
-import { useCourseDetail } from '@/hooks/useCourseDetail';
+import { useCourseDetail, CourseLesson } from '@/hooks/useCourseDetail';
 import { useSubscription } from '@/hooks/useSubscription';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useIsMobile } from '@/hooks/use-mobile';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
+import { ManageCourseContentModal } from '@/components/modals/ManageCourseContentModal';
 import { ModuleList } from '@/components/course/ModuleList';
 import { LessonPlayer } from '@/components/course/LessonPlayer';
 import { LessonComments } from '@/components/course/LessonComments';
 import { CourseHeader } from '@/components/course/CourseHeader';
 import { Skeleton } from '@/components/ui/skeleton';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Settings } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 const CourseDetail = () => {
@@ -21,6 +22,7 @@ const CourseDetail = () => {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
+  const [contentModalOpen, setContentModalOpen] = useState(false);
 
   const { subscription } = useSubscription();
   const { permissions } = useUserPermissions();
@@ -43,6 +45,30 @@ const CourseDetail = () => {
     toggleCommentLike,
     navigateLesson
   } = useCourseDetail(courseId);
+
+  // Calculate next lesson to watch
+  const nextLesson = useMemo((): CourseLesson | null => {
+    const allLessons = modules.flatMap(m => m.lessons);
+    if (allLessons.length === 0) return null;
+    
+    // Find first incomplete lesson
+    const firstIncomplete = allLessons.find(l => !l.completed);
+    if (firstIncomplete) return firstIncomplete;
+    
+    // If all complete, return first lesson for rewatching
+    return allLessons[0];
+  }, [modules]);
+
+  const handleContinueWatching = () => {
+    if (nextLesson) {
+      setCurrentLesson(nextLesson);
+    }
+  };
+
+  const handleContentUpdated = async () => {
+    // Trigger a refetch of modules
+    window.location.reload();
+  };
 
   // Show upgrade modal if no access
   useEffect(() => {
@@ -114,12 +140,25 @@ const CourseDetail = () => {
 
           {/* Mobile Content */}
           <div className="flex-1 px-4 py-6 space-y-6">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/member-area')} className="mb-4">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar
-            </Button>
+            <div className="flex items-center justify-between mb-4">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/member-area')}>
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Voltar
+              </Button>
+              {permissions.isAdmin && (
+                <Button variant="outline" size="sm" onClick={() => setContentModalOpen(true)}>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Gerenciar
+                </Button>
+              )}
+            </div>
 
-            <CourseHeader course={course} progress={progress} />
+            <CourseHeader 
+              course={course} 
+              progress={progress} 
+              nextLesson={nextLesson}
+              onContinueWatching={handleContinueWatching}
+            />
 
             {hasAccess ? (
               <>
@@ -154,12 +193,25 @@ const CourseDetail = () => {
         <div className="flex w-full">
           <Sidebar />
           <div className="flex-1 max-w-7xl mx-auto p-6 space-y-6">
-            <Button variant="ghost" size="sm" onClick={() => navigate('/member-area')} className="mb-4">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Voltar para Área de Membros
-            </Button>
+            <div className="flex items-center justify-between mb-4">
+              <Button variant="ghost" size="sm" onClick={() => navigate('/member-area')}>
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Voltar para Área de Membros
+              </Button>
+              {permissions.isAdmin && (
+                <Button variant="outline" size="sm" onClick={() => setContentModalOpen(true)}>
+                  <Settings className="h-4 w-4 mr-2" />
+                  Gerenciar Conteúdo
+                </Button>
+              )}
+            </div>
 
-            <CourseHeader course={course} progress={progress} />
+            <CourseHeader 
+              course={course} 
+              progress={progress}
+              nextLesson={nextLesson}
+              onContinueWatching={handleContinueWatching}
+            />
 
             {hasAccess ? (
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -206,6 +258,15 @@ const CourseDetail = () => {
         }}
         reason="Desbloqueie este curso e todo o conteúdo exclusivo com uma assinatura"
       />
+
+      {courseId && (
+        <ManageCourseContentModal
+          isOpen={contentModalOpen}
+          onClose={() => setContentModalOpen(false)}
+          courseId={courseId}
+          onContentUpdated={handleContentUpdated}
+        />
+      )}
     </div>
   );
 };
