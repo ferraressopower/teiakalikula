@@ -174,8 +174,8 @@ const Auth = () => {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
-          <div className="flex items-center justify-center mx-auto mb-4">
-            <img src={teiaKaliLogo} alt="Teia Kali Kula Sampradaya" className="h-32 w-auto object-contain mb-2" />
+          <div className="flex items-center justify-center mx-auto mb-1">
+            <img src={teiaKaliLogo} alt="Teia Kali Kula Sampradaya" className="h-32 w-auto object-contain" />
           </div>
           
           <p className="text-muted-foreground text-sm mb-2 px-4 leading-relaxed">Bem-vindas a comunidade Teia Kali Kula Sampradaya Escola de Tantra Não-Dual</p>
