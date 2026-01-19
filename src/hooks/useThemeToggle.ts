@@ -6,10 +6,15 @@ export function useThemeToggle() {
   const [themeColor, setThemeColor] = useState<ThemeColor>('red');
 
   useEffect(() => {
-    // Carregar preferência salva
+    // Carregar preferência salva - se não existir, mantém 'red' como padrão
     const savedTheme = localStorage.getItem('theme-color') as ThemeColor;
-    if (savedTheme && (savedTheme === 'green' || savedTheme === 'red')) {
-      setThemeColor(savedTheme);
+    if (savedTheme === 'green') {
+      // Só aplica verde se explicitamente salvo pelo usuário
+      setThemeColor('green');
+    } else {
+      // Para novos usuários ou qualquer outro caso, sempre vermelho
+      setThemeColor('red');
+      localStorage.setItem('theme-color', 'red');
     }
   }, []);
 
