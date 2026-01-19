@@ -9,7 +9,6 @@ import { useNavigate } from "react-router-dom";
 import { User, Session } from '@supabase/supabase-js';
 import { Eye, EyeOff } from "lucide-react";
 import teiaKaliLogo from "@/assets/teia-kali-kula-logo.png";
-
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
@@ -21,12 +20,17 @@ const Auth = () => {
   const [loading, setLoading] = useState(false);
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const { toast } = useToast();
+  const {
+    toast
+  } = useToast();
   const navigate = useNavigate();
-
   useEffect(() => {
     // Set up auth state listener FIRST
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+    const {
+      data: {
+        subscription
+      }
+    } = supabase.auth.onAuthStateChange((event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
@@ -35,37 +39,45 @@ const Auth = () => {
     });
 
     // THEN check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({
+      data: {
+        session
+      }
+    }) => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
         navigate("/member-area");
       }
     });
-
     return () => subscription.unsubscribe();
   }, [navigate]);
-
   const handleSignUp = async (email: string, password: string) => {
     const redirectUrl = `${window.location.origin}/member-area`;
-    const { error } = await supabase.auth.signUp({
+    const {
+      error
+    } = await supabase.auth.signUp({
       email,
       password,
       options: {
         emailRedirectTo: redirectUrl
       }
     });
-    return { error };
+    return {
+      error
+    };
   };
-
   const handleSignIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
+    const {
+      error
+    } = await supabase.auth.signInWithPassword({
       email,
       password
     });
-    return { error };
+    return {
+      error
+    };
   };
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -94,14 +106,16 @@ const Auth = () => {
         });
         return;
       }
-
       let error;
       if (isLogin) {
-        ({ error } = await handleSignIn(email, password));
+        ({
+          error
+        } = await handleSignIn(email, password));
       } else {
-        ({ error } = await handleSignUp(email, password));
+        ({
+          error
+        } = await handleSignUp(email, password));
       }
-
       if (error) {
         let errorMessage = "Ocorreu um erro inesperado.";
         if (error.message.includes("Invalid login credentials")) {
@@ -129,7 +143,6 @@ const Auth = () => {
       setLoading(false);
     }
   };
-
   const handleForgotPassword = async () => {
     if (!email) {
       toast({
@@ -139,7 +152,9 @@ const Auth = () => {
       });
       return;
     }
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    const {
+      error
+    } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/member-area`
     });
     if (error) {
@@ -155,23 +170,15 @@ const Auth = () => {
       });
     }
   };
-
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
+  return <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center mx-auto mb-4">
-            <img 
-              src={teiaKaliLogo} 
-              alt="Teia Kali Kula Sampradaya" 
-              className="h-24 w-auto object-contain" 
-            />
+            <img src={teiaKaliLogo} alt="Teia Kali Kula Sampradaya" className="h-24 w-auto object-contain" />
           </div>
           
-          <p className="text-muted-foreground text-sm mb-2 px-4 leading-relaxed">
-            A maior comunidade de Xamãs e Erveiros do Brasil: aprenda, compartilhe e colha recompensas.
-          </p>
+          <p className="text-muted-foreground text-sm mb-2 px-4 leading-relaxed">Bem-vindas a comunidade Teia Kali Kula Sampradaya Escola de Tantra Não-Dual</p>
           
           <p className="text-muted-foreground">
             {isLogin ? "Entre na sua conta" : "Crie sua conta"}
@@ -183,98 +190,41 @@ const Auth = () => {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input 
-                id="email" 
-                type="email" 
-                placeholder="seu@email.com" 
-                value={email} 
-                onChange={e => setEmail(e.target.value)} 
-                className="bg-gaming-surface border-border/50 focus:border-primary" 
-                required 
-              />
+              <Input id="email" type="email" placeholder="seu@email.com" value={email} onChange={e => setEmail(e.target.value)} className="bg-gaming-surface border-border/50 focus:border-primary" required />
             </div>
 
             <div className="space-y-2">
               <Label htmlFor="password">Senha</Label>
               <div className="relative">
-                <Input 
-                  id="password" 
-                  type={showPassword ? "text" : "password"} 
-                  placeholder="Sua senha" 
-                  value={password} 
-                  onChange={e => setPassword(e.target.value)} 
-                  className="bg-gaming-surface border-border/50 focus:border-primary pr-10" 
-                  required 
-                />
-                <Button 
-                  type="button" 
-                  variant="ghost" 
-                  size="icon" 
-                  className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent" 
-                  onClick={() => setShowPassword(!showPassword)}
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4 text-muted-foreground" />
-                  ) : (
-                    <Eye className="h-4 w-4 text-muted-foreground" />
-                  )}
+                <Input id="password" type={showPassword ? "text" : "password"} placeholder="Sua senha" value={password} onChange={e => setPassword(e.target.value)} className="bg-gaming-surface border-border/50 focus:border-primary pr-10" required />
+                <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent" onClick={() => setShowPassword(!showPassword)}>
+                  {showPassword ? <EyeOff className="h-4 w-4 text-muted-foreground" /> : <Eye className="h-4 w-4 text-muted-foreground" />}
                 </Button>
               </div>
             </div>
 
-            {!isLogin && (
-              <div className="space-y-2">
+            {!isLogin && <div className="space-y-2">
                 <Label htmlFor="confirmPassword">Confirmar Senha</Label>
                 <div className="relative">
-                  <Input 
-                    id="confirmPassword" 
-                    type={showConfirmPassword ? "text" : "password"} 
-                    placeholder="Confirme sua senha" 
-                    value={confirmPassword} 
-                    onChange={e => setConfirmPassword(e.target.value)} 
-                    className="bg-gaming-surface border-border/50 focus:border-primary pr-10" 
-                    required 
-                  />
-                  <Button 
-                    type="button" 
-                    variant="ghost" 
-                    size="icon" 
-                    className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent" 
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  >
-                    {showConfirmPassword ? (
-                      <EyeOff className="h-4 w-4 text-muted-foreground" />
-                    ) : (
-                      <Eye className="h-4 w-4 text-muted-foreground" />
-                    )}
+                  <Input id="confirmPassword" type={showConfirmPassword ? "text" : "password"} placeholder="Confirme sua senha" value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} className="bg-gaming-surface border-border/50 focus:border-primary pr-10" required />
+                  <Button type="button" variant="ghost" size="icon" className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent" onClick={() => setShowConfirmPassword(!showConfirmPassword)}>
+                    {showConfirmPassword ? <EyeOff className="h-4 w-4 text-muted-foreground" /> : <Eye className="h-4 w-4 text-muted-foreground" />}
                   </Button>
                 </div>
-              </div>
-            )}
+              </div>}
 
-            {isLogin && (
-              <div className="flex items-center justify-between">
+            {isLogin && <div className="flex items-center justify-between">
                 <div className="flex items-center space-x-2">
-                  <Checkbox 
-                    id="remember" 
-                    checked={rememberMe} 
-                    onCheckedChange={checked => setRememberMe(checked as boolean)} 
-                  />
+                  <Checkbox id="remember" checked={rememberMe} onCheckedChange={checked => setRememberMe(checked as boolean)} />
                   <Label htmlFor="remember" className="text-sm text-muted-foreground">
                     Manter conectado
                   </Label>
                 </div>
                 
-                <Button 
-                  type="button" 
-                  variant="link" 
-                  onClick={handleForgotPassword} 
-                  className="text-sm p-0 h-auto text-primary hover:text-primary/80"
-                >
+                <Button type="button" variant="link" onClick={handleForgotPassword} className="text-sm p-0 h-auto text-primary hover:text-primary/80">
                   Esqueci minha senha
                 </Button>
-              </div>
-            )}
+              </div>}
 
             <Button type="submit" className="w-full" variant="gaming" disabled={loading}>
               {loading ? "Processando..." : isLogin ? "Entrar" : "Criar Conta"}
@@ -284,24 +234,17 @@ const Auth = () => {
           <div className="mt-6 text-center">
             <p className="text-muted-foreground text-sm">
               {isLogin ? "Não tem uma conta?" : "Já tem uma conta?"}{" "}
-              <Button 
-                type="button" 
-                variant="link" 
-                onClick={() => {
-                  setIsLogin(!isLogin);
-                  setPassword("");
-                  setConfirmPassword("");
-                }} 
-                className="text-primary hover:text-primary/80 p-0 h-auto"
-              >
+              <Button type="button" variant="link" onClick={() => {
+              setIsLogin(!isLogin);
+              setPassword("");
+              setConfirmPassword("");
+            }} className="text-primary hover:text-primary/80 p-0 h-auto">
                 {isLogin ? "Criar conta" : "Entrar"}
               </Button>
             </p>
           </div>
         </div>
       </div>
-    </div>
-  );
+    </div>;
 };
-
 export default Auth;
