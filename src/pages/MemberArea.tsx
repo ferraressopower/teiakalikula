@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Header } from '@/components/Header';
 import { Sidebar } from '@/components/Sidebar';
-import { RightSidebar } from '@/components/RightSidebar';
 import { BannerSlider } from '@/components/member-area/BannerSlider';
 import { CourseGrid } from '@/components/member-area/CourseGrid';
 import { ManageBannersModal } from '@/components/modals/ManageBannersModal';
@@ -75,10 +74,10 @@ const MemberArea = () => {
           </div>
         </div>
       ) : (
-        // Layout Desktop
+        // Layout Desktop - Sem RightSidebar para ocupar tela cheia
         <div className="flex w-full">
           <Sidebar />
-          <div className="flex-1 max-w-5xl mx-auto p-6 space-y-8">
+          <div className="flex-1 max-w-7xl mx-auto p-6 space-y-8">
             {loading ? (
               <>
                 <Skeleton className="w-full h-80 rounded-xl" />
@@ -104,7 +103,6 @@ const MemberArea = () => {
               </>
             )}
           </div>
-          <RightSidebar />
         </div>
       )}
 
