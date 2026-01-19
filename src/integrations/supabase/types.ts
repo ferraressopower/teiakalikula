@@ -858,7 +858,6 @@ export type Database = {
           gamification_level: number | null
           gamification_points: number | null
           id: string
-          last_seen: string | null
           role: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count: number | null
           updated_at: string
@@ -873,7 +872,6 @@ export type Database = {
           gamification_level?: number | null
           gamification_points?: number | null
           id?: string
-          last_seen?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count?: number | null
           updated_at?: string
@@ -888,7 +886,6 @@ export type Database = {
           gamification_level?: number | null
           gamification_points?: number | null
           id?: string
-          last_seen?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count?: number | null
           updated_at?: string
@@ -1005,50 +1002,6 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
-      }
-      reports: {
-        Row: {
-          created_at: string
-          id: string
-          notes: string | null
-          post_id: string
-          reason: string
-          reported_by: string
-          resolved_at: string | null
-          resolved_by: string | null
-          status: string
-        }
-        Insert: {
-          created_at?: string
-          id?: string
-          notes?: string | null
-          post_id: string
-          reason: string
-          reported_by: string
-          resolved_at?: string | null
-          resolved_by?: string | null
-          status?: string
-        }
-        Update: {
-          created_at?: string
-          id?: string
-          notes?: string | null
-          post_id?: string
-          reason?: string
-          reported_by?: string
-          resolved_at?: string | null
-          resolved_by?: string | null
-          status?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "reports_post_id_fkey"
-            columns: ["post_id"]
-            isOneToOne: false
-            referencedRelation: "posts"
-            referencedColumns: ["id"]
-          },
-        ]
       }
       saved_posts: {
         Row: {
@@ -1444,10 +1397,22 @@ export type Database = {
         Args: { feature_name: string; user_uuid: string }
         Returns: boolean
       }
-      cancel_subscription: { Args: { user_uuid: string }; Returns: boolean }
-      cleanup_expired_trades: { Args: never; Returns: undefined }
-      complete_trade: { Args: { p_chat_id: string }; Returns: string }
-      confirm_trade: { Args: { p_chat_id: string }; Returns: string }
+      cancel_subscription: {
+        Args: { user_uuid: string }
+        Returns: boolean
+      }
+      cleanup_expired_trades: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      complete_trade: {
+        Args: { p_chat_id: string }
+        Returns: string
+      }
+      confirm_trade: {
+        Args: { p_chat_id: string }
+        Returns: string
+      }
       create_activity: {
         Args: {
           p_action_text: string
@@ -1474,7 +1439,10 @@ export type Database = {
         }
         Returns: string
       }
-      get_monthly_quiz_count: { Args: { user_uuid: string }; Returns: number }
+      get_monthly_quiz_count: {
+        Args: { user_uuid: string }
+        Returns: number
+      }
       get_user_role: {
         Args: { user_uuid: string }
         Returns: Database["public"]["Enums"]["user_role"]
@@ -1497,12 +1465,18 @@ export type Database = {
           user_id: string
         }[]
       }
-      increment_quiz_count: { Args: { user_uuid: string }; Returns: number }
+      increment_quiz_count: {
+        Args: { user_uuid: string }
+        Returns: number
+      }
       increment_successful_trades: {
         Args: { p_chat_id: string }
         Returns: undefined
       }
-      schedule_cleanup: { Args: never; Returns: undefined }
+      schedule_cleanup: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
     }
     Enums: {
       subscription_plan: "free" | "monthly" | "intermediate" | "premium"

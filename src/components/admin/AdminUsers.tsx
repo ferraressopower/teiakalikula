@@ -1,8 +1,7 @@
-import { useState, useEffect } from "react";
-import { Search, Mail, Shield, Ban, Tag, Activity, Trophy, RefreshCw } from "lucide-react";
+import { Search, MoreHorizontal, Shield, UserX, Crown, Mail, Plus } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -12,41 +11,40 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   Dialog,
   DialogContent,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogFooter,
+  DialogTrigger,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
 
 interface User {
   id: string;
-  user_id: string;
-  display_name: string | null;
+  display_name: string;
   email: string;
   role: 'admin' | 'user';
-  avatar_url: string | null;
+  avatar_url?: string;
   created_at: string;
-  gamification_level: number | null;
-  successful_trades_count: number | null;
-  quizzes_completed: number;
-  quizzes_perfect: number;
 }
 
 export function AdminUsers() {
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [manageDialogOpen, setManageDialogOpen] = useState(false);
+  const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteRole, setInviteRole] = useState<'admin' | 'user'>('user');
   const { toast } = useToast();
-  const navigate = useNavigate();
 
   useEffect(() => {
     fetchUsers();
@@ -54,67 +52,54 @@ export function AdminUsers() {
 
   const fetchUsers = async () => {
     try {
-      // Get profiles with stats
-      const { data: profilesData, error: profilesError } = await supabase
+      const { data, error } = await supabase
         .from('profiles')
-        .select(`
-          *,
-          user_stats(quizzes_completed)
-        `)
+        .select('*')
         .order('created_at', { ascending: false });
-
-      if (profilesError) throw profilesError;
-
-      const profiles = profilesData || [];
-
-      // Get auth users
-      const { data: { users: authUsers }, error: authError } = await supabase.auth.admin.listUsers();
-
-      if (authError) {
-        console.error('Error fetching auth users:', authError);
-      }
-
-      // Get quiz completions for perfect scores
-      const { data: perfectScores } = await supabase
-        .from('quiz_completions')
-        .select('user_id, score')
-        .eq('score', 100);
-
-      const perfectScoresByUser = perfectScores?.reduce((acc: any, score) => {
-        acc[score.user_id] = (acc[score.user_id] || 0) + 1;
-        return acc;
-      }, {});
-
-      // Merge data
-      const mergedUsers: User[] = profiles.map((profile: any) => {
-        const authUser = authUsers?.find((u: any) => u.id === profile.user_id);
-        const stats = Array.isArray(profile.user_stats) ? profile.user_stats[0] : profile.user_stats;
-        
-        return {
-          id: profile.id,
-          user_id: profile.user_id,
-          display_name: profile.display_name,
-          email: authUser?.email || 'N/A',
-          role: profile.role || 'user',
-          avatar_url: profile.avatar_url,
-          created_at: profile.created_at,
-          gamification_level: profile.gamification_level,
-          successful_trades_count: profile.successful_trades_count,
-          quizzes_completed: stats?.quizzes_completed || 0,
-          quizzes_perfect: perfectScoresByUser?.[profile.user_id] || 0
-        };
-      });
-
-      setUsers(mergedUsers);
+      
+      if (error) throw error;
+      
+      // Map profiles to users with proper email fetching
+      const usersData = await Promise.all(
+        (data || []).map(async (profile) => {
+          const { data: userData } = await supabase.auth.admin.getUserById(profile.user_id);
+          return {
+            id: profile.user_id,
+            display_name: profile.display_name || 'Usuário',
+            email: userData.user?.email || 'email@exemplo.com',
+            role: profile.role || 'user',
+            avatar_url: profile.avatar_url,
+            created_at: profile.created_at
+          };
+        })
+      );
+      
+      setUsers(usersData);
     } catch (error) {
       console.error('Error fetching users:', error);
-      toast({
-        title: "Erro",
-        description: "Erro ao carregar usuários",
-        variant: "destructive"
-      });
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleInviteUser = async () => {
+    try {
+      // Here you would typically send an invitation email
+      // For now, we'll just show a success message
+      toast({
+        title: "Convite Enviado",
+        description: `Convite para ${inviteRole} enviado para ${inviteEmail}`
+      });
+      
+      setIsInviteDialogOpen(false);
+      setInviteEmail("");
+      setInviteRole('user');
+    } catch (error) {
+      toast({
+        title: "Erro",
+        description: "Erro ao enviar convite",
+        variant: "destructive"
+      });
     }
   };
 
@@ -129,11 +114,10 @@ export function AdminUsers() {
       
       toast({
         title: "Sucesso",
-        description: `Função do usuário alterada para ${newRole === 'admin' ? 'Administrador' : 'Usuário'}`
+        description: `Função do usuário alterada para ${newRole}`
       });
       
       fetchUsers();
-      setManageDialogOpen(false);
     } catch (error) {
       toast({
         title: "Erro",
@@ -142,157 +126,169 @@ export function AdminUsers() {
       });
     }
   };
-
   const getRoleBadge = (role: string) => {
-    if (role === 'admin') {
-      return <Badge className="bg-primary">Administrador</Badge>;
+    switch (role) {
+      case "admin":
+        return <Badge className="bg-primary text-primary-foreground">Admin</Badge>;
+      case "moderator":
+        return <Badge variant="secondary">Moderador</Badge>;
+      default:
+        return <Badge variant="outline">Usuário</Badge>;
     }
-    return <Badge variant="outline">Usuário</Badge>;
   };
 
-  const handleUserClick = (userId: string) => {
-    navigate(`/profile?user=${userId}`);
+  const getStatusBadge = (status: string) => {
+    return (
+      <div className="flex items-center gap-2">
+        <div className={`h-2 w-2 rounded-full ${status === "online" ? "bg-green-500" : "bg-gray-500"}`} />
+        <span className="text-sm capitalize">{status}</span>
+      </div>
+    );
   };
-
-  const filteredUsers = users.filter(user => 
-    user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    user.display_name?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h2 className="text-2xl font-bold">Gestão de Usuários</h2>
-        <p className="text-muted-foreground">Lista completa de usuários da comunidade</p>
+      {/* Header and Filters */}
+      <div className="flex flex-col sm:flex-row gap-4 justify-between">
+        <div>
+          <h2 className="text-2xl font-bold">Gestão de Admins e Moderadores</h2>
+          <p className="text-muted-foreground">Gerencie usuários e suas permissões na comunidade</p>
+        </div>
+        
+        <Dialog open={isInviteDialogOpen} onOpenChange={setIsInviteDialogOpen}>
+          <DialogTrigger asChild>
+            <Button className="gap-2">
+              <Mail className="h-4 w-4" />
+              Enviar Convite
+            </Button>
+          </DialogTrigger>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Convidar Novo Administrador/Moderador</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="inviteEmail">Email</Label>
+                <Input
+                  id="inviteEmail"
+                  type="email"
+                  value={inviteEmail}
+                  onChange={(e) => setInviteEmail(e.target.value)}
+                  placeholder="usuario@email.com"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="inviteRole">Função</Label>
+                <Select value={inviteRole} onValueChange={(value: any) => setInviteRole(value)}>
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="user">Usuário</SelectItem>
+                    <SelectItem value="admin">Administrador</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex gap-2 justify-end">
+                <Button variant="outline" onClick={() => setIsInviteDialogOpen(false)}>
+                  Cancelar
+                </Button>
+                <Button onClick={handleInviteUser}>
+                  Enviar Convite
+                </Button>
+              </div>
+            </div>
+          </DialogContent>
+        </Dialog>
       </div>
 
-      {/* Search */}
       <Card>
         <CardHeader>
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input 
-              placeholder="Buscar por e-mail ou nome..." 
-              className="pl-9"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
+          <div className="flex flex-col sm:flex-row gap-4 justify-between">
+            <div className="relative flex-1 max-w-sm">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input 
+                placeholder="Buscar usuários..." 
+                className="pl-9"
+              />
+            </div>
+            <div className="flex gap-2">
+              <Select>
+                <SelectTrigger className="w-32">
+                  <SelectValue placeholder="Função" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todas</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="moderator">Moderador</SelectItem>
+                  <SelectItem value="user">Usuário</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select>
+                <SelectTrigger className="w-32">
+                  <SelectValue placeholder="Status" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Todos</SelectItem>
+                  <SelectItem value="online">Online</SelectItem>
+                  <SelectItem value="offline">Offline</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
-          {loading ? (
-            <div className="text-center py-8 text-muted-foreground">Carregando usuários...</div>
-          ) : (
-            <div className="space-y-3">
-              {filteredUsers.map((user) => (
-                <div key={user.id} className="flex items-center justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors">
-                  <div className="flex items-center gap-4 flex-1">
-                    <Avatar 
-                      className="h-12 w-12 cursor-pointer hover:scale-105 transition-transform"
-                      onClick={() => handleUserClick(user.user_id)}
-                    >
-                      <AvatarImage src={user.avatar_url || undefined} />
-                      <AvatarFallback>{user.display_name?.[0] || 'U'}</AvatarFallback>
+          <div className="space-y-4">
+            {loading ? (
+              <div className="text-center py-4">Carregando usuários...</div>
+            ) : (
+              users.map((user) => (
+                <div key={user.id} className="flex items-center justify-between p-4 border border-border rounded-lg">
+                  <div className="flex items-center gap-4">
+                    <Avatar>
+                      <AvatarImage src={user.avatar_url} />
+                      <AvatarFallback>{user.display_name.slice(0, 2)}</AvatarFallback>
                     </Avatar>
-                    <div className="flex-1">
+                    <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="font-medium">{user.display_name || 'Usuário'}</h3>
+                        <h3 className="font-medium">{user.display_name}</h3>
                         {getRoleBadge(user.role)}
                       </div>
                       <p className="text-sm text-muted-foreground">{user.email}</p>
-                      <div className="flex items-center gap-4 mt-1 text-xs text-muted-foreground">
-                        <span>Cadastro: {new Date(user.created_at).toLocaleDateString('pt-BR')}</span>
-                        <span className="flex items-center gap-1">
-                          <Trophy className="h-3 w-3" />
-                          Nível {user.gamification_level || 1}
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Activity className="h-3 w-3" />
-                          {user.quizzes_completed} quizzes
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <Badge variant="outline" className="text-xs px-1 py-0">
-                            {user.quizzes_perfect} perfeitos
-                          </Badge>
-                        </span>
-                        <span className="flex items-center gap-1">
-                          <RefreshCw className="h-3 w-3" />
-                          {user.successful_trades_count || 0} trocas
+                      <div className="flex items-center gap-4 mt-1">
+                        <span className="text-sm text-muted-foreground">
+                          Desde {new Date(user.created_at).toLocaleDateString('pt-BR')}
                         </span>
                       </div>
                     </div>
                   </div>
-                  <Button 
-                    variant="outline" 
-                    size="sm"
-                    onClick={() => {
-                      setSelectedUser(user);
-                      setManageDialogOpen(true);
-                    }}
-                  >
-                    Gerenciar Usuário
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="ghost" size="sm">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onClick={() => handleRoleChange(user.id, 'user')}>
+                        <Shield className="h-4 w-4 mr-2" />
+                        Remover Privilégios
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => handleRoleChange(user.id, 'admin')}>
+                        <Crown className="h-4 w-4 mr-2" />
+                        Tornar Admin
+                      </DropdownMenuItem>
+                      <DropdownMenuItem>
+                        <UserX className="h-4 w-4 mr-2" />
+                        Suspender Usuário
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-              ))}
-            </div>
-          )}
+              ))
+            )}
+          </div>
         </CardContent>
       </Card>
-
-      {/* Manage User Dialog */}
-      <Dialog open={manageDialogOpen} onOpenChange={setManageDialogOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Gerenciar Usuário</DialogTitle>
-            <DialogDescription>
-              {selectedUser?.display_name} - {selectedUser?.email}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <Tag className="h-4 w-4" />
-                Tags do Sistema
-              </Label>
-              <div className="space-y-2">
-                <Button 
-                  variant={selectedUser?.role === 'admin' ? 'default' : 'outline'}
-                  className="w-full justify-start"
-                  onClick={() => selectedUser && handleRoleChange(selectedUser.user_id, 'admin')}
-                >
-                  <Shield className="h-4 w-4 mr-2" />
-                  Administrador (privilégios totais)
-                </Button>
-                <Button 
-                  variant={selectedUser?.role === 'user' ? 'default' : 'outline'}
-                  className="w-full justify-start"
-                  onClick={() => selectedUser && handleRoleChange(selectedUser.user_id, 'user')}
-                >
-                  Usuário (acesso padrão)
-                </Button>
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              <Label>Ações</Label>
-              <div className="space-y-2">
-                <Button variant="outline" className="w-full justify-start">
-                  <Mail className="h-4 w-4 mr-2" />
-                  Enviar e-mail manual
-                </Button>
-                <Button variant="outline" className="w-full justify-start" onClick={() => handleUserClick(selectedUser?.user_id || '')}>
-                  Ver histórico do usuário
-                </Button>
-                <Button variant="destructive" className="w-full justify-start">
-                  <Ban className="h-4 w-4 mr-2" />
-                  Banir usuário
-                </Button>
-              </div>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }

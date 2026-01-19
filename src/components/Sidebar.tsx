@@ -13,7 +13,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useMemo, useEffect } from "react";
 import { useSubscription } from "@/hooks/useSubscription";
 import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
-import { useUserPermissions } from "@/hooks/useUserPermissions";
 const navigationItems = [{
   icon: Home,
   label: "Início",
@@ -66,7 +65,6 @@ export function Sidebar() {
     hasUsers
   } = useRealRanking();
   const { canAccessFeature, loading: subscriptionLoading } = useSubscription();
-  const { permissions } = useUserPermissions();
 
   // Marcar espaço como lido quando navegado
   useEffect(() => {
@@ -156,27 +154,6 @@ export function Sidebar() {
               </Button>
             );
           })}
-
-          {/* Admin Panel - Separado visualmente */}
-          {permissions.isAdmin && (
-            <>
-              <div className="my-2 border-t border-border/50" />
-              <Button 
-                variant={location.pathname === '/admin' ? "gaming" : "ghost"} 
-                className={`w-full justify-start h-11 ${
-                  location.pathname === '/admin'
-                    ? "bg-primary/20 border-primary text-primary" 
-                    : "text-primary hover:bg-primary/20"
-                }`}
-                asChild
-              >
-                <Link to="/admin">
-                  <Shield className="h-5 w-5 mr-3" />
-                  <span className="flex-1 text-left font-semibold">Painel Admin</span>
-                </Link>
-              </Button>
-            </>
-          )}
         </div>
       </div>
 
