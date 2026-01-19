@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Header } from '@/components/Header';
 import { Sidebar } from '@/components/Sidebar';
+import { AnimatedStrip } from '@/components/member-area/AnimatedStrip';
 import { BannerSlider } from '@/components/member-area/BannerSlider';
 import { CourseGrid } from '@/components/member-area/CourseGrid';
 import { ManageBannersModal } from '@/components/modals/ManageBannersModal';
@@ -61,6 +62,7 @@ const MemberArea = () => {
               </>
             ) : (
               <>
+                <AnimatedStrip />
                 <BannerSlider
                   banners={banners}
                   onEditClick={() => setBannersModalOpen(true)}
@@ -92,6 +94,7 @@ const MemberArea = () => {
               </>
             ) : (
               <>
+                <AnimatedStrip />
                 <BannerSlider
                   banners={banners}
                   onEditClick={() => setBannersModalOpen(true)}
