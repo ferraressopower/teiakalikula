@@ -2,24 +2,7 @@ import { CourseLesson } from '@/hooks/useCourseDetail';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Play, CheckCircle, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
-
-// Converts YouTube/Vimeo URLs to embed format
-function getEmbedUrl(url: string): string {
-  // YouTube: watch?v=, youtu.be/, embed/
-  const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  if (youtubeMatch) {
-    return `https://www.youtube.com/embed/${youtubeMatch[1]}`;
-  }
-  
-  // Vimeo: vimeo.com/VIDEO_ID ou player.vimeo.com/video/
-  const vimeoMatch = url.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
-  if (vimeoMatch) {
-    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
-  }
-  
-  // Return as-is for other URLs
-  return url;
-}
+import { CustomVideoPlayer } from './CustomVideoPlayer';
 
 interface LessonPlayerProps {
   lesson: CourseLesson | null;
@@ -45,16 +28,11 @@ export function LessonPlayer({ lesson, onComplete, onNext, onPrev }: LessonPlaye
   return (
     <Card className="bg-card border-border overflow-hidden">
       {/* Video Player Area */}
-      <div className="aspect-video bg-black relative">
+      <div className="bg-black relative">
         {lesson.video_url ? (
-          <iframe
-            src={getEmbedUrl(lesson.video_url)}
-            className="w-full h-full"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen
-          />
+          <CustomVideoPlayer url={lesson.video_url} />
         ) : (
-          <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
+          <div className="aspect-video w-full flex items-center justify-center bg-gradient-to-br from-primary/20 to-primary/5">
             <div className="text-center text-muted-foreground">
               <FileText className="h-16 w-16 mx-auto mb-4 opacity-50" />
               <p>Esta aula não possui vídeo</p>
