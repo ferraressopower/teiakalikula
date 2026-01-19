@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@14.21.0";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { corsHeaders } from "../_shared/cors.ts";
 
 const logStep = (step: string, details?: any) => {
@@ -8,17 +8,22 @@ const logStep = (step: string, details?: any) => {
   console.log(`[CHECK-SUBSCRIPTION] ${step}${detailsStr}`);
 };
 
+// Helper para decodificar JWT e extrair claims
+function decodeJwt(token: string): { sub: string; email: string } | null {
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) return null;
+    const payload = JSON.parse(atob(parts[1]));
+    return { sub: payload.sub, email: payload.email };
+  } catch {
+    return null;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
-
-  // Client para validar o token do usuário
-  const supabaseAuth = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_ANON_KEY") ?? "",
-    { auth: { persistSession: false } }
-  );
 
   // Client com service role para operações no banco
   const supabaseAdmin = createClient(
@@ -35,16 +40,14 @@ serve(async (req) => {
 
     const token = authHeader.replace("Bearer ", "");
     
-    // Usar getClaims() que é mais resiliente que getUser()
-    const { data: claimsData, error: claimsError } = await supabaseAuth.auth.getClaims(token);
-    if (claimsError || !claimsData?.claims) {
-      throw new Error(`Authentication error: ${claimsError?.message || 'Invalid token'}`);
+    // Decodificar JWT para extrair claims
+    const claims = decodeJwt(token);
+    if (!claims || !claims.sub || !claims.email) {
+      throw new Error("Invalid token: could not extract user info");
     }
 
-    const userId = claimsData.claims.sub as string;
-    const email = claimsData.claims.email as string;
-    
-    if (!email) throw new Error("User email not available in token");
+    const userId = claims.sub;
+    const email = claims.email;
 
     logStep("User authenticated", { userId, email });
 
