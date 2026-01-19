@@ -122,25 +122,6 @@ export function BannerSlider({ banners, onEditClick }: BannerSliderProps) {
         </>
       )}
 
-      {/* Dots Indicator */}
-      {banners.length > 1 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-          {banners.map((_, index) => (
-            <button
-              key={index}
-              className={`w-2 h-2 rounded-full transition-all ${
-                index === currentIndex
-                  ? 'bg-white w-6'
-                  : 'bg-white/50 hover:bg-white/75'
-              }`}
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurrentIndex(index);
-              }}
-            />
-          ))}
-        </div>
-      )}
 
       {/* Admin Edit Button */}
       {permissions.isAdmin && onEditClick && (
