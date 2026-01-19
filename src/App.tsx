@@ -1,4 +1,3 @@
-
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -7,6 +6,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { UserProfileProvider } from "@/contexts/UserProfileContext";
 import { GroupProvider } from "@/contexts/GroupContext";
+import { ThemeInitializer } from "@/components/ThemeInitializer";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Groups from "./pages/Groups";
@@ -20,7 +20,6 @@ import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
 import Admin from "./pages/Admin";
 import Notifications from "./pages/Notifications";
-
 import Achievements from "./pages/Achievements";
 import Destaque from "./pages/Destaque";
 import Learning from "./pages/Learning";
@@ -33,120 +32,122 @@ import Auth from "./pages/Auth";
 const queryClient = new QueryClient();
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <BrowserRouter>
-        <AuthProvider>
-          <UserProfileProvider>
-            <GroupProvider>
-              <Toaster />
-              <Sonner />
-              <Routes>
-                <Route path="/auth" element={<Auth />} />
-                <Route path="/" element={
-                  <ProtectedRoute>
-                    <Index />
-                  </ProtectedRoute>
-                } />
-                <Route path="/member-area" element={
-                  <ProtectedRoute>
-                    <MemberArea />
-                  </ProtectedRoute>
-                } />
-                <Route path="/course/:courseId" element={
-                  <ProtectedRoute>
-                    <CourseDetail />
-                  </ProtectedRoute>
-                } />
-                <Route path="/groups" element={
-                  <ProtectedRoute>
-                    <Groups />
-                  </ProtectedRoute>
-                } />
-                <Route path="/groups/:id" element={
-                  <ProtectedRoute>
-                    <GroupDetail />
-                  </ProtectedRoute>
-                } />
-                <Route path="/trending" element={
-                  <ProtectedRoute>
-                    <Trending />
-                  </ProtectedRoute>
-                } />
-                <Route path="/activity" element={
-                  <ProtectedRoute>
-                    <Activity />
-                  </ProtectedRoute>
-                } />
-                <Route path="/ranking" element={
-                  <ProtectedRoute>
-                    <Ranking />
-                  </ProtectedRoute>
-                } />
-                <Route path="/saved" element={
-                  <ProtectedRoute>
-                    <Saved />
-                  </ProtectedRoute>
-                } />
-                <Route path="/profile" element={
-                  <ProtectedRoute>
-                    <Profile />
-                  </ProtectedRoute>
-                } />
-                <Route path="/profile/:userId" element={
-                  <ProtectedRoute>
-                    <Profile />
-                  </ProtectedRoute>
-                } />
-                <Route path="/settings" element={
-                  <ProtectedRoute>
-                    <Settings />
-                  </ProtectedRoute>
-                } />
-                <Route path="/admin" element={
-                  <ProtectedRoute>
-                    <Admin />
-                  </ProtectedRoute>
-                } />
-                <Route path="/notifications" element={
-                  <ProtectedRoute>
-                    <Notifications />
-                  </ProtectedRoute>
-                } />
-                <Route path="/user-saved" element={
-                  <ProtectedRoute>
-                    <UserSaved />
-                  </ProtectedRoute>
-                } />
-                <Route path="/achievements" element={
-                  <ProtectedRoute>
-                    <Achievements />
-                  </ProtectedRoute>
-                } />
-                <Route path="/destaque/:slug" element={
-                  <ProtectedRoute>
-                    <Destaque />
-                  </ProtectedRoute>
-                } />
-                <Route path="/learning" element={
-                  <ProtectedRoute>
-                    <Learning />
-                  </ProtectedRoute>
-                } />
-                <Route path="/herb-trade-map" element={
-                  <ProtectedRoute>
-                    <HerbTradeMap />
-                  </ProtectedRoute>
-                } />
-                {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-            </GroupProvider>
-          </UserProfileProvider>
-        </AuthProvider>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+  <ThemeInitializer>
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <BrowserRouter>
+          <AuthProvider>
+            <UserProfileProvider>
+              <GroupProvider>
+                <Toaster />
+                <Sonner />
+                <Routes>
+                  <Route path="/auth" element={<Auth />} />
+                  <Route path="/" element={
+                    <ProtectedRoute>
+                      <Index />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/member-area" element={
+                    <ProtectedRoute>
+                      <MemberArea />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/course/:courseId" element={
+                    <ProtectedRoute>
+                      <CourseDetail />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/groups" element={
+                    <ProtectedRoute>
+                      <Groups />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/groups/:id" element={
+                    <ProtectedRoute>
+                      <GroupDetail />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/trending" element={
+                    <ProtectedRoute>
+                      <Trending />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/activity" element={
+                    <ProtectedRoute>
+                      <Activity />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/ranking" element={
+                    <ProtectedRoute>
+                      <Ranking />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/saved" element={
+                    <ProtectedRoute>
+                      <Saved />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/profile" element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/profile/:userId" element={
+                    <ProtectedRoute>
+                      <Profile />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/settings" element={
+                    <ProtectedRoute>
+                      <Settings />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/admin" element={
+                    <ProtectedRoute>
+                      <Admin />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/notifications" element={
+                    <ProtectedRoute>
+                      <Notifications />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/user-saved" element={
+                    <ProtectedRoute>
+                      <UserSaved />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/achievements" element={
+                    <ProtectedRoute>
+                      <Achievements />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/destaque/:slug" element={
+                    <ProtectedRoute>
+                      <Destaque />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/learning" element={
+                    <ProtectedRoute>
+                      <Learning />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/herb-trade-map" element={
+                    <ProtectedRoute>
+                      <HerbTradeMap />
+                    </ProtectedRoute>
+                  } />
+                  {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+                  <Route path="*" element={<NotFound />} />
+                </Routes>
+              </GroupProvider>
+            </UserProfileProvider>
+          </AuthProvider>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ThemeInitializer>
 );
 
 export default App;
