@@ -16,11 +16,12 @@ interface CourseCardProps {
 }
 
 export function CourseCard({ course, progress }: CourseCardProps) {
-  const { subscription } = useSubscription();
-  const { permissions } = useUserPermissions();
+  const { subscription, loading: subscriptionLoading } = useSubscription();
+  const { permissions, loading: permissionsLoading } = useUserPermissions();
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const navigate = useNavigate();
 
+  const isLoading = subscriptionLoading || permissionsLoading;
   const isSubscriber = subscription?.subscribed && subscription.subscription_tier !== 'free';
   const hasAccess = permissions.isAdmin || isSubscriber;
 
@@ -28,6 +29,9 @@ export function CourseCard({ course, progress }: CourseCardProps) {
   const isCompleted = progress && progress.percentage === 100;
 
   const handleClick = () => {
+    // Block clicks while loading to prevent showing upgrade modal incorrectly
+    if (isLoading) return;
+    
     if (hasAccess) {
       navigate(`/course/${course.id}`);
     } else {
@@ -65,11 +69,11 @@ export function CourseCard({ course, progress }: CourseCardProps) {
         {/* Play Button */}
         <div className="absolute inset-0 flex items-center justify-center">
           <div className={`w-16 h-16 rounded-full flex items-center justify-center transition-all duration-300 ${
-            hasAccess 
+            isLoading || hasAccess 
               ? 'bg-gradient-to-r from-primary to-accent' 
               : 'bg-muted/90'
           }`}>
-            {hasAccess ? (
+            {isLoading || hasAccess ? (
               <Play className="h-7 w-7 text-primary-foreground ml-1" />
             ) : (
               <Lock className="h-6 w-6 text-muted-foreground" />
