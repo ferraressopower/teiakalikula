@@ -128,22 +128,32 @@ export function ManageBannersModal({ isOpen, onClose }: ManageBannersModalProps)
                   <div className="flex items-start gap-4">
                     <GripVertical className="h-5 w-5 text-muted-foreground mt-1 cursor-move" />
                     
-                    <div className="flex-1 space-y-2">
-                      <Input
-                        value={banner.title}
-                        onChange={(e) => handleUpdateBanner(banner.id, { title: e.target.value })}
-                        placeholder="Título"
-                      />
-                      <Input
+                    <div className="flex-1 space-y-3">
+                      <div>
+                        <Label className="text-xs">Título</Label>
+                        <Input
+                          value={banner.title}
+                          onChange={(e) => handleUpdateBanner(banner.id, { title: e.target.value })}
+                          placeholder="Título"
+                        />
+                      </div>
+                      
+                      <ImageUploadField
+                        label="Imagem"
+                        dimensions={BANNER_DIMENSIONS}
+                        folder="banners"
                         value={banner.image_url}
-                        onChange={(e) => handleUpdateBanner(banner.id, { image_url: e.target.value })}
-                        placeholder="URL da imagem"
+                        onChange={(url) => handleUpdateBanner(banner.id, { image_url: url })}
                       />
-                      <Input
-                        value={banner.link_url || ''}
-                        onChange={(e) => handleUpdateBanner(banner.id, { link_url: e.target.value })}
-                        placeholder="Link (opcional)"
-                      />
+                      
+                      <div>
+                        <Label className="text-xs">Link (opcional)</Label>
+                        <Input
+                          value={banner.link_url || ''}
+                          onChange={(e) => handleUpdateBanner(banner.id, { link_url: e.target.value })}
+                          placeholder="/learning ou https://..."
+                        />
+                      </div>
                       
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -166,16 +176,6 @@ export function ManageBannersModal({ isOpen, onClose }: ManageBannersModalProps)
                       </div>
                     </div>
 
-                    {/* Preview */}
-                    <div className="w-24 h-16 rounded overflow-hidden bg-muted flex-shrink-0">
-                      {banner.image_url && (
-                        <img
-                          src={banner.image_url}
-                          alt={banner.title}
-                          className="w-full h-full object-cover"
-                        />
-                      )}
-                    </div>
                   </div>
                 </Card>
               ))

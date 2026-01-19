@@ -82,8 +82,8 @@ export function BannerSlider({ banners, onEditClick }: BannerSliderProps) {
               alt={banner.title}
               className="w-full h-full object-cover"
             />
-            {/* Overlay gradient */}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
+            {/* Overlay gradient - smooth fade to background */}
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 via-15% to-transparent" />
             {/* Title */}
             <div className="absolute bottom-6 left-6 right-6">
               <h2 className="text-white text-xl md:text-2xl lg:text-3xl font-bold drop-shadow-lg">
