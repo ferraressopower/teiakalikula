@@ -8,53 +8,59 @@ All colors MUST be HSL.
 
 @layer base {
   :root {
-    /* Dark gaming theme */
-    --background: 222 15% 8%;
+    /* Dark gaming theme - Teia Kali Kula Sampradaya */
+    --background: 0 0% 6%;
     --foreground: 210 40% 98%;
 
-    --card: 222 15% 10%;
+    --card: 0 0% 8%;
     --card-foreground: 210 40% 95%;
 
-    --popover: 222 15% 12%;
+    --popover: 0 0% 10%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 120 50% 35%; /* Verde */
+    /* Primary: Vermelho */
+    --primary: 0 75% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 30 25% 25%; /* Marrom escuro */
+    /* Secondary: Marrom (paleta secundária) */
+    --secondary: 30 25% 25%;
     --secondary-foreground: 0 0% 90%;
 
-    --muted: 0 0% 15%; /* Preto acinzentado */
+    --muted: 0 0% 15%;
     --muted-foreground: 0 0% 65%;
 
-    --accent: 30 60% 45%; /* Marrom médio */
+    /* Accent: Laranja */
+    --accent: 25 95% 55%;
     --accent-foreground: 0 0% 100%;
 
     --destructive: 0 75% 60%;
     --destructive-foreground: 210 40% 98%;
 
-    --border: 0 0% 20%; /* Bordas sutis */
-    --input: 222 15% 15%;
-    --ring: 120 50% 35%;
+    --border: 0 0% 20%;
+    --input: 0 0% 12%;
+    --ring: 0 75% 50%;
 
     --radius: 0.75rem;
 
-    /* Gaming specific colors */
-    --neon-green: 120 80% 50%; /* Verde neon */
-    --neon-brown: 30 80% 50%; /* Marrom neon */
-    --neon-lime: 90 80% 60%; /* Verde limão */
-    --gaming-dark: 0 0% 8%; /* Preto profundo */
-    --gaming-surface: 0 0% 12%; /* Preto acinzentado */
+    /* Gaming specific colors - Nova paleta */
+    --neon-red: 0 100% 60%;
+    --neon-orange: 25 100% 60%;
+    --neon-lime: 90 80% 60%;
+    /* Cores secundárias (verde/marrom) */
+    --neon-green: 120 80% 50%;
+    --neon-brown: 30 80% 50%;
+    --gaming-dark: 0 0% 6%;
+    --gaming-surface: 0 0% 10%;
     
     /* Gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(120 50% 35%), hsl(30 60% 45%));
-    --gradient-gaming: linear-gradient(145deg, hsl(0 0% 10%), hsl(0 0% 15%));
-    --gradient-neon: linear-gradient(90deg, hsl(120 80% 50%), hsl(30 80% 50%));
+    --gradient-primary: linear-gradient(135deg, hsl(0 75% 50%), hsl(25 95% 55%));
+    --gradient-gaming: linear-gradient(145deg, hsl(0 0% 8%), hsl(0 0% 12%));
+    --gradient-neon: linear-gradient(90deg, hsl(0 100% 60%), hsl(25 100% 60%));
     
     /* Shadows */
-    --shadow-glow: 0 0 30px hsl(120 50% 35% / 0.3);
-    --shadow-card: 0 8px 32px hsl(0 0% 6% / 0.5);
-    --shadow-neon: 0 0 20px hsl(120 80% 50% / 0.4);
+    --shadow-glow: 0 0 30px hsl(0 75% 50% / 0.3);
+    --shadow-card: 0 8px 32px hsl(0 0% 4% / 0.5);
+    --shadow-neon: 0 0 20px hsl(0 100% 60% / 0.4);
     
     /* Animations */
     --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
