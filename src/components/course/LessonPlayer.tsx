@@ -3,6 +3,24 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Play, CheckCircle, ChevronLeft, ChevronRight, FileText } from 'lucide-react';
 
+// Converts YouTube/Vimeo URLs to embed format
+function getEmbedUrl(url: string): string {
+  // YouTube: watch?v=, youtu.be/, embed/
+  const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  if (youtubeMatch) {
+    return `https://www.youtube.com/embed/${youtubeMatch[1]}`;
+  }
+  
+  // Vimeo: vimeo.com/VIDEO_ID ou player.vimeo.com/video/
+  const vimeoMatch = url.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}`;
+  }
+  
+  // Return as-is for other URLs
+  return url;
+}
+
 interface LessonPlayerProps {
   lesson: CourseLesson | null;
   onComplete: () => void;
@@ -30,7 +48,7 @@ export function LessonPlayer({ lesson, onComplete, onNext, onPrev }: LessonPlaye
       <div className="aspect-video bg-black relative">
         {lesson.video_url ? (
           <iframe
-            src={lesson.video_url}
+            src={getEmbedUrl(lesson.video_url)}
             className="w-full h-full"
             allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
             allowFullScreen
