@@ -9,6 +9,7 @@ export interface MemberBanner {
   link_url: string | null;
   display_order: number;
   is_active: boolean;
+  image_position?: string;
 }
 
 export interface Course {
