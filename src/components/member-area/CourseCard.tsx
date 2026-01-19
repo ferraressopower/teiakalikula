@@ -3,6 +3,7 @@ import { Play, Lock, Crown } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useSubscription } from '@/hooks/useSubscription';
+import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { UpgradeModal } from '@/components/modals/UpgradeModal';
 import { Course } from '@/hooks/useMemberArea';
 import { useNavigate } from 'react-router-dom';
@@ -13,10 +14,14 @@ interface CourseCardProps {
 
 export function CourseCard({ course }: CourseCardProps) {
   const { subscription } = useSubscription();
+  const { permissions } = useUserPermissions();
   const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const navigate = useNavigate();
 
-  const hasAccess = subscription?.subscribed && subscription.subscription_tier === 'pro';
+  // Admins sempre têm acesso
+  // Assinantes de qualquer plano pago (não-free) têm acesso
+  const isSubscriber = subscription?.subscribed && subscription.subscription_tier !== 'free';
+  const hasAccess = permissions.isAdmin || isSubscriber;
 
   const handleClick = () => {
     if (hasAccess) {
