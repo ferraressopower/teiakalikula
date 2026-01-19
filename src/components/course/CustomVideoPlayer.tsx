@@ -1,10 +1,72 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { Play, Pause, Volume2, VolumeX, Maximize2, Minimize2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Play, Pause, Maximize2, Minimize2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface CustomVideoPlayerProps {
   url: string;
   onEnded?: () => void;
+}
+
+declare global {
+  interface Window {
+    YT?: any;
+    onYouTubeIframeAPIReady?: () => void;
+  }
+}
+
+let youtubeApiPromise: Promise<void> | null = null;
+
+function loadYouTubeIframeAPI(): Promise<void> {
+  if (youtubeApiPromise) return youtubeApiPromise;
+
+  youtubeApiPromise = new Promise<void>((resolve) => {
+    const resolveWhenReady = () => {
+      // Handles cases where the global callback already fired earlier.
+      const poll = window.setInterval(() => {
+        if (window.YT?.Player) {
+          window.clearInterval(poll);
+          resolve();
+        }
+      }, 50);
+    };
+
+    if (window.YT?.Player) {
+      resolve();
+      return;
+    }
+
+    const src = 'https://www.youtube.com/iframe_api';
+    const existing = document.querySelector<HTMLScriptElement>(`script[src="${src}"]`);
+
+    if (!existing) {
+      const script = document.createElement('script');
+      script.src = src;
+      document.body.appendChild(script);
+    }
+
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = () => {
+      prev?.();
+      resolveWhenReady();
+    };
+
+    resolveWhenReady();
+  });
+
+  return youtubeApiPromise;
+}
+
+function getYouTubeVideoId(url: string): string | null {
+  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+  return match?.[1] ?? null;
+}
+
+function getVimeoEmbedUrl(url: string): string {
+  const vimeoMatch = url.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
+  if (vimeoMatch) {
+    return `https://player.vimeo.com/video/${vimeoMatch[1]}?title=0&byline=0&portrait=0&controls=0`;
+  }
+  return url;
 }
 
 function formatTime(seconds: number): string {
@@ -13,34 +75,11 @@ function formatTime(seconds: number): string {
   return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
 }
 
-function getEmbedUrl(url: string): string {
-  // YouTube: watch?v=, youtu.be/, embed/
-  const youtubeMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  if (youtubeMatch) {
-    return `https://www.youtube.com/embed/${youtubeMatch[1]}?enablejsapi=1&modestbranding=1&rel=0&showinfo=0&controls=0&disablekb=1&iv_load_policy=3`;
-  }
-  
-  // Vimeo
-  const vimeoMatch = url.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
-  if (vimeoMatch) {
-    return `https://player.vimeo.com/video/${vimeoMatch[1]}?title=0&byline=0&portrait=0&controls=0`;
-  }
-  
-  return url;
-}
-
-function isYouTubeUrl(url: string): boolean {
-  return /youtube\.com|youtu\.be/.test(url);
-}
-
-function isVimeoUrl(url: string): boolean {
-  return /vimeo\.com/.test(url);
-}
-
 export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const iframeRef = useRef<HTMLIFrameElement>(null);
   const progressRef = useRef<HTMLDivElement>(null);
+  const ytMountRef = useRef<HTMLDivElement>(null);
+  const ytPlayerRef = useRef<any>(null);
 
   const [playing, setPlaying] = useState(false);
   const [played, setPlayed] = useState(0);
@@ -50,7 +89,9 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
   const [currentTime, setCurrentTime] = useState(0);
 
   const hideControlsTimeout = useRef<NodeJS.Timeout>();
-  const isEmbedPlayer = isYouTubeUrl(url) || isVimeoUrl(url);
+
+  const youTubeVideoId = useMemo(() => getYouTubeVideoId(url), [url]);
+  const isYouTube = !!youTubeVideoId;
 
   const handleMouseMove = useCallback(() => {
     setShowControls(true);
@@ -64,89 +105,107 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
     }
   }, [playing]);
 
-  // YouTube API integration
+  // Create/destroy a real YouTube player so we can read currentTime/duration reliably.
   useEffect(() => {
-    if (!isYouTubeUrl(url)) return;
+    if (!isYouTube || !youTubeVideoId) return;
 
-    const handleMessage = (event: MessageEvent) => {
-      if (event.origin !== 'https://www.youtube.com') return;
-      
-      try {
-        const data = typeof event.data === 'string' ? JSON.parse(event.data) : event.data;
-        
-        if (data.event === 'onStateChange') {
-          if (data.info === 1) setPlaying(true);
-          if (data.info === 2) setPlaying(false);
-          if (data.info === 0) { setPlaying(false); onEnded?.(); }
-        }
-        
-        if (data.event === 'infoDelivery') {
-          if (data.info?.currentTime !== undefined) {
-            setCurrentTime(data.info.currentTime);
-            if (data.info.duration) {
-              setDuration(data.info.duration);
-              setPlayed(data.info.currentTime / data.info.duration);
+    let cancelled = false;
+    let intervalId: number | null = null;
+
+    // Reset UI when changing videos
+    setPlaying(false);
+    setPlayed(0);
+    setDuration(0);
+    setCurrentTime(0);
+
+    loadYouTubeIframeAPI().then(() => {
+      if (cancelled) return;
+      if (!ytMountRef.current) return;
+
+      // Cleanup any previous instance
+      if (ytPlayerRef.current?.destroy) {
+        ytPlayerRef.current.destroy();
+        ytPlayerRef.current = null;
+      }
+      ytMountRef.current.innerHTML = '';
+
+      const player = new window.YT.Player(ytMountRef.current, {
+        videoId: youTubeVideoId,
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          modestbranding: 1,
+          rel: 0,
+          iv_load_policy: 3,
+          disablekb: 1,
+          playsinline: 1,
+        },
+        events: {
+          onReady: (e: any) => {
+            const d = e?.target?.getDuration?.() ?? 0;
+            setDuration(d);
+          },
+          onStateChange: (e: any) => {
+            const ps = window.YT?.PlayerState;
+            if (!ps) return;
+
+            if (e.data === ps.PLAYING) setPlaying(true);
+            if (e.data === ps.PAUSED) setPlaying(false);
+            if (e.data === ps.ENDED) {
+              setPlaying(false);
+              onEnded?.();
             }
-          }
-        }
-      } catch {
-        // Ignore parsing errors
+          },
+        },
+      });
+
+      ytPlayerRef.current = player;
+
+      intervalId = window.setInterval(() => {
+        const p = ytPlayerRef.current;
+        if (!p?.getCurrentTime) return;
+
+        const t = p.getCurrentTime() ?? 0;
+        const d = p.getDuration?.() ?? 0;
+
+        setCurrentTime(t);
+        setDuration(d);
+        setPlayed(d ? t / d : 0);
+      }, 500);
+    });
+
+    return () => {
+      cancelled = true;
+      if (intervalId) window.clearInterval(intervalId);
+      if (ytPlayerRef.current?.destroy) {
+        ytPlayerRef.current.destroy();
+        ytPlayerRef.current = null;
       }
     };
-
-    window.addEventListener('message', handleMessage);
-    return () => window.removeEventListener('message', handleMessage);
-  }, [url, onEnded]);
-
-  // Request time updates from YouTube
-  useEffect(() => {
-    if (!isYouTubeUrl(url) || !iframeRef.current) return;
-
-    const interval = setInterval(() => {
-      if (playing && iframeRef.current?.contentWindow) {
-        iframeRef.current.contentWindow.postMessage(
-          JSON.stringify({ event: 'command', func: 'getCurrentTime' }),
-          '*'
-        );
-        iframeRef.current.contentWindow.postMessage(
-          JSON.stringify({ event: 'command', func: 'getDuration' }),
-          '*'
-        );
-      }
-    }, 500);
-
-    return () => clearInterval(interval);
-  }, [url, playing]);
-
-  const sendYouTubeCommand = (command: string, args?: unknown[]) => {
-    if (iframeRef.current?.contentWindow) {
-      iframeRef.current.contentWindow.postMessage(
-        JSON.stringify({ event: 'command', func: command, args: args || [] }),
-        '*'
-      );
-    }
-  };
+  }, [isYouTube, youTubeVideoId, onEnded]);
 
   const togglePlay = () => {
-    if (isYouTubeUrl(url)) {
-      if (playing) {
-        sendYouTubeCommand('pauseVideo');
-      } else {
-        sendYouTubeCommand('playVideo');
-      }
-      setPlaying(!playing);
+    if (isYouTube) {
+      const p = ytPlayerRef.current;
+      if (!p) return;
+      playing ? p.pauseVideo?.() : p.playVideo?.();
+      return;
     }
+
+    // Non-YouTube providers are embedded in an iframe and can't be controlled here.
   };
 
   const handleSeekClick = (e: React.MouseEvent<HTMLDivElement>) => {
     if (!progressRef.current || !duration) return;
+
     const rect = progressRef.current.getBoundingClientRect();
     const percent = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
     const seekTime = percent * duration;
-    
-    if (isYouTubeUrl(url)) {
-      sendYouTubeCommand('seekTo', [seekTime, true]);
+
+    if (isYouTube) {
+      ytPlayerRef.current?.seekTo?.(seekTime, true);
     }
+
     setPlayed(percent);
     setCurrentTime(seekTime);
   };
@@ -162,7 +221,7 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
     }
   };
 
-  const embedUrl = getEmbedUrl(url);
+  const vimeoUrl = useMemo(() => getVimeoEmbedUrl(url), [url]);
 
   return (
     <div
@@ -171,17 +230,20 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
       onMouseMove={handleMouseMove}
       onMouseLeave={() => playing && setShowControls(false)}
     >
-      {/* Video iframe */}
-      <iframe
-        ref={iframeRef}
-        src={embedUrl}
-        className="w-full h-full"
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-        allowFullScreen
-      />
+      {/* Video */}
+      {isYouTube ? (
+        <div ref={ytMountRef} className="w-full h-full [&_iframe]:w-full [&_iframe]:h-full" />
+      ) : (
+        <iframe
+          src={vimeoUrl}
+          className="w-full h-full"
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+          allowFullScreen
+        />
+      )}
 
-      {/* Big Play Button Overlay - Only when paused */}
-      {!playing && (
+      {/* Big Play Button Overlay (only works for YouTube) */}
+      {isYouTube && !playing && (
         <div
           className="absolute inset-0 flex items-center justify-center cursor-pointer bg-black/40 transition-opacity z-10"
           onClick={togglePlay}
@@ -209,7 +271,6 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
             className="h-full bg-gradient-to-r from-primary to-accent rounded-full relative transition-all"
             style={{ width: `${played * 100}%` }}
           >
-            {/* Seek Handle */}
             <div className="absolute right-0 top-1/2 -translate-y-1/2 w-4 h-4 bg-white rounded-full shadow-md opacity-0 group-hover/progress:opacity-100 transition-opacity transform translate-x-1/2" />
           </div>
         </div>
@@ -217,7 +278,6 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
         {/* Controls Row */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            {/* Play/Pause */}
             <button
               onClick={togglePlay}
               className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
@@ -229,30 +289,26 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
               )}
             </button>
 
-            {/* Time Display */}
             <span className="text-white text-sm font-medium">
               {formatTime(currentTime)} / {formatTime(duration)}
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {/* Fullscreen */}
-            <button
-              onClick={toggleFullscreen}
-              className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="h-5 w-5 text-white" />
-              ) : (
-                <Maximize2 className="h-5 w-5 text-white" />
-              )}
-            </button>
-          </div>
+          <button
+            onClick={toggleFullscreen}
+            className="w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+          >
+            {isFullscreen ? (
+              <Minimize2 className="h-5 w-5 text-white" />
+            ) : (
+              <Maximize2 className="h-5 w-5 text-white" />
+            )}
+          </button>
         </div>
       </div>
 
-      {/* Invisible overlay to capture clicks when playing */}
-      {playing && (
+      {/* Click overlay to pause/play (YouTube only) */}
+      {isYouTube && playing && (
         <div
           className="absolute inset-0 z-10"
           style={{ bottom: '80px' }}
