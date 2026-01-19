@@ -112,9 +112,12 @@ export function ImageUploadField({
       <Label>{label}</Label>
       
       {/* Dimension hint */}
-      <p className="text-xs text-muted-foreground">
-        Dimensões recomendadas: {dimensions.width} x {dimensions.height} pixels
-      </p>
+      <div className="flex items-center gap-2 text-xs">
+        <span className="px-2 py-1 bg-primary/10 rounded text-primary font-medium">
+          {dimensions.width} x {dimensions.height} px
+        </span>
+        <span className="text-muted-foreground">Tamanho ideal</span>
+      </div>
 
       {/* Preview or Upload Area */}
       {value ? (
