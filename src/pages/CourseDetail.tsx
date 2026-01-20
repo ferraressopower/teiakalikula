@@ -27,9 +27,8 @@ const CourseDetail = () => {
   const { subscription, loading: subscriptionLoading } = useSubscription();
   const { permissions, loading: permissionsLoading } = useUserPermissions();
 
-  // Check access
+  // Check access - will be updated once course loads
   const isSubscriber = subscription?.subscribed && subscription.subscription_tier !== 'free';
-  const hasAccess = permissions.isAdmin || isSubscriber;
   const accessLoading = subscriptionLoading || permissionsLoading;
 
   const {
@@ -46,6 +45,9 @@ const CourseDetail = () => {
     toggleCommentLike,
     navigateLesson
   } = useCourseDetail(courseId);
+
+  // Compute hasAccess after course is loaded (includes free courses)
+  const hasAccess = permissions.isAdmin || isSubscriber || course?.is_free;
 
   // Calculate next lesson to watch
   const nextLesson = useMemo((): CourseLesson | null => {
