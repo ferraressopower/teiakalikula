@@ -18,6 +18,7 @@ export interface Course {
   description: string | null;
   cover_image: string | null;
   is_active: boolean;
+  is_free: boolean;
   display_order: number;
 }
 
