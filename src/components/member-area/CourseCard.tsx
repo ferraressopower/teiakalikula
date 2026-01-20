@@ -84,7 +84,7 @@ export function CourseCard({ course, progress }: CourseCardProps) {
 
         {/* Badge: Free course or Pro badge */}
         {course.is_free ? (
-          <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-accent/85 backdrop-blur-sm px-2.5 py-1 rounded-full">
+          <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-gradient-to-r from-primary to-accent backdrop-blur-sm px-2.5 py-1 rounded-full">
             <Gift className="h-3.5 w-3.5 text-white" />
             <span className="text-xs font-medium text-white">Gratuito</span>
           </div>
