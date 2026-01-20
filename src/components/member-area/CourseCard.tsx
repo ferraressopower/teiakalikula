@@ -82,17 +82,19 @@ export function CourseCard({ course, progress }: CourseCardProps) {
           </div>
         </div>
 
-        {/* Badge: Free course or Pro badge */}
-        {course.is_free ? (
-          <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-gradient-to-r from-primary to-accent backdrop-blur-sm px-2.5 py-1 rounded-full">
-            <Gift className="h-3.5 w-3.5 text-white" />
-            <span className="text-xs font-medium text-white">Gratuito</span>
-          </div>
-        ) : !hasAccess && (
-          <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-background/90 backdrop-blur-sm px-2.5 py-1 rounded-full">
-            <Crown className="h-3.5 w-3.5 text-primary" />
-            <span className="text-xs font-medium text-foreground">Pro</span>
-          </div>
+        {/* Badge: Free course or Pro badge - only show for non-subscribers */}
+        {!isSubscriber && !permissions.isAdmin && (
+          course.is_free ? (
+            <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-gradient-to-r from-primary to-accent backdrop-blur-sm px-2.5 py-1 rounded-full">
+              <Gift className="h-3.5 w-3.5 text-white" />
+              <span className="text-xs font-medium text-white">Gratuito</span>
+            </div>
+          ) : (
+            <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-background/90 backdrop-blur-sm px-2.5 py-1 rounded-full">
+              <Crown className="h-3.5 w-3.5 text-primary" />
+              <span className="text-xs font-medium text-foreground">Pro</span>
+            </div>
+          )
         )}
 
         {/* Progress indicators - shown when user has access and started */}
