@@ -519,9 +519,9 @@ export function ManageCourseContentModal({
                           </div>
                         ))}
 
-                        {/* Add Lesson Button or Form */}
-                        {isCreatingLesson === module.id || (editingLesson && editingLesson.moduleId === module.id) ? (
-                          <div className="p-4 space-y-4 bg-background/50">
+                      {/* Add Lesson Button or Form */}
+                      {isCreatingLesson === module.id || (editingLesson && editingLesson.moduleId === module.id) ? (
+                        <div className="p-4 space-y-4 bg-background/50 max-h-[400px] overflow-y-auto">
                             <h4 className="font-medium text-sm">
                               {editingLesson ? 'Editar Aula' : 'Nova Aula'}
                             </h4>
@@ -591,27 +591,27 @@ export function ManageCourseContentModal({
                                 <Label>Aula gratuita (preview)</Label>
                               </div>
                             </div>
-                            <div className="flex gap-2">
-                              <Button
-                                onClick={editingLesson ? handleUpdateLesson : () => handleCreateLesson(module.id)}
-                                disabled={loading || !lessonForm.title.trim()}
-                                size="sm"
-                              >
-                                {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                                {editingLesson ? 'Salvar' : 'Criar Aula'}
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => {
-                                  setIsCreatingLesson(null);
-                                  setEditingLesson(null);
-                                  resetLessonForm();
-                                }}
-                              >
-                                Cancelar
-                              </Button>
-                            </div>
+                          <div className="flex gap-2 sticky bottom-0 bg-background/50 pt-2 pb-1">
+                            <Button
+                              onClick={editingLesson ? handleUpdateLesson : () => handleCreateLesson(module.id)}
+                              disabled={loading || !lessonForm.title.trim()}
+                              size="sm"
+                            >
+                              {loading && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                              {editingLesson ? 'Salvar' : 'Criar Aula'}
+                            </Button>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => {
+                                setIsCreatingLesson(null);
+                                setEditingLesson(null);
+                                resetLessonForm();
+                              }}
+                            >
+                              Cancelar
+                            </Button>
+                          </div>
                           </div>
                         ) : (
                           <Button
