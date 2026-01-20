@@ -65,6 +65,13 @@ const CourseDetail = () => {
   const handleContinueWatching = () => {
     if (nextLesson) {
       setCurrentLesson(nextLesson);
+      // Scroll para o player de vídeo
+      setTimeout(() => {
+        const playerElement = document.getElementById('lesson-player');
+        if (playerElement) {
+          playerElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 100);
     }
   };
 
@@ -165,12 +172,14 @@ const CourseDetail = () => {
 
             {hasAccess ? (
               <>
-                <LessonPlayer
-                  lesson={currentLesson}
-                  onComplete={() => currentLesson && markLessonComplete(currentLesson.id)}
-                  onNext={() => navigateLesson('next')}
-                  onPrev={() => navigateLesson('prev')}
-                />
+                <div id="lesson-player">
+                  <LessonPlayer
+                    lesson={currentLesson}
+                    onComplete={() => currentLesson && markLessonComplete(currentLesson.id)}
+                    onNext={() => navigateLesson('next')}
+                    onPrev={() => navigateLesson('prev')}
+                  />
+                </div>
 
                 <ModuleList
                   modules={modules}
