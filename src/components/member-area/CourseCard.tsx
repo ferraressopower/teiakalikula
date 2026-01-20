@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Play, Lock, Crown, BookOpen, Clock } from 'lucide-react';
+import { Play, Lock, Crown, BookOpen, Clock, Gift } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { useSubscription } from '@/hooks/useSubscription';
@@ -23,7 +23,8 @@ export function CourseCard({ course, progress }: CourseCardProps) {
 
   const isLoading = subscriptionLoading || permissionsLoading;
   const isSubscriber = subscription?.subscribed && subscription.subscription_tier !== 'free';
-  const hasAccess = permissions.isAdmin || isSubscriber;
+  // Free courses are accessible to everyone
+  const hasAccess = permissions.isAdmin || isSubscriber || course.is_free;
 
   const hasStarted = progress && progress.percentage > 0;
   const isCompleted = progress && progress.percentage === 100;
@@ -81,8 +82,13 @@ export function CourseCard({ course, progress }: CourseCardProps) {
           </div>
         </div>
 
-        {/* Lock Badge for non-subscribers */}
-        {!hasAccess && (
+        {/* Badge: Free course or Pro badge */}
+        {course.is_free ? (
+          <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-green-500/90 backdrop-blur-sm px-2.5 py-1 rounded-full">
+            <Gift className="h-3.5 w-3.5 text-white" />
+            <span className="text-xs font-medium text-white">Gratuito</span>
+          </div>
+        ) : !hasAccess && (
           <div className="absolute top-3 right-3 flex items-center gap-1.5 bg-background/90 backdrop-blur-sm px-2.5 py-1 rounded-full">
             <Crown className="h-3.5 w-3.5 text-primary" />
             <span className="text-xs font-medium text-foreground">Pro</span>
