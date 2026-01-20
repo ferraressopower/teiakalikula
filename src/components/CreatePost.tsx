@@ -316,10 +316,10 @@ export function CreatePost({ onPostCreated, groupId, groupName }: CreatePostProp
         isOpen={linkModalOpen}
         onClose={() => setLinkModalOpen(false)}
         onSubmit={(data) => {
-          const newPost = {
-            content: {
-              text: data.text || data.title || "",
-              type: "link" as const,
+              const newPost = {
+                content: {
+                  text: data.text || "",
+                  type: "link" as const,
               link: {
                 url: data.url,
                 title: data.title,
