@@ -144,6 +144,33 @@ export type Database = {
           },
         ]
       }
+      course_phases: {
+        Row: {
+          created_at: string
+          display_order: number
+          id: string
+          is_active: boolean
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          display_order?: number
+          id?: string
+          is_active?: boolean
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       courses: {
         Row: {
           cover_image: string | null
@@ -153,6 +180,7 @@ export type Database = {
           id: string
           is_active: boolean
           is_free: boolean
+          phase_id: string | null
           title: string
           updated_at: string
         }
@@ -164,6 +192,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_free?: boolean
+          phase_id?: string | null
           title: string
           updated_at?: string
         }
@@ -175,10 +204,19 @@ export type Database = {
           id?: string
           is_active?: boolean
           is_free?: boolean
+          phase_id?: string | null
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "courses_phase_id_fkey"
+            columns: ["phase_id"]
+            isOneToOne: false
+            referencedRelation: "course_phases"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       event_post_comments: {
         Row: {

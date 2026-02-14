@@ -7,8 +7,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Plus, Trash2, ChevronUp, ChevronDown, Gift } from 'lucide-react';
-import { useMemberArea, Course } from '@/hooks/useMemberArea';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Plus, Trash2, ChevronUp, ChevronDown, Gift, Layers } from 'lucide-react';
+import { useMemberArea, Course, CoursePhase } from '@/hooks/useMemberArea';
 import { ImageUploadField } from '@/components/ImageUploadField';
 import { COURSE_DIMENSIONS } from '@/utils/imageUpload';
 
@@ -18,77 +19,110 @@ interface ManageCoursesModalProps {
 }
 
 export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps) {
-  const { fetchAllCoursesAdmin, createCourse, updateCourse, deleteCourse } = useMemberArea();
+  const {
+    fetchAllCoursesAdmin, fetchAllPhasesAdmin,
+    createCourse, updateCourse, deleteCourse,
+    createPhase, updatePhase, deletePhase
+  } = useMemberArea();
+
   const [courses, setCourses] = useState<Course[]>([]);
+  const [phases, setPhases] = useState<CoursePhase[]>([]);
   const [loading, setLoading] = useState(true);
+  const [newPhaseTitle, setNewPhaseTitle] = useState('');
   const [newCourse, setNewCourse] = useState({
     title: '',
     description: '',
     cover_image: '',
     is_active: true,
     is_free: false,
-    display_order: 0
+    display_order: 0,
+    phase_id: '' as string | null
   });
 
   useEffect(() => {
-    if (isOpen) {
-      loadCourses();
-    }
+    if (isOpen) loadData();
   }, [isOpen]);
 
-  const loadCourses = async () => {
+  const loadData = async () => {
     setLoading(true);
-    const data = await fetchAllCoursesAdmin();
-    setCourses(data.sort((a, b) => a.display_order - b.display_order));
+    const [coursesData, phasesData] = await Promise.all([
+      fetchAllCoursesAdmin(),
+      fetchAllPhasesAdmin()
+    ]);
+    setCourses(coursesData.sort((a, b) => a.display_order - b.display_order));
+    setPhases(phasesData.sort((a, b) => a.display_order - b.display_order));
+    if (phasesData.length > 0 && !newCourse.phase_id) {
+      setNewCourse(prev => ({ ...prev, phase_id: phasesData[0].id }));
+    }
     setLoading(false);
   };
 
+  // Phase handlers
+  const handleCreatePhase = async () => {
+    if (!newPhaseTitle.trim()) return;
+    await createPhase(newPhaseTitle.trim());
+    setNewPhaseTitle('');
+    loadData();
+  };
+
+  const handleDeletePhase = async (id: string) => {
+    if (confirm('Excluir esta fase? Os cursos serão desvinculados.')) {
+      await deletePhase(id);
+      loadData();
+    }
+  };
+
+  const handleReorderPhase = async (index: number, direction: 'up' | 'down') => {
+    const newIndex = direction === 'up' ? index - 1 : index + 1;
+    if (newIndex < 0 || newIndex >= phases.length) return;
+    const current = phases[index];
+    const swap = phases[newIndex];
+    await Promise.all([
+      updatePhase(current.id, { display_order: swap.display_order }),
+      updatePhase(swap.id, { display_order: current.display_order })
+    ]);
+    loadData();
+  };
+
+  // Course handlers
   const handleCreateCourse = async () => {
     if (!newCourse.title) return;
-
+    const phaseId = newCourse.phase_id || (phases.length > 0 ? phases[0].id : null);
     await createCourse({
       ...newCourse,
+      phase_id: phaseId,
       display_order: courses.length + 1
     });
-
     setNewCourse({
-      title: '',
-      description: '',
-      cover_image: '',
-      is_active: true,
-      is_free: false,
-      display_order: 0
+      title: '', description: '', cover_image: '',
+      is_active: true, is_free: false, display_order: 0,
+      phase_id: phases.length > 0 ? phases[0].id : null
     });
-
-    loadCourses();
+    loadData();
   };
 
   const handleUpdateCourse = async (id: string, updates: Partial<Course>) => {
     await updateCourse(id, updates);
-    loadCourses();
+    loadData();
   };
 
   const handleDeleteCourse = async (id: string) => {
     if (confirm('Tem certeza que deseja excluir este curso?')) {
       await deleteCourse(id);
-      loadCourses();
+      loadData();
     }
   };
 
-  const handleReorder = async (index: number, direction: 'up' | 'down') => {
+  const handleReorderCourse = async (index: number, direction: 'up' | 'down') => {
     const newIndex = direction === 'up' ? index - 1 : index + 1;
     if (newIndex < 0 || newIndex >= courses.length) return;
-
-    const currentCourse = courses[index];
-    const swapCourse = courses[newIndex];
-
-    // Swap display_order values
+    const current = courses[index];
+    const swap = courses[newIndex];
     await Promise.all([
-      updateCourse(currentCourse.id, { display_order: swapCourse.display_order }),
-      updateCourse(swapCourse.id, { display_order: currentCourse.display_order })
+      updateCourse(current.id, { display_order: swap.display_order }),
+      updateCourse(swap.id, { display_order: current.display_order })
     ]);
-
-    loadCourses();
+    loadData();
   };
 
   return (
@@ -99,6 +133,61 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
         </DialogHeader>
 
         <div className="space-y-6">
+          {/* Phases Management */}
+          <Card className="p-4">
+            <h3 className="font-medium mb-3 flex items-center gap-2">
+              <Layers className="h-4 w-4" />
+              Fases de Cursos
+            </h3>
+            <div className="flex gap-2 mb-3">
+              <Input
+                value={newPhaseTitle}
+                onChange={(e) => setNewPhaseTitle(e.target.value)}
+                placeholder="Título da nova fase"
+                className="flex-1"
+              />
+              <Button onClick={handleCreatePhase} disabled={!newPhaseTitle.trim()} size="sm">
+                <Plus className="h-4 w-4 mr-1" /> Criar
+              </Button>
+            </div>
+            {phases.length > 0 && (
+              <div className="space-y-2">
+                {phases.map((phase, index) => (
+                  <div key={phase.id} className="flex items-center gap-2 p-2 bg-muted/50 rounded-lg">
+                    <div className="flex flex-col gap-0.5">
+                      <Button variant="ghost" size="icon" className="h-6 w-6"
+                        onClick={() => handleReorderPhase(index, 'up')} disabled={index === 0}>
+                        <ChevronUp className="h-3 w-3" />
+                      </Button>
+                      <Button variant="ghost" size="icon" className="h-6 w-6"
+                        onClick={() => handleReorderPhase(index, 'down')} disabled={index === phases.length - 1}>
+                        <ChevronDown className="h-3 w-3" />
+                      </Button>
+                    </div>
+                    <Input
+                      value={phase.title}
+                      onChange={(e) => updatePhase(phase.id, { title: e.target.value })}
+                      className="flex-1 h-8 text-sm"
+                    />
+                    <div className="flex items-center gap-1">
+                      <Switch
+                        checked={phase.is_active}
+                        onCheckedChange={(checked) => updatePhase(phase.id, { is_active: checked })}
+                      />
+                      <span className="text-xs text-muted-foreground w-12">
+                        {phase.is_active ? 'Ativa' : 'Inativa'}
+                      </span>
+                    </div>
+                    <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive"
+                      onClick={() => handleDeletePhase(phase.id)}>
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+
           {/* New Course Form */}
           <Card className="p-4">
             <h3 className="font-medium mb-3">Adicionar Novo Curso</h3>
@@ -112,6 +201,24 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                 />
               </div>
               <div>
+                <Label>Fase</Label>
+                <Select
+                  value={newCourse.phase_id || ''}
+                  onValueChange={(value) => setNewCourse({ ...newCourse, phase_id: value })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione a fase" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {phases.map((phase) => (
+                      <SelectItem key={phase.id} value={phase.id}>
+                        {phase.title}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
                 <Label>Descrição</Label>
                 <Textarea
                   value={newCourse.description}
@@ -120,7 +227,7 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                   rows={2}
                 />
               </div>
-              
+
               <ImageUploadField
                 label="Capa do Curso"
                 dimensions={COURSE_DIMENSIONS}
@@ -128,7 +235,7 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                 value={newCourse.cover_image}
                 onChange={(url) => setNewCourse({ ...newCourse, cover_image: url })}
               />
-              
+
               <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2">
                   <Gift className="h-4 w-4 text-green-500" />
@@ -149,7 +256,7 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                   Este curso ficará visível e acessível para todos os usuários, incluindo não-assinantes.
                 </p>
               )}
-              
+
               <Button onClick={handleCreateCourse} disabled={!newCourse.title}>
                 <Plus className="h-4 w-4 mr-2" />
                 Adicionar Curso
@@ -171,28 +278,17 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
               courses.map((course, index) => (
                 <Card key={course.id} className="p-4">
                   <div className="flex items-start gap-4">
-                    {/* Reorder buttons */}
                     <div className="flex flex-col gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleReorder(index, 'up')}
-                        disabled={index === 0}
-                      >
+                      <Button variant="ghost" size="icon" className="h-8 w-8"
+                        onClick={() => handleReorderCourse(index, 'up')} disabled={index === 0}>
                         <ChevronUp className="h-4 w-4" />
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8"
-                        onClick={() => handleReorder(index, 'down')}
-                        disabled={index === courses.length - 1}
-                      >
+                      <Button variant="ghost" size="icon" className="h-8 w-8"
+                        onClick={() => handleReorderCourse(index, 'down')} disabled={index === courses.length - 1}>
                         <ChevronDown className="h-4 w-4" />
                       </Button>
                     </div>
-                    
+
                     <div className="flex-1 space-y-3">
                       <div className="flex items-center gap-2">
                         <Input
@@ -208,6 +304,24 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                           </Badge>
                         )}
                       </div>
+                      <div>
+                        <Label className="text-xs">Fase</Label>
+                        <Select
+                          value={course.phase_id || ''}
+                          onValueChange={(value) => handleUpdateCourse(course.id, { phase_id: value })}
+                        >
+                          <SelectTrigger className="h-8 text-sm">
+                            <SelectValue placeholder="Sem fase" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {phases.map((phase) => (
+                              <SelectItem key={phase.id} value={phase.id}>
+                                {phase.title}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
                       <Textarea
                         value={course.description || ''}
                         onChange={(e) => handleUpdateCourse(course.id, { description: e.target.value })}
@@ -219,7 +333,7 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                         onChange={(e) => handleUpdateCourse(course.id, { cover_image: e.target.value })}
                         placeholder="URL da capa"
                       />
-                      
+
                       <div className="flex items-center justify-between flex-wrap gap-3">
                         <div className="flex items-center gap-4">
                           <div className="flex items-center gap-2">
@@ -231,7 +345,6 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                               {course.is_active ? 'Ativo' : 'Inativo'}
                             </span>
                           </div>
-                          
                           <div className="flex items-center gap-2">
                             <Switch
                               checked={course.is_free}
@@ -242,25 +355,15 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                             </span>
                           </div>
                         </div>
-                        
-                        <Button
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleDeleteCourse(course.id)}
-                        >
+                        <Button variant="destructive" size="sm" onClick={() => handleDeleteCourse(course.id)}>
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
                     </div>
 
-                    {/* Preview */}
                     <div className="w-24 h-16 rounded overflow-hidden bg-muted flex-shrink-0">
                       {course.cover_image && (
-                        <img
-                          src={course.cover_image}
-                          alt={course.title}
-                          className="w-full h-full object-cover"
-                        />
+                        <img src={course.cover_image} alt={course.title} className="w-full h-full object-cover" />
                       )}
                     </div>
                   </div>

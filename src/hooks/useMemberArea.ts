@@ -12,6 +12,14 @@ export interface MemberBanner {
   image_position?: string;
 }
 
+export interface CoursePhase {
+  id: string;
+  title: string;
+  display_order: number;
+  is_active: boolean;
+  created_at: string;
+}
+
 export interface Course {
   id: string;
   title: string;
@@ -20,11 +28,19 @@ export interface Course {
   is_active: boolean;
   is_free: boolean;
   display_order: number;
+  phase_id: string | null;
+}
+
+export interface PhaseWithCourses {
+  phase: CoursePhase;
+  courses: Course[];
 }
 
 export function useMemberArea() {
   const [banners, setBanners] = useState<MemberBanner[]>([]);
   const [courses, setCourses] = useState<Course[]>([]);
+  const [phases, setPhases] = useState<CoursePhase[]>([]);
+  const [phasesWithCourses, setPhasesWithCourses] = useState<PhaseWithCourses[]>([]);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
@@ -43,6 +59,22 @@ export function useMemberArea() {
     setBanners(data || []);
   };
 
+  const fetchPhases = async () => {
+    const { data, error } = await supabase
+      .from('course_phases')
+      .select('*')
+      .eq('is_active', true)
+      .order('display_order', { ascending: true });
+
+    if (error) {
+      console.error('Error fetching phases:', error);
+      return;
+    }
+
+    setPhases(data || []);
+    return data || [];
+  };
+
   const fetchCourses = async () => {
     const { data, error } = await supabase
       .from('courses')
@@ -56,15 +88,30 @@ export function useMemberArea() {
     }
 
     setCourses(data || []);
+    return data || [];
   };
 
   const fetchAll = async () => {
     setLoading(true);
-    await Promise.all([fetchBanners(), fetchCourses()]);
+    const [, phasesData, coursesData] = await Promise.all([
+      fetchBanners(),
+      fetchPhases(),
+      fetchCourses()
+    ]);
+
+    // Group courses by phase
+    if (phasesData && coursesData) {
+      const grouped: PhaseWithCourses[] = phasesData.map(phase => ({
+        phase,
+        courses: coursesData.filter(c => c.phase_id === phase.id)
+      }));
+      setPhasesWithCourses(grouped);
+    }
+
     setLoading(false);
   };
 
-  // Admin functions
+  // Banner CRUD
   const createBanner = async (banner: Omit<MemberBanner, 'id'>) => {
     const { data, error } = await supabase
       .from('member_banners')
@@ -73,11 +120,7 @@ export function useMemberArea() {
       .single();
 
     if (error) {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao criar banner',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro', description: 'Erro ao criar banner', variant: 'destructive' });
       return null;
     }
 
@@ -87,133 +130,135 @@ export function useMemberArea() {
   };
 
   const updateBanner = async (id: string, updates: Partial<MemberBanner>) => {
-    const { error } = await supabase
-      .from('member_banners')
-      .update(updates)
-      .eq('id', id);
-
+    const { error } = await supabase.from('member_banners').update(updates).eq('id', id);
     if (error) {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao atualizar banner',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro', description: 'Erro ao atualizar banner', variant: 'destructive' });
       return false;
     }
-
     toast({ title: 'Sucesso', description: 'Banner atualizado!' });
     await fetchBanners();
     return true;
   };
 
   const deleteBanner = async (id: string) => {
-    const { error } = await supabase
-      .from('member_banners')
-      .delete()
-      .eq('id', id);
-
+    const { error } = await supabase.from('member_banners').delete().eq('id', id);
     if (error) {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao excluir banner',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro', description: 'Erro ao excluir banner', variant: 'destructive' });
       return false;
     }
-
     toast({ title: 'Sucesso', description: 'Banner excluído!' });
     await fetchBanners();
     return true;
   };
 
-  const createCourse = async (course: Omit<Course, 'id'>) => {
+  // Phase CRUD
+  const createPhase = async (title: string) => {
+    const maxOrder = phases.length > 0 ? Math.max(...phases.map(p => p.display_order)) : 0;
     const { data, error } = await supabase
-      .from('courses')
-      .insert(course)
+      .from('course_phases')
+      .insert({ title, display_order: maxOrder + 1 })
       .select()
       .single();
 
     if (error) {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao criar curso',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro', description: 'Erro ao criar fase', variant: 'destructive' });
       return null;
     }
+    toast({ title: 'Sucesso', description: 'Fase criada!' });
+    await fetchAll();
+    return data;
+  };
 
+  const updatePhase = async (id: string, updates: Partial<CoursePhase>) => {
+    const { error } = await supabase.from('course_phases').update(updates).eq('id', id);
+    if (error) {
+      toast({ title: 'Erro', description: 'Erro ao atualizar fase', variant: 'destructive' });
+      return false;
+    }
+    toast({ title: 'Sucesso', description: 'Fase atualizada!' });
+    await fetchAll();
+    return true;
+  };
+
+  const deletePhase = async (id: string) => {
+    // First unlink courses from this phase
+    await supabase.from('courses').update({ phase_id: null }).eq('phase_id', id);
+    const { error } = await supabase.from('course_phases').delete().eq('id', id);
+    if (error) {
+      toast({ title: 'Erro', description: 'Erro ao excluir fase', variant: 'destructive' });
+      return false;
+    }
+    toast({ title: 'Sucesso', description: 'Fase excluída!' });
+    await fetchAll();
+    return true;
+  };
+
+  const fetchAllPhasesAdmin = async () => {
+    const { data, error } = await supabase
+      .from('course_phases')
+      .select('*')
+      .order('display_order', { ascending: true });
+    if (error) {
+      console.error('Error fetching all phases:', error);
+      return [];
+    }
+    return data || [];
+  };
+
+  // Course CRUD
+  const createCourse = async (course: Omit<Course, 'id'>) => {
+    const { data, error } = await supabase.from('courses').insert(course).select().single();
+    if (error) {
+      toast({ title: 'Erro', description: 'Erro ao criar curso', variant: 'destructive' });
+      return null;
+    }
     toast({ title: 'Sucesso', description: 'Curso criado!' });
-    await fetchCourses();
+    await fetchAll();
     return data;
   };
 
   const updateCourse = async (id: string, updates: Partial<Course>) => {
-    const { error } = await supabase
-      .from('courses')
-      .update(updates)
-      .eq('id', id);
-
+    const { error } = await supabase.from('courses').update(updates).eq('id', id);
     if (error) {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao atualizar curso',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro', description: 'Erro ao atualizar curso', variant: 'destructive' });
       return false;
     }
-
     toast({ title: 'Sucesso', description: 'Curso atualizado!' });
-    await fetchCourses();
     return true;
   };
 
   const deleteCourse = async (id: string) => {
-    const { error } = await supabase
-      .from('courses')
-      .delete()
-      .eq('id', id);
-
+    const { error } = await supabase.from('courses').delete().eq('id', id);
     if (error) {
-      toast({
-        title: 'Erro',
-        description: 'Erro ao excluir curso',
-        variant: 'destructive'
-      });
+      toast({ title: 'Erro', description: 'Erro ao excluir curso', variant: 'destructive' });
       return false;
     }
-
     toast({ title: 'Sucesso', description: 'Curso excluído!' });
-    await fetchCourses();
+    await fetchAll();
     return true;
   };
 
-  // Fetch all banners (including inactive) for admin
   const fetchAllBannersAdmin = async () => {
     const { data, error } = await supabase
       .from('member_banners')
       .select('*')
       .order('display_order', { ascending: true });
-
     if (error) {
       console.error('Error fetching all banners:', error);
       return [];
     }
-
     return data || [];
   };
 
-  // Fetch all courses (including inactive) for admin
   const fetchAllCoursesAdmin = async () => {
     const { data, error } = await supabase
       .from('courses')
       .select('*')
       .order('display_order', { ascending: true });
-
     if (error) {
       console.error('Error fetching all courses:', error);
       return [];
     }
-
     return data || [];
   };
 
@@ -224,15 +269,21 @@ export function useMemberArea() {
   return {
     banners,
     courses,
+    phases,
+    phasesWithCourses,
     loading,
     refetch: fetchAll,
     createBanner,
     updateBanner,
     deleteBanner,
+    createPhase,
+    updatePhase,
+    deletePhase,
     createCourse,
     updateCourse,
     deleteCourse,
     fetchAllBannersAdmin,
-    fetchAllCoursesAdmin
+    fetchAllCoursesAdmin,
+    fetchAllPhasesAdmin
   };
 }
