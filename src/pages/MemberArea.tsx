@@ -15,7 +15,7 @@ const MemberArea = () => {
   const [bannersModalOpen, setBannersModalOpen] = useState(false);
   const [coursesModalOpen, setCoursesModalOpen] = useState(false);
 
-  const { banners, courses, loading } = useMemberArea();
+  const { banners, phasesWithCourses, loading } = useMemberArea();
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
@@ -66,7 +66,7 @@ const MemberArea = () => {
                   onEditClick={() => setBannersModalOpen(true)}
                 />
                 <CourseGrid
-                  courses={courses}
+                  phasesWithCourses={phasesWithCourses}
                   onEditClick={() => setCoursesModalOpen(true)}
                 />
               </>
@@ -97,7 +97,7 @@ const MemberArea = () => {
                   onEditClick={() => setBannersModalOpen(true)}
                 />
                 <CourseGrid
-                  courses={courses}
+                  phasesWithCourses={phasesWithCourses}
                   onEditClick={() => setCoursesModalOpen(true)}
                 />
               </>
