@@ -1,39 +1,40 @@
 
 
-## Correcao: Modal de Conteudo do Curso fecha ao trocar de aba
+## Correcao: Pagina recarrega ao criar aula no modal de conteudo
 
 ### Problema
-Quando o modal "Gerenciar Conteudo do Curso" esta aberto na pagina do curso e o usuario troca de aba do navegador, ao voltar a pagina recarrega e o modal desaparece. Isso acontece porque o hook `useCourseDetail` seta `loading = true` toda vez que o `useEffect` e re-executado (por mudanca de `user` ao voltar do foco), o que renderiza os skeletons e destroi o modal.
+Ao criar uma aula dentro do modal "Gerenciar Conteudo do Curso", a aula e salva com sucesso, mas a pagina inteira recarrega (`window.location.reload()`), fechando o modal e impedindo o usuario de criar mais aulas em sequencia.
+
+### Causa raiz
+No arquivo `CourseDetail.tsx`, o callback `handleContentUpdated` chama `window.location.reload()`. Esse callback e passado para o `ManageCourseContentModal`, que o executa apos cada criacao, edicao ou exclusao de modulo/aula.
 
 ### Solucao
-Modificar o `useEffect` em `useCourseDetail.ts` para apenas setar `loading = true` quando nao ha dados carregados (primeiro carregamento). Se ja existem dados (`course` e `modules`), o refetch acontece silenciosamente sem mostrar skeletons.
+Substituir `window.location.reload()` por uma chamada ao `fetchModulesAndLessons` (e `fetchCourse` se necessario) do hook `useCourseDetail`, para atualizar os dados em segundo plano sem recarregar a pagina.
 
 ### Alteracao
 
 **Arquivo: `src/hooks/useCourseDetail.ts`**
+- Expor a funcao `refetchModules` (que chama `fetchModulesAndLessons`) no retorno do hook, para que o componente possa solicitar uma atualizacao dos dados sem reload.
 
-No `useEffect` (linhas 319-330), trocar:
+**Arquivo: `src/pages/CourseDetail.tsx`**
+- Importar `refetchModules` do hook `useCourseDetail`
+- Trocar `handleContentUpdated` de:
 
-De:
 ```text
-setLoading(true);
-await fetchCourse();
-await fetchModulesAndLessons();
-setLoading(false);
+const handleContentUpdated = async () => {
+  window.location.reload();
+};
 ```
 
 Para:
+
 ```text
-const isInitialLoad = !course && modules.length === 0;
-if (isInitialLoad) {
-  setLoading(true);
-}
-await fetchCourse();
-await fetchModulesAndLessons();
-setLoading(false);
+const handleContentUpdated = async () => {
+  await refetchModules();
+};
 ```
 
-Isso garante que o loading so mostra skeletons na primeira vez. Nas vezes seguintes (como ao voltar de outra aba), os dados sao atualizados em segundo plano sem destruir o conteudo e o modal aberto.
+Isso permite que os dados do curso sejam atualizados silenciosamente enquanto o modal permanece aberto, permitindo que o usuario continue criando aulas sem interrupcao.
 
 Nenhum outro arquivo sera alterado.
 
