@@ -92,7 +92,10 @@ export function useMemberArea() {
   };
 
   const fetchAll = async () => {
-    setLoading(true);
+    const isInitialLoad = phasesWithCourses.length === 0 && banners.length === 0 && courses.length === 0;
+    if (isInitialLoad) {
+      setLoading(true);
+    }
     const [, phasesData, coursesData] = await Promise.all([
       fetchBanners(),
       fetchPhases(),
@@ -175,8 +178,6 @@ export function useMemberArea() {
       toast({ title: 'Erro', description: 'Erro ao atualizar fase', variant: 'destructive' });
       return false;
     }
-    toast({ title: 'Sucesso', description: 'Fase atualizada!' });
-    await fetchAll();
     return true;
   };
 
@@ -223,7 +224,6 @@ export function useMemberArea() {
       toast({ title: 'Erro', description: 'Erro ao atualizar curso', variant: 'destructive' });
       return false;
     }
-    toast({ title: 'Sucesso', description: 'Curso atualizado!' });
     return true;
   };
 
