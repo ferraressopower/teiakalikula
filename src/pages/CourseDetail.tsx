@@ -43,7 +43,8 @@ const CourseDetail = () => {
     markLessonComplete,
     addComment,
     toggleCommentLike,
-    navigateLesson
+    navigateLesson,
+    refetchModules
   } = useCourseDetail(courseId);
 
   // Compute hasAccess after course is loaded (includes free courses)
@@ -76,8 +77,7 @@ const CourseDetail = () => {
   };
 
   const handleContentUpdated = async () => {
-    // Trigger a refetch of modules
-    window.location.reload();
+    await refetchModules();
   };
 
   // Show upgrade modal if no access (only after access has finished loading)
