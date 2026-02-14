@@ -1,24 +1,39 @@
 
 
-## Correcao: Dropdown de Fase nao abre dentro do Modal
+## Correcao: Modal de Conteudo do Curso fecha ao trocar de aba
 
 ### Problema
-O dropdown (Select) para escolher a fase do curso nao abre quando esta dentro do modal "Gerenciar Cursos". Isso acontece porque o modal usa `z-index: 9999` e o dropdown do Select usa `z-index: 50` por padrao. Como o dropdown e renderizado via portal, ele fica atras do overlay do modal.
+Quando o modal "Gerenciar Conteudo do Curso" esta aberto na pagina do curso e o usuario troca de aba do navegador, ao voltar a pagina recarrega e o modal desaparece. Isso acontece porque o hook `useCourseDetail` seta `loading = true` toda vez que o `useEffect` e re-executado (por mudanca de `user` ao voltar do foco), o que renderiza os skeletons e destroi o modal.
 
 ### Solucao
-Adicionar a prop `className` com z-index elevado no componente `SelectContent` em todos os Selects dentro do `ManageCoursesModal.tsx`. Isso garante que o dropdown fique acima do modal.
+Modificar o `useEffect` em `useCourseDetail.ts` para apenas setar `loading = true` quando nao ha dados carregados (primeiro carregamento). Se ja existem dados (`course` e `modules`), o refetch acontece silenciosamente sem mostrar skeletons.
 
 ### Alteracao
 
-**Arquivo: `src/components/modals/ManageCoursesModal.tsx`**
+**Arquivo: `src/hooks/useCourseDetail.ts`**
 
-Em todos os `<SelectContent>` do arquivo (ha 3 ocorrencias: novo curso, fase do curso existente, e possivelmente outro), adicionar:
+No `useEffect` (linhas 319-330), trocar:
 
+De:
 ```text
-<SelectContent className="z-[10000]">
+setLoading(true);
+await fetchCourse();
+await fetchModulesAndLessons();
+setLoading(false);
 ```
 
-Isso coloca o dropdown acima do z-index 9999 do modal, permitindo que a lista de fases apareca corretamente.
+Para:
+```text
+const isInitialLoad = !course && modules.length === 0;
+if (isInitialLoad) {
+  setLoading(true);
+}
+await fetchCourse();
+await fetchModulesAndLessons();
+setLoading(false);
+```
+
+Isso garante que o loading so mostra skeletons na primeira vez. Nas vezes seguintes (como ao voltar de outra aba), os dados sao atualizados em segundo plano sem destruir o conteudo e o modal aberto.
 
 Nenhum outro arquivo sera alterado.
 
