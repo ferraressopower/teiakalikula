@@ -29,6 +29,9 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
   const [phases, setPhases] = useState<CoursePhase[]>([]);
   const [loading, setLoading] = useState(true);
   const [newPhaseTitle, setNewPhaseTitle] = useState('');
+  const [editingPhaseTitles, setEditingPhaseTitles] = useState<Record<string, string>>({});
+  const [editingCourseTitles, setEditingCourseTitles] = useState<Record<string, string>>({});
+  const [editingCourseDescriptions, setEditingCourseDescriptions] = useState<Record<string, string>>({});
   const [newCourse, setNewCourse] = useState({
     title: '',
     description: '',
@@ -49,8 +52,18 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
       fetchAllCoursesAdmin(),
       fetchAllPhasesAdmin()
     ]);
-    setCourses(coursesData.sort((a, b) => a.display_order - b.display_order));
-    setPhases(phasesData.sort((a, b) => a.display_order - b.display_order));
+    const sortedCourses = coursesData.sort((a, b) => a.display_order - b.display_order);
+    const sortedPhases = phasesData.sort((a, b) => a.display_order - b.display_order);
+    setCourses(sortedCourses);
+    setPhases(sortedPhases);
+    const titles: Record<string, string> = {};
+    sortedPhases.forEach(p => { titles[p.id] = p.title; });
+    setEditingPhaseTitles(titles);
+    const cTitles: Record<string, string> = {};
+    const cDescs: Record<string, string> = {};
+    sortedCourses.forEach(c => { cTitles[c.id] = c.title; cDescs[c.id] = c.description || ''; });
+    setEditingCourseTitles(cTitles);
+    setEditingCourseDescriptions(cDescs);
     if (phasesData.length > 0 && !newCourse.phase_id) {
       setNewCourse(prev => ({ ...prev, phase_id: phasesData[0].id }));
     }
@@ -165,8 +178,14 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                       </Button>
                     </div>
                     <Input
-                      value={phase.title}
-                      onChange={(e) => updatePhase(phase.id, { title: e.target.value })}
+                      value={editingPhaseTitles[phase.id] ?? phase.title}
+                      onChange={(e) => setEditingPhaseTitles(prev => ({ ...prev, [phase.id]: e.target.value }))}
+                      onBlur={() => {
+                        const newTitle = editingPhaseTitles[phase.id];
+                        if (newTitle && newTitle !== phase.title) {
+                          updatePhase(phase.id, { title: newTitle });
+                        }
+                      }}
                       className="flex-1 h-8 text-sm"
                     />
                     <div className="flex items-center gap-1">
@@ -292,8 +311,14 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                     <div className="flex-1 space-y-3">
                       <div className="flex items-center gap-2">
                         <Input
-                          value={course.title}
-                          onChange={(e) => handleUpdateCourse(course.id, { title: e.target.value })}
+                          value={editingCourseTitles[course.id] ?? course.title}
+                          onChange={(e) => setEditingCourseTitles(prev => ({ ...prev, [course.id]: e.target.value }))}
+                          onBlur={() => {
+                            const val = editingCourseTitles[course.id];
+                            if (val !== undefined && val !== course.title) {
+                              handleUpdateCourse(course.id, { title: val });
+                            }
+                          }}
                           placeholder="Título"
                           className="flex-1"
                         />
@@ -323,8 +348,14 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                         </Select>
                       </div>
                       <Textarea
-                        value={course.description || ''}
-                        onChange={(e) => handleUpdateCourse(course.id, { description: e.target.value })}
+                        value={editingCourseDescriptions[course.id] ?? course.description ?? ''}
+                        onChange={(e) => setEditingCourseDescriptions(prev => ({ ...prev, [course.id]: e.target.value }))}
+                        onBlur={() => {
+                          const val = editingCourseDescriptions[course.id];
+                          if (val !== undefined && val !== (course.description || '')) {
+                            handleUpdateCourse(course.id, { description: val });
+                          }
+                        }}
                         placeholder="Descrição"
                         rows={2}
                       />
