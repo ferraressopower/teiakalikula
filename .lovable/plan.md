@@ -1,22 +1,30 @@
 
-## Correcao: Descricao do curso nao respeita quebras de linha
+
+## Correcao: Barra de rolagem do card do curso mais discreta
 
 ### Problema
-A descricao do curso no card (ex: "COMECE POR AQUI") mostra todo o texto em uma unica linha corrida, sem respeitar as quebras de linha inseridas pelo administrador. Isso acontece porque o HTML por padrao colapsa espacos em branco e quebras de linha.
+A barra de rolagem que aparece no verso do card do curso (ao passar o mouse) usa o estilo padrao do navegador, que destoa do visual escuro e discreto da plataforma.
 
 ### Solucao
-Adicionar a classe CSS `whitespace-pre-line` nos dois locais onde a descricao do curso e exibida no `CourseCard.tsx`:
-
-1. Na versao compacta (linha 125): adicionar `whitespace-pre-line` a classe existente
-2. Na versao expandida (linha 142): adicionar `whitespace-pre-line` a classe existente
+Adicionar classes de scrollbar customizada ao paragrafo de descricao no verso do card (`CourseCard.tsx`), reutilizando os estilos de scrollbar ja existentes na plataforma (`index.css`) que usam `bg-white/20` com hover `white/30`.
 
 ### Alteracao
 
 **Arquivo: `src/components/member-area/CourseCard.tsx`**
 
-- Linha 125: Trocar de `text-sm text-muted-foreground mt-1.5 line-clamp-2` para `text-sm text-muted-foreground mt-1.5 line-clamp-2 whitespace-pre-line`
-- Linha 142: Trocar de `text-sm text-muted-foreground flex-1 overflow-y-auto mb-4` para `text-sm text-muted-foreground flex-1 overflow-y-auto mb-4 whitespace-pre-line`
+No verso do card (backContent), adicionar as classes de scrollbar customizada ao paragrafo da descricao (linha 142):
 
-A propriedade `whitespace-pre-line` preserva as quebras de linha do texto original enquanto ainda permite a quebra automatica de linhas longas.
+De:
+```text
+className="text-sm text-muted-foreground flex-1 overflow-y-auto mb-4 whitespace-pre-line"
+```
+
+Para:
+```text
+className="text-sm text-muted-foreground flex-1 overflow-y-auto mb-4 whitespace-pre-line scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/15 hover:scrollbar-thumb-white/30 scrollbar-thumb-rounded-full"
+```
+
+Isso aplica a mesma barra de rolagem fina e escura usada em outras partes da plataforma, mantendo a consistencia visual.
 
 Nenhum outro arquivo sera alterado.
+
