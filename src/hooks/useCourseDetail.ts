@@ -351,6 +351,7 @@ export function useCourseDetail(courseId: string | undefined) {
     addComment,
     toggleCommentLike,
     navigateLesson,
-    refetchComments: fetchComments
+    refetchComments: fetchComments,
+    refetchModules: fetchModulesAndLessons
   };
 }
