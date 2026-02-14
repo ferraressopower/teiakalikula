@@ -1,0 +1,1 @@
+UPDATE profiles SET role = 'admin' WHERE user_id = '8014433b-4256-47f6-860d-9ea6fac7a909';
