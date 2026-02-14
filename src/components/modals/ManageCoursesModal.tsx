@@ -228,7 +228,7 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                   <SelectTrigger>
                     <SelectValue placeholder="Selecione a fase" />
                   </SelectTrigger>
-                  <SelectContent>
+                  <SelectContent className="z-[10000]">
                     {phases.map((phase) => (
                       <SelectItem key={phase.id} value={phase.id}>
                         {phase.title}
@@ -338,7 +338,7 @@ export function ManageCoursesModal({ isOpen, onClose }: ManageCoursesModalProps)
                           <SelectTrigger className="h-8 text-sm">
                             <SelectValue placeholder="Sem fase" />
                           </SelectTrigger>
-                          <SelectContent>
+                          <SelectContent className="z-[10000]">
                             {phases.map((phase) => (
                               <SelectItem key={phase.id} value={phase.id}>
                                 {phase.title}
