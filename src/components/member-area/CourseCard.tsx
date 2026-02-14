@@ -139,7 +139,7 @@ export function CourseCard({ course, progress }: CourseCardProps) {
       </h3>
       
       {/* Full description */}
-      <p className="text-sm text-muted-foreground flex-1 overflow-y-auto mb-4 whitespace-pre-line">
+      <p className="text-sm text-muted-foreground flex-1 overflow-y-auto mb-4 whitespace-pre-line scrollbar-thin scrollbar-track-transparent scrollbar-thumb-white/15 hover:scrollbar-thumb-white/30 scrollbar-thumb-rounded-full">
         {course.description || 'Explore este curso e aprenda novos conhecimentos sobre ervas e fitoterapia.'}
       </p>
 
