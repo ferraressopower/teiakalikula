@@ -318,7 +318,10 @@ export function useCourseDetail(courseId: string | undefined) {
 
   useEffect(() => {
     const loadData = async () => {
-      setLoading(true);
+      const isInitialLoad = !course && modules.length === 0;
+      if (isInitialLoad) {
+        setLoading(true);
+      }
       await fetchCourse();
       await fetchModulesAndLessons();
       setLoading(false);
