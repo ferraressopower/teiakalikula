@@ -1,40 +1,22 @@
 
-
-## Correcao: Pagina recarrega ao criar aula no modal de conteudo
+## Correcao: Descricao do curso nao respeita quebras de linha
 
 ### Problema
-Ao criar uma aula dentro do modal "Gerenciar Conteudo do Curso", a aula e salva com sucesso, mas a pagina inteira recarrega (`window.location.reload()`), fechando o modal e impedindo o usuario de criar mais aulas em sequencia.
-
-### Causa raiz
-No arquivo `CourseDetail.tsx`, o callback `handleContentUpdated` chama `window.location.reload()`. Esse callback e passado para o `ManageCourseContentModal`, que o executa apos cada criacao, edicao ou exclusao de modulo/aula.
+A descricao do curso no card (ex: "COMECE POR AQUI") mostra todo o texto em uma unica linha corrida, sem respeitar as quebras de linha inseridas pelo administrador. Isso acontece porque o HTML por padrao colapsa espacos em branco e quebras de linha.
 
 ### Solucao
-Substituir `window.location.reload()` por uma chamada ao `fetchModulesAndLessons` (e `fetchCourse` se necessario) do hook `useCourseDetail`, para atualizar os dados em segundo plano sem recarregar a pagina.
+Adicionar a classe CSS `whitespace-pre-line` nos dois locais onde a descricao do curso e exibida no `CourseCard.tsx`:
+
+1. Na versao compacta (linha 125): adicionar `whitespace-pre-line` a classe existente
+2. Na versao expandida (linha 142): adicionar `whitespace-pre-line` a classe existente
 
 ### Alteracao
 
-**Arquivo: `src/hooks/useCourseDetail.ts`**
-- Expor a funcao `refetchModules` (que chama `fetchModulesAndLessons`) no retorno do hook, para que o componente possa solicitar uma atualizacao dos dados sem reload.
+**Arquivo: `src/components/member-area/CourseCard.tsx`**
 
-**Arquivo: `src/pages/CourseDetail.tsx`**
-- Importar `refetchModules` do hook `useCourseDetail`
-- Trocar `handleContentUpdated` de:
+- Linha 125: Trocar de `text-sm text-muted-foreground mt-1.5 line-clamp-2` para `text-sm text-muted-foreground mt-1.5 line-clamp-2 whitespace-pre-line`
+- Linha 142: Trocar de `text-sm text-muted-foreground flex-1 overflow-y-auto mb-4` para `text-sm text-muted-foreground flex-1 overflow-y-auto mb-4 whitespace-pre-line`
 
-```text
-const handleContentUpdated = async () => {
-  window.location.reload();
-};
-```
-
-Para:
-
-```text
-const handleContentUpdated = async () => {
-  await refetchModules();
-};
-```
-
-Isso permite que os dados do curso sejam atualizados silenciosamente enquanto o modal permanece aberto, permitindo que o usuario continue criando aulas sem interrupcao.
+A propriedade `whitespace-pre-line` preserva as quebras de linha do texto original enquanto ainda permite a quebra automatica de linhas longas.
 
 Nenhum outro arquivo sera alterado.
-
