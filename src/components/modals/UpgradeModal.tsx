@@ -148,11 +148,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
               <ul className="space-y-3 mb-4 flex-grow">
                 {plan.features.map((feature, index) => (
                   <li key={index} className="flex items-start gap-2">
-                    {plan.popular ? (
-                      <Sparkles className="h-4 w-4 text-yellow-500 mt-0.5 flex-shrink-0" />
-                    ) : (
-                      <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
-                    )}
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
                     <span className="text-sm">{feature}</span>
                   </li>
                 ))}
