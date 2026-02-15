@@ -139,8 +139,11 @@ export function useRealRanking() {
 
       console.log('📈 Ranking ANTES da ordenação:', usersArray.map(u => `${u.display_name}: ${u.total_points}pts`));
 
+      // Filter out users with 0 points
+      const activeUsers = usersArray.filter(u => u.total_points > 0);
+
       // Sort by total points (descending), then by level (descending), then by achievements count (descending)
-      usersArray.sort((a, b) => {
+      activeUsers.sort((a, b) => {
         if (b.total_points !== a.total_points) {
           return b.total_points - a.total_points;
         }
@@ -151,7 +154,7 @@ export function useRealRanking() {
       });
 
       // Add positions
-      const rankingWithPositions = usersArray.map((user, index) => ({
+      const rankingWithPositions = activeUsers.map((user, index) => ({
         ...user,
         position: index + 1
       }));
