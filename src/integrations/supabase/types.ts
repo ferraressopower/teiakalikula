@@ -50,6 +50,42 @@ export type Database = {
         }
         Relationships: []
       }
+      convites: {
+        Row: {
+          codigo_curto: string
+          created_at: string
+          id: string
+          mensagem_personalizada: string | null
+          slug: string
+          total_cadastros: number
+          total_cliques: number
+          user_id: string
+          username_snapshot: string
+        }
+        Insert: {
+          codigo_curto: string
+          created_at?: string
+          id?: string
+          mensagem_personalizada?: string | null
+          slug: string
+          total_cadastros?: number
+          total_cliques?: number
+          user_id: string
+          username_snapshot: string
+        }
+        Update: {
+          codigo_curto?: string
+          created_at?: string
+          id?: string
+          mensagem_personalizada?: string | null
+          slug?: string
+          total_cadastros?: number
+          total_cliques?: number
+          user_id?: string
+          username_snapshot?: string
+        }
+        Relationships: []
+      }
       course_lessons: {
         Row: {
           content: string | null
@@ -1213,6 +1249,7 @@ export type Database = {
           gamification_level: number | null
           gamification_points: number | null
           id: string
+          invited_by: string | null
           last_seen: string | null
           role: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count: number | null
@@ -1228,6 +1265,7 @@ export type Database = {
           gamification_level?: number | null
           gamification_points?: number | null
           id?: string
+          invited_by?: string | null
           last_seen?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count?: number | null
@@ -1243,6 +1281,7 @@ export type Database = {
           gamification_level?: number | null
           gamification_points?: number | null
           id?: string
+          invited_by?: string | null
           last_seen?: string | null
           role?: Database["public"]["Enums"]["user_role"] | null
           successful_trades_count?: number | null
@@ -1852,6 +1891,8 @@ export type Database = {
           user_id: string
         }[]
       }
+      increment_invite_clicks: { Args: { p_slug: string }; Returns: string }
+      increment_invite_signups: { Args: { p_slug: string }; Returns: undefined }
       increment_quiz_count: { Args: { user_uuid: string }; Returns: number }
       increment_successful_trades: {
         Args: { p_chat_id: string }
