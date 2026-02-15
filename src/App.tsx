@@ -28,6 +28,7 @@ import MemberArea from "./pages/MemberArea";
 import CourseDetail from "./pages/CourseDetail";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
+import InviteRedirect from "./pages/InviteRedirect";
 
 const queryClient = new QueryClient();
 
@@ -138,6 +139,7 @@ const App = () => (
                       <HerbTradeMap />
                     </ProtectedRoute>
                   } />
+                  <Route path="/convite/:slug" element={<InviteRedirect />} />
                   {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
                   <Route path="*" element={<NotFound />} />
                 </Routes>

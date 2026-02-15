@@ -132,11 +132,23 @@ const Auth = () => {
           description: errorMessage,
           variant: "destructive"
         });
-      } else if (!isLogin) {
+    } else if (!isLogin) {
         toast({
           title: "Conta criada!",
           description: "Verifique seu email para confirmar a conta."
         });
+        
+        // Track invite signup
+        const inviteRef = localStorage.getItem('invite_ref');
+        if (inviteRef) {
+          try {
+            await supabase.rpc('increment_invite_signups', { p_slug: inviteRef });
+          } catch (err) {
+            console.error('Error tracking invite signup:', err);
+          }
+          localStorage.removeItem('invite_ref');
+        }
+        
         setIsLogin(true);
       }
     } finally {

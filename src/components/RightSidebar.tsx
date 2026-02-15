@@ -342,6 +342,18 @@ export function RightSidebar() {
             </CardContent>
           </Card>
 
+          {/* Quick Actions - Invite Button */}
+          <div className="space-y-2">
+            <Button 
+              variant="gaming" 
+              className="w-full"
+              onClick={() => setShowInviteModal(true)}
+            >
+              <UserPlus className="h-4 w-4 mr-2" />
+              Convidar Amigos
+            </Button>
+          </div>
+
           {/* Ranking - Top 3 Players */}
           <Card className="bg-gaming-surface border-primary/30">
             <CardHeader className="pb-3">
@@ -416,17 +428,6 @@ export function RightSidebar() {
             </CardContent>
           </Card>
 
-          {/* Quick Actions */}
-          <div className="space-y-2">
-            <Button 
-              variant="gaming" 
-              className="w-full"
-              onClick={() => setShowInviteModal(true)}
-            >
-              <UserPlus className="h-4 w-4 mr-2" />
-              Convidar Amigos
-            </Button>
-          </div>
 
         </div>
       </ScrollArea>
