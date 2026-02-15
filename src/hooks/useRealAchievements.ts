@@ -122,7 +122,7 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
   },
   {
     id: 15,
-    name: "Guardião das Folhas",
+    name: "Guardião do Conhecimento Vivo",
     description: "Conclua 20 quizzes",
     category: "Aprendizado",
     points: 50,
