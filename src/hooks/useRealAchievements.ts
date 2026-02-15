@@ -133,7 +133,7 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
   },
   {
     id: 16,
-    name: "Sabedoria do Fogo",
+    name: "Fogo da Consciência",
     description: "Conclua 30 quizzes",
     category: "Aprendizado",
     points: 60,
@@ -144,7 +144,7 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
   },
   {
     id: 17,
-    name: "Guardião da Lua",
+    name: "Vigilante da Lua",
     description: "Conclua 40 quizzes",
     category: "Aprendizado",
     points: 70,
@@ -155,13 +155,13 @@ const achievementsData: Omit<Achievement, 'unlocked' | 'progress' | 'date'>[] = 
   },
   {
     id: 18,
-    name: "Raiz Ancestral",
+    name: "Raiz da Teia",
     description: "Conclua 50 quizzes",
     category: "Aprendizado",
     points: 80,
     complexity: 'advanced',
     target: 50,
-    icon: "💀",
+    icon: "🕸️",
     iconColor: "text-gray-600"
   }
 ];
