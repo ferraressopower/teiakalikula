@@ -19,49 +19,47 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
     {
       id: 'monthly',
       name: 'Mensal',
-      price: 'R$ 29,90',
+      price: 'R$ 79,90',
       period: '/mês',
       icon: <Sparkles className="h-5 w-5" />,
       popular: false,
       features: [
-        'Quizzes ilimitados',
-        'Acesso aos Espaços da Comunidade',
-        'Conteúdos exclusivos nos Espaços',
-        'Crie pins ilimitados no mapa de trocas de ervas!',
-        'Suporte prioritário'
-      ]
-    },
-    {
-      id: 'intermediate',
-      name: 'Intermediário',
-      price: 'R$ 129,90',
-      period: '/6 meses',
-      originalPrice: 'R$ 179,40',
-      discount: '28% OFF',
-      icon: <Zap className="h-5 w-5" />,
-      popular: true,
-      features: [
-        'Todos os benefícios do Mensal',
-        'Crie pins ilimitados no mapa de trocas de ervas!',
-        'Selo ⚡Intermediário no perfil',
-        'Desconto de 28%'
-      ]
+        'Para quem quer começar com leveza',
+        'Acesso a todos os conteúdos e práticas',
+        'Comunidade viva e eventos mensais',
+        'Cancelamento a qualquer momento',
+      ],
+      promo: '🕸️ Valor de lançamento até 30 de março'
     },
     {
       id: 'premium',
-      name: 'Premium',
-      price: 'R$ 779,90',
+      name: 'Anual',
+      price: 'R$ 699,90',
       period: '/ano',
-      originalPrice: 'R$ 1.079,40',
-      discount: '28% OFF',
       icon: <Crown className="h-5 w-5" />,
+      popular: true,
+      features: [
+        'Melhor escolha para aprofundar',
+        'Economia de mais de 3 meses',
+        'Acesso completo e contínuo à Teia',
+        'Todas as atualizações incluídas',
+      ],
+      promo: '🕸️ Valor de portal de entrada até 30 de março'
+    },
+    {
+      id: 'intermediate',
+      name: 'Semestral',
+      price: 'R$ 399,90',
+      period: '/6 meses',
+      icon: <Zap className="h-5 w-5" />,
       popular: false,
       features: [
-        'Todos os benefícios do Intermediário',
-        'Crie pins ilimitados no mapa de trocas de ervas!',
-        'Selo ⚡Premium no perfil',
-        'Acesso vitalício a atualizações'
-      ]
+        'Continuidade no caminho',
+        'Economia de 1 mês',
+        'Acesso completo às práticas e aulas',
+        'Prioridade em eventos da comunidade',
+      ],
+      promo: '🕸️ Valor de abertura até 30 de março'
     }
   ];
 
@@ -103,13 +101,11 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-muted/20 [&::-webkit-scrollbar-thumb]:bg-primary/60 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-primary/80">
         <DialogHeader>
           <DialogTitle className="text-center text-2xl font-bold">
-            Desbloqueie Todo o Potencial da Comunidade
+            Valores especiais de abertura da Teia até 30 de março
           </DialogTitle>
-          {reason && (
-            <p className="text-center text-muted-foreground mt-2">
-              {reason}
-            </p>
-          )}
+          <p className="text-center text-muted-foreground mt-2">
+            {reason || 'Depois, os planos retornam ao valor regular.'}
+          </p>
         </DialogHeader>
 
         <div className="grid md:grid-cols-3 gap-6 mt-6">
@@ -149,14 +145,24 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
                 </div>
               </div>
 
-              <ul className="space-y-3 mb-6 flex-grow">
+              <ul className="space-y-3 mb-4 flex-grow">
                 {plan.features.map((feature, index) => (
                   <li key={index} className="flex items-start gap-2">
-                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    {plan.popular ? (
+                      <Sparkles className="h-4 w-4 text-yellow-500 mt-0.5 flex-shrink-0" />
+                    ) : (
+                      <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    )}
                     <span className="text-sm">{feature}</span>
                   </li>
                 ))}
               </ul>
+
+              {(plan as any).promo && (
+                <p className="text-xs text-muted-foreground mb-4 italic">
+                  {(plan as any).promo}
+                </p>
+              )}
 
               <div className="mt-auto">
                 <Button 

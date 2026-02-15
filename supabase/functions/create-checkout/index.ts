@@ -37,9 +37,9 @@ serve(async (req) => {
 
     // Map plan IDs to Stripe price IDs
     const priceMap = {
-      'monthly': 'price_1S3lxpI1JraxVITym6BNn1Xh',
-      'intermediate': 'price_1S3GLAI1JraxVITyFZH8IHhP', 
-      'premium': 'price_1S3GLlI1JraxVITyQ4yBtFJp'
+      'monthly': 'price_1T141fLKwuwPdrc2xBGh7mqg',
+      'intermediate': 'price_1T143gLKwuwPdrc25hdrDHuI', 
+      'premium': 'price_1T141fLKwuwPdrc2xBGh7mqg'
     };
 
     const priceId = priceMap[planId as keyof typeof priceMap];
