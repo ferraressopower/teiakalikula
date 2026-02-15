@@ -39,7 +39,7 @@ serve(async (req) => {
     const priceMap = {
       'monthly': 'price_1T141fLKwuwPdrc2xBGh7mqg',
       'intermediate': 'price_1T143gLKwuwPdrc25hdrDHuI', 
-      'premium': 'price_1T141fLKwuwPdrc2xBGh7mqg'
+      'premium': 'price_1T1450LKwuwPdrc2r9GdkErP'
     };
 
     const priceId = priceMap[planId as keyof typeof priceMap];
