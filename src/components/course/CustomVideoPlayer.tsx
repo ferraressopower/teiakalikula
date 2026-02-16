@@ -139,11 +139,14 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
           iv_load_policy: 3,
           disablekb: 1,
           playsinline: 1,
+          showinfo: 0,
         },
         events: {
           onReady: (e: any) => {
             const d = e?.target?.getDuration?.() ?? 0;
             setDuration(d);
+            // Force HD quality
+            try { e?.target?.setPlaybackQuality?.('hd1080'); } catch (_) {}
           },
           onStateChange: (e: any) => {
             const ps = window.YT?.PlayerState;
@@ -232,7 +235,13 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
     >
       {/* Video */}
       {isYouTube ? (
-        <div ref={ytMountRef} className="w-full h-full [&_iframe]:w-full [&_iframe]:h-full" />
+        <div className="relative w-full h-full">
+          <div ref={ytMountRef} className="w-full h-full [&_iframe]:w-full [&_iframe]:h-full" />
+          {/* Cover top overlay (channel logo + title) */}
+          <div className="absolute top-0 left-0 right-0 h-[60px] bg-black pointer-events-none z-[1]" />
+          {/* Cover bottom-right YouTube watermark */}
+          <div className="absolute bottom-0 right-0 w-[120px] h-[40px] bg-black pointer-events-none z-[1]" />
+        </div>
       ) : (
         <iframe
           src={vimeoUrl}
