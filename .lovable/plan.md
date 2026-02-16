@@ -1,56 +1,38 @@
 
 
-## Adicionar +20 pontos por convite confirmado
+## Corrigir overlays do YouTube e qualidade do video no player de cursos
+
+### Problemas identificados
+
+1. **Logo do canal e titulo do video** ("K" + "O que é a Teia?") aparecendo no topo do player -- isso e um overlay nativo do YouTube que aparece quando o video esta pausado
+2. **Logo "YouTube"** aparecendo no canto inferior direito -- watermark nativo do YouTube
+3. **Qualidade do video** possivelmente abaixo do esperado (pixelado)
 
 ### O que sera feito
 
-Modificar a funcao de banco de dados `increment_invite_signups` para, alem de incrementar `total_cadastros`, tambem inserir 20 pontos na tabela `quiz_xp_bonuses` para o usuario que convidou. Isso reutiliza exatamente o mesmo mecanismo ja usado para pontos de quiz, trocas e descobertas.
+Apenas ajustes no arquivo `src/components/course/CustomVideoPlayer.tsx`, sem alterar nenhuma logica existente:
 
-### Por que funciona sem alterar nada existente
+**1. Esconder overlays nativos do YouTube via CSS**
 
-O ranking atual (`useRealRanking.ts`) ja soma todos os registros da tabela `quiz_xp_bonuses` para calcular pontos. Ao inserir nessa tabela com `difficulty = 'convite'`, os pontos serao automaticamente contabilizados no ranking sem nenhuma alteracao de codigo frontend.
+Adicionar estilos CSS no container do iframe do YouTube para ocultar a barra superior (logo do canal + titulo) e o watermark "YouTube" no canto inferior direito. Isso sera feito com CSS que cobre essas areas nativas do iframe.
 
-### Alteracao necessaria
+**2. Forcar qualidade HD**
 
-**Migracao SQL** -- Substituir a funcao `increment_invite_signups`:
+No evento `onReady` do player, chamar `setPlaybackQuality('hd1080')` para solicitar ao YouTube que inicie o video na maior qualidade disponivel, reduzindo a pixelizacao.
 
-```sql
-CREATE OR REPLACE FUNCTION public.increment_invite_signups(p_slug text)
-RETURNS void
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path TO 'public'
-AS $$
-DECLARE
-  v_user_id uuid;
-BEGIN
-  -- Incrementa cadastros e obtem o user_id do convidador
-  UPDATE public.convites
-  SET total_cadastros = total_cadastros + 1
-  WHERE slug = p_slug
-  RETURNING user_id INTO v_user_id;
+### Detalhe tecnico
 
-  -- Se encontrou o convite, premia o convidador com 20 pontos
-  IF v_user_id IS NOT NULL THEN
-    INSERT INTO public.quiz_xp_bonuses (user_id, bonus_xp, quiz_id, score, difficulty)
-    VALUES (v_user_id, 20, gen_random_uuid(), 100, 'convite');
-  END IF;
-END;
-$$;
-```
+No arquivo `CustomVideoPlayer.tsx`:
 
-### Como garante idempotencia
-
-O `increment_invite_signups` so e chamado uma vez no fluxo de cadastro (`Auth.tsx` linha 145), e logo apos a chamada o `invite_ref` e removido do `localStorage` (linha 149). Isso impede chamadas duplicadas. Cada cadastro gera exatamente 1 insercao de bonus.
+- Adicionar `showinfo: 0` nos `playerVars` (embora depreciado, ainda tem efeito parcial em alguns navegadores)
+- No `onReady`, chamar `e.target.setPlaybackQuality('hd1080')` para forcar HD
+- Adicionar um pseudo-elemento CSS (via classe Tailwind + estilo inline) no container do iframe para cobrir a area superior (~60px) onde aparece o logo/titulo do canal, visivel apenas quando pausado
+- Adicionar estilo para cobrir o canto inferior direito onde aparece o watermark "YouTube" (~40px)
+- Esses "covers" serao divs posicionadas absolutamente com `pointer-events: none` para nao interferir nos cliques
 
 ### O que NAO sera alterado
 
-- Nenhum arquivo frontend sera modificado
-- Nenhuma logica de ranking, niveis, quiz ou conquistas sera tocada
-- Nenhum layout sera alterado
-- Apenas a funcao SQL do banco sera atualizada
-
-### Resultado
-
-Usuarios que trouxerem novos membros ganharao +20 pontos por cadastro confirmado, subindo automaticamente no ranking existente.
+- Nenhuma logica de play/pause/seek/fullscreen
+- Nenhum outro componente ou arquivo
+- Nenhuma funcionalidade existente
 
