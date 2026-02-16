@@ -122,14 +122,19 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
       if (cancelled) return;
       if (!ytMountRef.current) return;
 
-      // Cleanup any previous instance
-      if (ytPlayerRef.current?.destroy) {
-        ytPlayerRef.current.destroy();
+      // Cleanup any previous instance without calling destroy() which conflicts with React DOM
+      if (ytPlayerRef.current) {
+        try { ytPlayerRef.current.destroy(); } catch { /* ignore */ }
         ytPlayerRef.current = null;
       }
-      ytMountRef.current.innerHTML = '';
 
-      const player = new window.YT.Player(ytMountRef.current, {
+      // Create a fresh div for the YT player so React doesn't conflict with it
+      const mountHost = ytMountRef.current;
+      mountHost.innerHTML = '';
+      const playerDiv = document.createElement('div');
+      mountHost.appendChild(playerDiv);
+
+      const player = new window.YT.Player(playerDiv, {
         videoId: youTubeVideoId,
         playerVars: {
           autoplay: 0,
@@ -177,9 +182,13 @@ export function CustomVideoPlayer({ url, onEnded }: CustomVideoPlayerProps) {
     return () => {
       cancelled = true;
       if (intervalId) window.clearInterval(intervalId);
-      if (ytPlayerRef.current?.destroy) {
-        ytPlayerRef.current.destroy();
+      if (ytPlayerRef.current) {
+        try { ytPlayerRef.current.destroy(); } catch { /* ignore */ }
         ytPlayerRef.current = null;
+      }
+      // Clear the mount host so React doesn't try to remove YT-managed nodes
+      if (ytMountRef.current) {
+        ytMountRef.current.innerHTML = '';
       }
     };
   }, [isYouTube, youTubeVideoId, onEnded]);
