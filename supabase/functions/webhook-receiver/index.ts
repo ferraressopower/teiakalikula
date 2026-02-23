@@ -81,6 +81,9 @@ Deno.serve(async (req) => {
 
     console.log(`Event ${event_type}: saved, dispatched to ${subscribedEndpoints.length} endpoints`);
 
+    // 4. Execute automations matching this event
+    await executeAutomations(adminClient, event_type, payload, userId);
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -169,5 +172,110 @@ async function dispatchWebhook(
     if (attempt < maxRetries) {
       await new Promise((r) => setTimeout(r, 1000 * attempt));
     }
+  }
+}
+
+async function executeAutomations(
+  adminClient: any,
+  eventType: string,
+  payload: any,
+  userId: string | null
+) {
+  try {
+    const { data: automations } = await adminClient
+      .from("admin_automations")
+      .select("*")
+      .eq("is_active", true)
+      .eq("trigger_event", eventType);
+
+    if (!automations || automations.length === 0) return;
+
+    for (const automation of automations) {
+      const { data: actions } = await adminClient
+        .from("admin_automation_actions")
+        .select("*")
+        .eq("automation_id", automation.id)
+        .order("execution_order", { ascending: true });
+
+      if (!actions || actions.length === 0) continue;
+
+      for (const action of actions) {
+        let status = "success";
+        let errorMessage: string | null = null;
+
+        try {
+          if (action.action_type === "webhook") {
+            const config = action.config || {};
+            let headers: Record<string, string> = { "Content-Type": "application/json" };
+            if (config.headers) {
+              try {
+                const parsed = typeof config.headers === "string" ? JSON.parse(config.headers) : config.headers;
+                headers = { ...headers, ...parsed };
+              } catch {}
+            }
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+            const res = await fetch(config.url, {
+              method: "POST",
+              headers,
+              body: JSON.stringify({ event: eventType, user_id: userId, data: payload }),
+              signal: controller.signal,
+            });
+            clearTimeout(timeoutId);
+            if (!res.ok) {
+              status = "failed";
+              errorMessage = `HTTP ${res.status}`;
+            }
+          } else if (action.action_type === "notification") {
+            const config = action.config || {};
+            if (config.target === "all_admins") {
+              const { data: admins } = await adminClient
+                .from("user_roles")
+                .select("user_id")
+                .eq("role", "admin");
+              for (const admin of admins || []) {
+                await adminClient.from("notifications").insert({
+                  user_id: admin.user_id,
+                  type: "automation",
+                  title: config.title || "Automação",
+                  message: config.message || "",
+                });
+              }
+            } else if (userId) {
+              await adminClient.from("notifications").insert({
+                user_id: userId,
+                type: "automation",
+                title: config.title || "Automação",
+                message: config.message || "",
+              });
+            }
+          } else if (action.action_type === "add_to_group") {
+            const config = action.config || {};
+            if (config.group_id && userId) {
+              await adminClient.from("group_members").insert({
+                group_id: config.group_id,
+                user_id: userId,
+              });
+            }
+          }
+        } catch (err: any) {
+          status = "failed";
+          errorMessage = err.message;
+        }
+
+        await adminClient.from("admin_automation_logs").insert({
+          automation_id: automation.id,
+          automation_name: automation.name,
+          trigger_event: eventType,
+          action_type: action.action_type,
+          status,
+          error_message: errorMessage,
+          payload: { event: eventType, user_id: userId, data: payload },
+          user_id: userId,
+        });
+      }
+    }
+  } catch (err) {
+    console.error("executeAutomations error:", err);
   }
 }

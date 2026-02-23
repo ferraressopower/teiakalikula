@@ -1,0 +1,264 @@
+import { useState, useEffect } from "react";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users } from "lucide-react";
+import { TRIGGER_EVENTS, type AutomationAction, type ActionType, type Automation } from "@/hooks/useAdminAutomations";
+
+interface Props {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  automation?: Automation | null;
+  onSave: (data: {
+    id?: string;
+    name: string;
+    trigger_event: string;
+    is_active: boolean;
+    actions: AutomationAction[];
+  }) => void;
+  isSaving: boolean;
+}
+
+const ACTION_TYPES: { value: ActionType; label: string; icon: React.ElementType }[] = [
+  { value: "webhook", label: "Webhook", icon: Webhook },
+  { value: "notification", label: "Notificação", icon: Bell },
+  { value: "add_to_group", label: "Adicionar ao grupo", icon: Users },
+];
+
+export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave, isSaving }: Props) {
+  const [name, setName] = useState("");
+  const [triggerEvent, setTriggerEvent] = useState("user_login");
+  const [isActive, setIsActive] = useState(true);
+  const [actions, setActions] = useState<AutomationAction[]>([]);
+
+  useEffect(() => {
+    if (automation) {
+      setName(automation.name);
+      setTriggerEvent(automation.trigger_event);
+      setIsActive(automation.is_active);
+      setActions(automation.actions || []);
+    } else {
+      setName("");
+      setTriggerEvent("user_login");
+      setIsActive(true);
+      setActions([]);
+    }
+  }, [automation, open]);
+
+  const addAction = () => {
+    setActions((prev) => [
+      ...prev,
+      { action_type: "webhook", config: {}, execution_order: prev.length },
+    ]);
+  };
+
+  const removeAction = (index: number) => {
+    setActions((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const moveAction = (index: number, direction: "up" | "down") => {
+    const newActions = [...actions];
+    const swapIndex = direction === "up" ? index - 1 : index + 1;
+    if (swapIndex < 0 || swapIndex >= newActions.length) return;
+    [newActions[index], newActions[swapIndex]] = [newActions[swapIndex], newActions[index]];
+    setActions(newActions);
+  };
+
+  const updateAction = (index: number, updates: Partial<AutomationAction>) => {
+    setActions((prev) =>
+      prev.map((a, i) => (i === index ? { ...a, ...updates } : a))
+    );
+  };
+
+  const updateActionConfig = (index: number, key: string, value: any) => {
+    setActions((prev) =>
+      prev.map((a, i) =>
+        i === index ? { ...a, config: { ...a.config, [key]: value } } : a
+      )
+    );
+  };
+
+  const handleSave = () => {
+    if (!name.trim()) return;
+    onSave({
+      id: automation?.id,
+      name: name.trim(),
+      trigger_event: triggerEvent,
+      is_active: isActive,
+      actions,
+    });
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>
+            {automation ? "Editar Automação" : "Nova Automação"}
+          </DialogTitle>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {/* Nome */}
+          <div>
+            <Label>Nome da automação</Label>
+            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Ex: Boas-vindas ao novo membro" />
+          </div>
+
+          {/* Trigger */}
+          <div>
+            <Label>Evento gatilho</Label>
+            <Select value={triggerEvent} onValueChange={setTriggerEvent}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {TRIGGER_EVENTS.map((ev) => (
+                  <SelectItem key={ev.value} value={ev.value}>
+                    {ev.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          {/* Toggle */}
+          <div className="flex items-center gap-2">
+            <Switch checked={isActive} onCheckedChange={setIsActive} />
+            <Label>{isActive ? "Ativa" : "Inativa"}</Label>
+          </div>
+
+          {/* Actions */}
+          <div>
+            <div className="flex items-center justify-between mb-2">
+              <Label className="text-base font-semibold">Ações</Label>
+              <Button variant="outline" size="sm" onClick={addAction}>
+                <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar
+              </Button>
+            </div>
+
+            {actions.length === 0 && (
+              <p className="text-sm text-muted-foreground py-4 text-center border border-dashed rounded-lg">
+                Nenhuma ação adicionada
+              </p>
+            )}
+
+            <div className="space-y-3">
+              {actions.map((action, index) => (
+                <div key={index} className="border rounded-lg p-3 space-y-3 bg-muted/30">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-muted-foreground w-5">#{index + 1}</span>
+                    <Select
+                      value={action.action_type}
+                      onValueChange={(v) => updateAction(index, { action_type: v as ActionType, config: {} })}
+                    >
+                      <SelectTrigger className="flex-1">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {ACTION_TYPES.map((at) => (
+                          <SelectItem key={at.value} value={at.value}>
+                            <div className="flex items-center gap-2">
+                              <at.icon className="h-3.5 w-3.5" />
+                              {at.label}
+                            </div>
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveAction(index, "up")} disabled={index === 0}>
+                      <ArrowUp className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => moveAction(index, "down")} disabled={index === actions.length - 1}>
+                      <ArrowDown className="h-3.5 w-3.5" />
+                    </Button>
+                    <Button variant="ghost" size="icon" className="h-7 w-7 text-destructive" onClick={() => removeAction(index)}>
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+
+                  {/* Config fields per type */}
+                  {action.action_type === "webhook" && (
+                    <div className="space-y-2">
+                      <Input
+                        placeholder="URL do webhook"
+                        value={action.config.url || ""}
+                        onChange={(e) => updateActionConfig(index, "url", e.target.value)}
+                      />
+                      <Textarea
+                        placeholder='Headers JSON (ex: {"Authorization": "Bearer ..."})'
+                        value={action.config.headers || ""}
+                        onChange={(e) => updateActionConfig(index, "headers", e.target.value)}
+                        rows={2}
+                      />
+                    </div>
+                  )}
+
+                  {action.action_type === "notification" && (
+                    <div className="space-y-2">
+                      <Input
+                        placeholder="Título da notificação"
+                        value={action.config.title || ""}
+                        onChange={(e) => updateActionConfig(index, "title", e.target.value)}
+                      />
+                      <Input
+                        placeholder="Mensagem"
+                        value={action.config.message || ""}
+                        onChange={(e) => updateActionConfig(index, "message", e.target.value)}
+                      />
+                      <Select
+                        value={action.config.target || "event_user"}
+                        onValueChange={(v) => updateActionConfig(index, "target", v)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="event_user">Usuário do evento</SelectItem>
+                          <SelectItem value="all_admins">Todos os admins</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+
+                  {action.action_type === "add_to_group" && (
+                    <div>
+                      <Input
+                        placeholder="ID do grupo"
+                        value={action.config.group_id || ""}
+                        onChange={(e) => updateActionConfig(index, "group_id", e.target.value)}
+                      />
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <DialogFooter>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancelar</Button>
+          <Button onClick={handleSave} disabled={isSaving || !name.trim()}>
+            {isSaving ? "Salvando..." : "Salvar"}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
