@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { User, Session } from '@supabase/supabase-js';
 import { Eye, EyeOff } from "lucide-react";
 import teiaKaliLogo from "@/assets/teia-kali-kula-logo.png";
+import { trackEvent } from "@/utils/adminEventTracker";
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState("");
@@ -137,6 +138,9 @@ const Auth = () => {
           title: "Conta criada!",
           description: "Verifique seu email para confirmar a conta."
         });
+
+        // Track user_registered event for automations
+        trackEvent('user_registered', { email });
         
         // Track invite signup
         const inviteRef = localStorage.getItem('invite_ref');

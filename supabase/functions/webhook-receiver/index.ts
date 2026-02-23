@@ -256,6 +256,13 @@ async function executeAutomations(
               userEmail = toEmail || "";
             }
 
+            // Fallback: if no userId (e.g. user_registered before email confirmation), use email from payload
+            if (!toEmail && config.recipient !== "custom" && payload?.email) {
+              toEmail = payload.email;
+              userEmail = payload.email;
+              console.log("send_email: using email from event payload as fallback:", toEmail);
+            }
+
             if (!toEmail) throw new Error("No recipient email");
 
             const emailRes = await fetch(`${supabaseUrl}/functions/v1/send-automation-email`, {
