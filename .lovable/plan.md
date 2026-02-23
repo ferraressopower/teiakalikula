@@ -1,62 +1,46 @@
 
-## Correcao: Adicionar trackEvent para todos os gatilhos de automacao
 
-### Problema
-Dos 7 gatilhos de automacao disponiveis no Admin Hub, apenas 3 emitem eventos para o webhook-receiver:
-- `user_login` (funciona)
-- `user_logout` (funciona)
-- `session_ping` (funciona)
+## Correção: E-mails de automação só chegam para powermembros@gmail.com
 
-Os seguintes gatilhos **nunca emitem eventos**, por isso nenhuma automacao configurada com eles funciona:
-- `user_registered` (adicionado ao Auth.tsx mas nunca chega ao servidor -- precisa investigar)
-- `post_created`
-- `comment_created`
-- `group_joined`
-- `quiz_completed`
+### Diagnóstico
+
+Os logs do Resend mostram **dois erros em sequência** para cada tentativa de envio:
+
+1. **Erro 403**: `"The teiakalukula.com domain is not verified"` -- o Resend rejeita o envio de `contato@teiakalukula.com`
+2. **Fallback sandbox**: O sistema tenta reenviar usando `onboarding@resend.dev`, mas o Resend responde: `"You can only send testing emails to your own email address (powermembros@gmail.com)"`
+
+Isso explica por que:
+- **powermembros@gmail.com** recebe os e-mails (é o e-mail cadastrado na conta Resend, então o sandbox aceita)
+- **Qualquer outro e-mail** falha (sandbox bloqueia)
+- **user_registered** falha sempre (o novo usuário nunca é powermembros@gmail.com)
 
 ### Causa raiz
-O sistema de gamificacao (`useGameActions`) registra acoes na tabela `user_actions`, mas **nao chama `trackEvent()`** para notificar o webhook-receiver. Os dois sistemas sao independentes e nao conversam entre si.
 
-Para o `user_registered`, o `trackEvent` foi adicionado mas nao ha sessao ativa no momento do cadastro (o usuario ainda nao confirmou o email), entao a requisicao pode estar falhando silenciosamente.
+Embora você tenha verificado o domínio no painel do Resend, a **API Key** armazenada no Supabase (`RESEND_API_KEY`) pode ser uma chave antiga criada **antes** da verificação do domínio, ou uma chave que não está associada ao domínio `teiakalukula.com`.
 
-### Solucao
-Adicionar chamadas `trackEvent()` nos pontos do codigo onde cada acao ja acontece com sucesso:
+### Solução (ação necessária do seu lado)
 
-| Gatilho | Arquivo | Local no codigo |
-|---------|---------|-----------------|
-| `post_created` | `src/hooks/usePosts.ts` | Apos `actions.createPost()` (linha ~234) |
-| `comment_created` | `src/hooks/usePostInteractions.ts` | Apos `actions.commentPost()` (linha ~196) |
-| `group_joined` | `src/pages/Groups.tsx` | Apos insert bem-sucedido em `group_members` (linha ~127) |
-| `quiz_completed` | `src/hooks/useQuizProgress.ts` | Apos `completeQuizDB()` retornar com sucesso (linha ~47) |
-| `user_registered` | `src/pages/Auth.tsx` | Ja existe, mas precisa de ajuste para funcionar sem sessao |
+Não é necessária nenhuma alteração de código. O problema é de configuração:
 
-### Detalhes tecnicos
+1. **Acesse [resend.com/domains](https://resend.com/domains)** e confirme que `teiakalukula.com` aparece com status **"Verified"** (verde)
+2. **Acesse [resend.com/api-keys](https://resend.com/api-keys)** e verifique:
+   - Se a API Key existente está com permissão **"Full Access"** ou pelo menos com acesso ao domínio `teiakalukula.com`
+   - Se a chave está associada a **"All domains"** ou especificamente ao `teiakalukula.com`
+   - **Se estiver restrita a outro domínio**, crie uma nova API Key com acesso ao domínio verificado
+3. **Atualize o secret no Supabase**: Se você precisar trocar a API Key, atualize o secret `RESEND_API_KEY` nas configurações de Edge Functions do Supabase
 
-**1. `src/hooks/usePosts.ts`**
-- Importar `trackEvent`
-- Adicionar apos linha 234: `trackEvent('post_created', { post_id: data.id, content_type: postData.content.type, group_id: postData.groupId })`
+Após esses passos, os e-mails serão enviados de `contato@teiakalukula.com` para **qualquer destinatário**, sem depender do sandbox.
 
-**2. `src/hooks/usePostInteractions.ts`**
-- Importar `trackEvent`
-- Adicionar apos linha 196: `trackEvent('comment_created', { post_id: postId, comment_id: data.id })`
+### O que eu farei (após você confirmar a API Key)
 
-**3. `src/pages/Groups.tsx`**
-- Importar `trackEvent`
-- Adicionar apos linha 135 (apos toast.success): `trackEvent('group_joined', { group_id: groupId })`
+Se após verificar a API Key o problema persistir, eu atualizarei a Edge Function `send-automation-email` para adicionar logs mais detalhados que ajudem a diagnosticar o problema exato. Mas o cenário mais provável é que a troca/atualização da API Key resolva tudo.
 
-**4. `src/hooks/useQuizProgress.ts`**
-- Importar `trackEvent`
-- Adicionar dentro do bloco `if (completion)` (apos linha 47): `trackEvent('quiz_completed', { quiz_id: result.quizId, score: result.score })`
+### Resumo das ações
 
-**5. `src/pages/Auth.tsx` (correcao)**
-- O `trackEvent` ja esta no codigo, mas pode falhar silenciosamente quando nao ha sessao
-- Ajustar `adminEventTracker.ts` para usar `supabase.functions.invoke()` ao inves de `fetch` manual, ou garantir que a chamada funcione sem token de autorizacao enviando o `apikey` como header `Authorization` quando nao ha sessao
+| Ação | Quem faz | Onde |
+|------|----------|------|
+| Verificar status do domínio | Você | [resend.com/domains](https://resend.com/domains) |
+| Verificar escopo da API Key | Você | [resend.com/api-keys](https://resend.com/api-keys) |
+| Atualizar secret se necessário | Você | Supabase Edge Functions secrets |
+| Nenhuma alteração de código | -- | -- |
 
-**6. `src/utils/adminEventTracker.ts` (correcao)**
-- Garantir que o header `Authorization` tenha pelo menos o `apikey` como fallback quando nao ha sessao ativa, para que chamadas sem usuario autenticado (como no cadastro) cheguem ao webhook-receiver
-
-### Impacto
-- Nenhuma alteracao de interface
-- Nenhuma alteracao em funcionalidades existentes
-- Apenas adicao de chamadas `trackEvent` fire-and-forget nos pontos onde as acoes ja ocorrem com sucesso
-- A Edge Function `webhook-receiver` ja possui toda a logica para processar esses eventos e executar automacoes
