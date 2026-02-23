@@ -42,6 +42,7 @@ import {
   type Automation,
 } from "@/hooks/useAdminAutomations";
 import { AdminHubAutomationModal } from "./AdminHubAutomationModal";
+import { AdminHubBroadcastTab } from "./AdminHubBroadcastTab";
 
 export function AdminHubAutomations() {
   const [modalOpen, setModalOpen] = useState(false);
@@ -81,6 +82,7 @@ export function AdminHubAutomations() {
           <TabsList>
             <TabsTrigger value="automations">Automações</TabsTrigger>
             <TabsTrigger value="logs">Logs de Execução</TabsTrigger>
+            <TabsTrigger value="broadcast">Disparos</TabsTrigger>
           </TabsList>
         </div>
 
@@ -217,6 +219,11 @@ export function AdminHubAutomations() {
               </Table>
             </div>
           )}
+        </TabsContent>
+
+        {/* Tab: Disparos */}
+        <TabsContent value="broadcast">
+          <AdminHubBroadcastTab automations={automations} />
         </TabsContent>
       </Tabs>
 

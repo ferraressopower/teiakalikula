@@ -37,6 +37,9 @@ Deno.serve(async (req) => {
       .replace(/\{\{user_email\}\}/g, user_email || to)
       .replace(/\{\{event_type\}\}/g, event_type || "");
 
+    // Convert newlines to HTML <br> tags so line breaks are preserved in email
+    htmlBody = htmlBody.replace(/\n/g, "<br>");
+
     // Try to fetch sender config from platform_settings
     let fromEmail = Deno.env.get("AUTOMATION_FROM_EMAIL") || "onboarding@resend.dev";
     let fromName = Deno.env.get("AUTOMATION_FROM_NAME") || "Teia Kali Kula";
