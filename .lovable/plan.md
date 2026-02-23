@@ -1,42 +1,62 @@
 
-
-## Correção: Disparar evento `user_registered` no fluxo de cadastro
+## Correcao: Adicionar trackEvent para todos os gatilhos de automacao
 
 ### Problema
-A automação com gatilho "Novo cadastro" (`user_registered`) nunca é executada porque **nenhum lugar no código emite esse evento**. Apenas `user_login` e `user_logout` são rastreados hoje (em `AuthContext.tsx`).
+Dos 7 gatilhos de automacao disponiveis no Admin Hub, apenas 3 emitem eventos para o webhook-receiver:
+- `user_login` (funciona)
+- `user_logout` (funciona)
+- `session_ping` (funciona)
+
+Os seguintes gatilhos **nunca emitem eventos**, por isso nenhuma automacao configurada com eles funciona:
+- `user_registered` (adicionado ao Auth.tsx mas nunca chega ao servidor -- precisa investigar)
+- `post_created`
+- `comment_created`
+- `group_joined`
+- `quiz_completed`
 
 ### Causa raiz
-No arquivo `src/pages/Auth.tsx`, quando o cadastro é bem-sucedido (linha 135), o sistema exibe um toast e rastreia convites, mas **não chama `trackEvent('user_registered', ...)`**.
+O sistema de gamificacao (`useGameActions`) registra acoes na tabela `user_actions`, mas **nao chama `trackEvent()`** para notificar o webhook-receiver. Os dois sistemas sao independentes e nao conversam entre si.
 
-### Solução
-Adicionar uma chamada `trackEvent('user_registered', ...)` no `Auth.tsx`, logo após o cadastro ser realizado com sucesso (dentro do bloco `else if (!isLogin)` na linha 135).
+Para o `user_registered`, o `trackEvent` foi adicionado mas nao ha sessao ativa no momento do cadastro (o usuario ainda nao confirmou o email), entao a requisicao pode estar falhando silenciosamente.
 
-### Arquivo modificado
-- `src/pages/Auth.tsx` — importar `trackEvent` e chamá-lo após signup bem-sucedido, enviando o e-mail do usuário no payload
+### Solucao
+Adicionar chamadas `trackEvent()` nos pontos do codigo onde cada acao ja acontece com sucesso:
 
-### Detalhe técnico
-No bloco de sucesso do cadastro (após a linha 139), será adicionado:
+| Gatilho | Arquivo | Local no codigo |
+|---------|---------|-----------------|
+| `post_created` | `src/hooks/usePosts.ts` | Apos `actions.createPost()` (linha ~234) |
+| `comment_created` | `src/hooks/usePostInteractions.ts` | Apos `actions.commentPost()` (linha ~196) |
+| `group_joined` | `src/pages/Groups.tsx` | Apos insert bem-sucedido em `group_members` (linha ~127) |
+| `quiz_completed` | `src/hooks/useQuizProgress.ts` | Apos `completeQuizDB()` retornar com sucesso (linha ~47) |
+| `user_registered` | `src/pages/Auth.tsx` | Ja existe, mas precisa de ajuste para funcionar sem sessao |
 
-```ts
-import { trackEvent } from '@/utils/adminEventTracker';
+### Detalhes tecnicos
 
-// Dentro do bloco de sucesso do signup:
-trackEvent('user_registered', { email });
-```
+**1. `src/hooks/usePosts.ts`**
+- Importar `trackEvent`
+- Adicionar apos linha 234: `trackEvent('post_created', { post_id: data.id, content_type: postData.content.type, group_id: postData.groupId })`
 
-Isso fará com que o evento chegue ao `webhook-receiver`, que já possui toda a lógica para encontrar automações ativas com `trigger_event = 'user_registered'` e executar as ações configuradas (incluindo envio de e-mail).
+**2. `src/hooks/usePostInteractions.ts`**
+- Importar `trackEvent`
+- Adicionar apos linha 196: `trackEvent('comment_created', { post_id: postId, comment_id: data.id })`
 
-### Observação importante
-No Supabase, o cadastro com confirmação por e-mail **não cria sessão imediatamente**. O `userId` no evento pode ser `null` até que o usuário confirme o e-mail. Se a automação precisa enviar e-mail para o novo usuário, a ação de `send_email` deve usar o e-mail do payload (`config.recipient = "custom"` com o e-mail recebido) ou tratar o caso onde `userId` é nulo, buscando o e-mail diretamente do payload.
+**3. `src/pages/Groups.tsx`**
+- Importar `trackEvent`
+- Adicionar apos linha 135 (apos toast.success): `trackEvent('group_joined', { group_id: groupId })`
 
-Para cobrir esse cenário, será feito um pequeno ajuste na lógica de `send_email` dentro do `webhook-receiver` para, quando `userId` for nulo, utilizar o e-mail que veio no payload do evento.
+**4. `src/hooks/useQuizProgress.ts`**
+- Importar `trackEvent`
+- Adicionar dentro do bloco `if (completion)` (apos linha 47): `trackEvent('quiz_completed', { quiz_id: result.quizId, score: result.score })`
 
-### Arquivos modificados
-1. `src/pages/Auth.tsx` — adicionar `trackEvent('user_registered', { email })`
-2. `supabase/functions/webhook-receiver/index.ts` — na ação `send_email`, quando `userId` for nulo e `config.recipient` não for `custom`, usar `payload.email` como destinatário
+**5. `src/pages/Auth.tsx` (correcao)**
+- O `trackEvent` ja esta no codigo, mas pode falhar silenciosamente quando nao ha sessao
+- Ajustar `adminEventTracker.ts` para usar `supabase.functions.invoke()` ao inves de `fetch` manual, ou garantir que a chamada funcione sem token de autorizacao enviando o `apikey` como header `Authorization` quando nao ha sessao
+
+**6. `src/utils/adminEventTracker.ts` (correcao)**
+- Garantir que o header `Authorization` tenha pelo menos o `apikey` como fallback quando nao ha sessao ativa, para que chamadas sem usuario autenticado (como no cadastro) cheguem ao webhook-receiver
 
 ### Impacto
-- Nenhuma alteração de interface
-- Nenhuma alteração em funcionalidades existentes
-- Apenas o disparo do evento e a lógica de fallback de e-mail serão adicionados
-
+- Nenhuma alteracao de interface
+- Nenhuma alteracao em funcionalidades existentes
+- Apenas adicao de chamadas `trackEvent` fire-and-forget nos pontos onde as acoes ja ocorrem com sucesso
+- A Edge Function `webhook-receiver` ja possui toda a logica para processar esses eventos e executar automacoes
