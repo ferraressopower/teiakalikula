@@ -59,6 +59,7 @@ Deno.serve(async (req) => {
       console.warn("Could not fetch email settings from DB, using defaults:", dbErr);
     }
 
+    // First attempt with configured sender
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
       to: [to],
@@ -68,6 +69,32 @@ Deno.serve(async (req) => {
 
     if (error) {
       console.error("Resend error:", error);
+
+      // If domain not verified (403), retry with sandbox fallback
+      const statusCode = (error as any).statusCode;
+      if (statusCode === 403 && fromEmail !== "onboarding@resend.dev") {
+        console.warn(`Domain not verified for ${fromEmail}, retrying with onboarding@resend.dev (sandbox mode)`);
+        const { data: fallbackData, error: fallbackError } = await resend.emails.send({
+          from: `${fromName} <onboarding@resend.dev>`,
+          to: [to],
+          subject,
+          html: htmlBody,
+        });
+
+        if (fallbackError) {
+          console.error("Fallback resend error:", fallbackError);
+          return new Response(
+            JSON.stringify({ error: fallbackError.message, fallback: true }),
+            { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        return new Response(
+          JSON.stringify({ success: true, id: fallbackData?.id, fallback: true }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
       return new Response(
         JSON.stringify({ error: error.message }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
