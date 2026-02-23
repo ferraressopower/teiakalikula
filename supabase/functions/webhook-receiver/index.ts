@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
     console.log(`Event ${event_type}: saved, dispatched to ${subscribedEndpoints.length} endpoints`);
 
     // 4. Execute automations matching this event
-    await executeAutomations(adminClient, event_type, payload, userId);
+    await executeAutomations(adminClient, supabaseUrl, serviceRoleKey, event_type, payload, userId);
 
     return new Response(
       JSON.stringify({
@@ -177,6 +177,8 @@ async function dispatchWebhook(
 
 async function executeAutomations(
   adminClient: any,
+  supabaseUrl: string,
+  serviceRoleKey: string,
   eventType: string,
   payload: any,
   userId: string | null
@@ -200,12 +202,83 @@ async function executeAutomations(
       if (!actions || actions.length === 0) continue;
 
       for (const action of actions) {
+        const config = action.config || {};
+        const delayMinutes = config.delay_minutes || 0;
+
+        // If action has delay, schedule it for later
+        if (delayMinutes > 0) {
+          const scheduledFor = new Date(Date.now() + delayMinutes * 60 * 1000).toISOString();
+          await adminClient.from("admin_scheduled_actions").insert({
+            automation_id: automation.id,
+            action_type: action.action_type,
+            action_config: config,
+            user_id: userId,
+            trigger_event: eventType,
+            payload: { event: eventType, user_id: userId, data: payload },
+            scheduled_for: scheduledFor,
+            status: "pending",
+          });
+
+          await adminClient.from("admin_automation_logs").insert({
+            automation_id: automation.id,
+            automation_name: automation.name,
+            trigger_event: eventType,
+            action_type: action.action_type,
+            status: "pending",
+            error_message: `Agendado para ${scheduledFor}`,
+            payload: { event: eventType, user_id: userId, data: payload },
+            user_id: userId,
+          });
+          continue;
+        }
+
+        // Execute immediately
         let status = "success";
         let errorMessage: string | null = null;
 
         try {
-          if (action.action_type === "webhook") {
-            const config = action.config || {};
+          if (action.action_type === "send_email") {
+            // Get user info
+            let toEmail = config.custom_email;
+            let userName = "";
+            let userEmail = "";
+
+            if (config.recipient !== "custom" && userId) {
+              const { data: profile } = await adminClient
+                .from("profiles")
+                .select("display_name")
+                .eq("user_id", userId)
+                .single();
+
+              const { data: authUser } = await adminClient.auth.admin.getUserById(userId);
+              toEmail = authUser?.user?.email;
+              userName = profile?.display_name || "";
+              userEmail = toEmail || "";
+            }
+
+            if (!toEmail) throw new Error("No recipient email");
+
+            const emailRes = await fetch(`${supabaseUrl}/functions/v1/send-automation-email`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${serviceRoleKey}`,
+              },
+              body: JSON.stringify({
+                to: toEmail,
+                subject: config.subject || "Automação",
+                body: config.body || "",
+                user_name: userName,
+                user_email: userEmail,
+                event_type: eventType,
+              }),
+            });
+
+            if (!emailRes.ok) {
+              const errBody = await emailRes.text();
+              throw new Error(`Email failed: ${errBody}`);
+            }
+          } else if (action.action_type === "webhook") {
             let headers: Record<string, string> = { "Content-Type": "application/json" };
             if (config.headers) {
               try {
@@ -227,7 +300,6 @@ async function executeAutomations(
               errorMessage = `HTTP ${res.status}`;
             }
           } else if (action.action_type === "notification") {
-            const config = action.config || {};
             if (config.target === "all_admins") {
               const { data: admins } = await adminClient
                 .from("user_roles")
@@ -250,7 +322,6 @@ async function executeAutomations(
               });
             }
           } else if (action.action_type === "add_to_group") {
-            const config = action.config || {};
             if (config.group_id && userId) {
               await adminClient.from("group_members").insert({
                 group_id: config.group_id,

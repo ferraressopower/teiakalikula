@@ -18,8 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users } from "lucide-react";
-import { TRIGGER_EVENTS, type AutomationAction, type ActionType, type Automation } from "@/hooks/useAdminAutomations";
+import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users, Mail, Clock } from "lucide-react";
+import { TRIGGER_EVENTS, DELAY_OPTIONS, type AutomationAction, type ActionType, type Automation } from "@/hooks/useAdminAutomations";
 
 interface Props {
   open: boolean;
@@ -36,6 +36,7 @@ interface Props {
 }
 
 const ACTION_TYPES: { value: ActionType; label: string; icon: React.ElementType }[] = [
+  { value: "send_email", label: "Enviar Email", icon: Mail },
   { value: "webhook", label: "Webhook", icon: Webhook },
   { value: "notification", label: "Notificação", icon: Bell },
   { value: "add_to_group", label: "Adicionar ao grupo", icon: Users },
@@ -64,7 +65,7 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
   const addAction = () => {
     setActions((prev) => [
       ...prev,
-      { action_type: "webhook", config: {}, execution_order: prev.length },
+      { action_type: "send_email", config: { delay_minutes: 0 }, execution_order: prev.length },
     ]);
   };
 
@@ -105,6 +106,11 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
     });
   };
 
+  const getDelayLabel = (minutes: number) => {
+    const option = DELAY_OPTIONS.find((o) => o.value === minutes);
+    return option ? option.label : `${minutes} min`;
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
@@ -128,7 +134,7 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="z-[10000]">
                 {TRIGGER_EVENTS.map((ev) => (
                   <SelectItem key={ev.value} value={ev.value}>
                     {ev.label}
@@ -166,12 +172,12 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                     <span className="text-xs font-mono text-muted-foreground w-5">#{index + 1}</span>
                     <Select
                       value={action.action_type}
-                      onValueChange={(v) => updateAction(index, { action_type: v as ActionType, config: {} })}
+                      onValueChange={(v) => updateAction(index, { action_type: v as ActionType, config: { delay_minutes: action.config.delay_minutes || 0 } })}
                     >
                       <SelectTrigger className="flex-1">
                         <SelectValue />
                       </SelectTrigger>
-                      <SelectContent>
+                      <SelectContent className="z-[10000]">
                         {ACTION_TYPES.map((at) => (
                           <SelectItem key={at.value} value={at.value}>
                             <div className="flex items-center gap-2">
@@ -193,7 +199,89 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                     </Button>
                   </div>
 
+                  {/* Delay field - ALL action types */}
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-3.5 w-3.5 text-muted-foreground" />
+                    <Label className="text-xs text-muted-foreground whitespace-nowrap">Atraso:</Label>
+                    <Select
+                      value={
+                        DELAY_OPTIONS.some((o) => o.value === (action.config.delay_minutes ?? 0))
+                          ? String(action.config.delay_minutes ?? 0)
+                          : "-1"
+                      }
+                      onValueChange={(v) => {
+                        const val = parseInt(v);
+                        if (val === -1) {
+                          updateActionConfig(index, "delay_minutes", action.config.delay_minutes || 0);
+                          updateActionConfig(index, "custom_delay", true);
+                        } else {
+                          updateActionConfig(index, "delay_minutes", val);
+                          updateActionConfig(index, "custom_delay", false);
+                        }
+                      }}
+                    >
+                      <SelectTrigger className="flex-1 h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent className="z-[10000]">
+                        {DELAY_OPTIONS.map((opt) => (
+                          <SelectItem key={opt.value} value={String(opt.value)}>
+                            {opt.label}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {action.config.custom_delay && (
+                      <Input
+                        type="number"
+                        min={0}
+                        className="w-24 h-8 text-xs"
+                        placeholder="min"
+                        value={action.config.delay_minutes || ""}
+                        onChange={(e) => updateActionConfig(index, "delay_minutes", parseInt(e.target.value) || 0)}
+                      />
+                    )}
+                  </div>
+
                   {/* Config fields per type */}
+                  {action.action_type === "send_email" && (
+                    <div className="space-y-2">
+                      <Input
+                        placeholder="Assunto do email"
+                        value={action.config.subject || ""}
+                        onChange={(e) => updateActionConfig(index, "subject", e.target.value)}
+                      />
+                      <Textarea
+                        placeholder="Corpo do email (HTML suportado). Variáveis: {{user_name}}, {{user_email}}, {{event_type}}"
+                        value={action.config.body || ""}
+                        onChange={(e) => updateActionConfig(index, "body", e.target.value)}
+                        rows={4}
+                      />
+                      <Select
+                        value={action.config.recipient || "event_user"}
+                        onValueChange={(v) => updateActionConfig(index, "recipient", v)}
+                      >
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent className="z-[10000]">
+                          <SelectItem value="event_user">Usuário do evento</SelectItem>
+                          <SelectItem value="custom">Email específico</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      {action.config.recipient === "custom" && (
+                        <Input
+                          placeholder="email@exemplo.com"
+                          value={action.config.custom_email || ""}
+                          onChange={(e) => updateActionConfig(index, "custom_email", e.target.value)}
+                        />
+                      )}
+                      <p className="text-[10px] text-muted-foreground">
+                        Variáveis: <code>{"{{user_name}}"}</code> <code>{"{{user_email}}"}</code> <code>{"{{event_type}}"}</code>
+                      </p>
+                    </div>
+                  )}
+
                   {action.action_type === "webhook" && (
                     <div className="space-y-2">
                       <Input
@@ -229,7 +317,7 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
-                        <SelectContent>
+                        <SelectContent className="z-[10000]">
                           <SelectItem value="event_user">Usuário do evento</SelectItem>
                           <SelectItem value="all_admins">Todos os admins</SelectItem>
                         </SelectContent>
