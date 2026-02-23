@@ -50,6 +50,194 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_events_log: {
+        Row: {
+          event_type: string
+          id: string
+          payload: Json | null
+          received_at: string
+          source: string | null
+          user_id: string | null
+        }
+        Insert: {
+          event_type: string
+          id?: string
+          payload?: Json | null
+          received_at?: string
+          source?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          event_type?: string
+          id?: string
+          payload?: Json | null
+          received_at?: string
+          source?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      admin_external_users: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+          last_seen_at: string | null
+          metadata: Json | null
+          registered_at: string | null
+          subscription_plan: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+          last_seen_at?: string | null
+          metadata?: Json | null
+          registered_at?: string | null
+          subscription_plan?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+          last_seen_at?: string | null
+          metadata?: Json | null
+          registered_at?: string | null
+          subscription_plan?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      admin_sessions: {
+        Row: {
+          duration_seconds: number | null
+          ended_at: string | null
+          id: string
+          is_active: boolean | null
+          last_ping_at: string | null
+          started_at: string
+          user_id: string
+        }
+        Insert: {
+          duration_seconds?: number | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_ping_at?: string | null
+          started_at?: string
+          user_id: string
+        }
+        Update: {
+          duration_seconds?: number | null
+          ended_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          last_ping_at?: string | null
+          started_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      admin_webhook_endpoints: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          events: string[] | null
+          headers: Json | null
+          id: string
+          is_active: boolean | null
+          max_retries: number | null
+          name: string
+          timeout_ms: number | null
+          updated_at: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          events?: string[] | null
+          headers?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_retries?: number | null
+          name: string
+          timeout_ms?: number | null
+          updated_at?: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          events?: string[] | null
+          headers?: Json | null
+          id?: string
+          is_active?: boolean | null
+          max_retries?: number | null
+          name?: string
+          timeout_ms?: number | null
+          updated_at?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      admin_webhook_logs: {
+        Row: {
+          attempt: number | null
+          endpoint_id: string | null
+          error_message: string | null
+          event_type: string
+          id: string
+          payload: Json | null
+          response_body: string | null
+          response_status: number | null
+          sent_at: string
+          status: string | null
+        }
+        Insert: {
+          attempt?: number | null
+          endpoint_id?: string | null
+          error_message?: string | null
+          event_type: string
+          id?: string
+          payload?: Json | null
+          response_body?: string | null
+          response_status?: number | null
+          sent_at?: string
+          status?: string | null
+        }
+        Update: {
+          attempt?: number | null
+          endpoint_id?: string | null
+          error_message?: string | null
+          event_type?: string
+          id?: string
+          payload?: Json | null
+          response_body?: string | null
+          response_status?: number | null
+          sent_at?: string
+          status?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_webhook_logs_endpoint_id_fkey"
+            columns: ["endpoint_id"]
+            isOneToOne: false
+            referencedRelation: "admin_webhook_endpoints"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       convites: {
         Row: {
           codigo_curto: string
@@ -1727,6 +1915,27 @@ export type Database = {
           },
         ]
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["admin_app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["admin_app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["admin_app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_settings: {
         Row: {
           created_at: string | null
@@ -1891,6 +2100,13 @@ export type Database = {
           user_id: string
         }[]
       }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["admin_app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       increment_invite_clicks: { Args: { p_slug: string }; Returns: string }
       increment_invite_signups: { Args: { p_slug: string }; Returns: undefined }
       increment_quiz_count: { Args: { user_uuid: string }; Returns: number }
@@ -1901,6 +2117,7 @@ export type Database = {
       schedule_cleanup: { Args: never; Returns: undefined }
     }
     Enums: {
+      admin_app_role: "admin" | "moderator" | "user"
       subscription_plan: "free" | "monthly" | "intermediate" | "premium"
       user_role: "admin" | "user"
     }
@@ -2030,6 +2247,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      admin_app_role: ["admin", "moderator", "user"],
       subscription_plan: ["free", "monthly", "intermediate", "premium"],
       user_role: ["admin", "user"],
     },

@@ -29,6 +29,7 @@ import CourseDetail from "./pages/CourseDetail";
 import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 import InviteRedirect from "./pages/InviteRedirect";
+import AdminHub from "./pages/AdminHub";
 
 const queryClient = new QueryClient();
 
@@ -137,6 +138,11 @@ const App = () => (
                   <Route path="/herb-trade-map" element={
                     <ProtectedRoute>
                       <HerbTradeMap />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/admin-hub" element={
+                    <ProtectedRoute>
+                      <AdminHub />
                     </ProtectedRoute>
                   } />
                   <Route path="/convite/:slug" element={<InviteRedirect />} />
