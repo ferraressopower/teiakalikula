@@ -51,6 +51,46 @@ Deno.serve(async (req) => {
       });
     }
 
+    // ---- GET: Return list of users with emails ----
+    if (req.method === "GET") {
+      // Fetch all users from auth using admin API
+      const allUsers: any[] = [];
+      let page = 1;
+      const perPage = 1000;
+      while (true) {
+        const { data: { users: batch }, error: listErr } = await supabase.auth.admin.listUsers({ page, perPage });
+        if (listErr) throw listErr;
+        if (!batch || batch.length === 0) break;
+        allUsers.push(...batch);
+        if (batch.length < perPage) break;
+        page++;
+      }
+
+      // Fetch profiles for display names
+      const { data: profiles } = await supabase
+        .from("profiles")
+        .select("user_id, display_name");
+
+      const nameMap = new Map<string, string>();
+      (profiles || []).forEach((p: any) => {
+        if (p.display_name) nameMap.set(p.user_id, p.display_name);
+      });
+
+      const result = allUsers
+        .filter((u: any) => u.email)
+        .map((u: any) => ({
+          user_id: u.id,
+          email: u.email,
+          display_name: nameMap.get(u.id) || u.email,
+        }));
+
+      return new Response(JSON.stringify(result), {
+        status: 200,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // ---- POST: Broadcast emails ----
     const { automation_id, users } = await req.json();
     // users: Array<{ user_id: string; email: string; display_name: string }>
 
