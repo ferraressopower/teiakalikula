@@ -4,6 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
 import { useGameActions } from './useGameActions';
 import { useMentions } from './useMentions';
+import { trackEvent } from '@/utils/adminEventTracker';
 
 export interface PostLike {
   id: string;
@@ -194,6 +195,9 @@ export function usePostInteractions(postId: string) {
       
       // Track the comment action for gamification
       await actions.commentPost(postId);
+
+      // Track event for automations
+      trackEvent('comment_created', { post_id: postId, comment_id: data.id });
       
       // Process mentions in the comment
       await processMentions(content.trim(), {

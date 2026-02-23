@@ -17,9 +17,11 @@ export async function trackEvent(
       apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
     };
 
-    if (session?.access_token) {
-      headers["Authorization"] = `Bearer ${session.access_token}`;
-    }
+    // Use access_token if available, otherwise fallback to anon key
+    // This ensures events like user_registered work even without an active session
+    headers["Authorization"] = session?.access_token
+      ? `Bearer ${session.access_token}`
+      : `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`;
 
     // Fire-and-forget
     fetch(FUNCTION_URL, {

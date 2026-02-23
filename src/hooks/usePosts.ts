@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Post } from '@/contexts/PostContext';
 import { useGameActions } from './useGameActions';
 import { useMentions } from './useMentions';
+import { trackEvent } from '@/utils/adminEventTracker';
 
 export interface DbPost {
   id: string;
@@ -237,6 +238,9 @@ export function usePosts() {
         has_video: !!postData.content.video,
         group_id: postData.groupId
       });
+
+      // Track event for automations
+      trackEvent('post_created', { post_id: data.id, content_type: postData.content.type, group_id: postData.groupId });
 
       // Process mentions in the post content
       const userProfile = await supabase

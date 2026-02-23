@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useQuizzes } from './useQuizzes';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRealAchievements } from './useRealAchievements';
+import { trackEvent } from '@/utils/adminEventTracker';
 
 export interface QuizResult {
   quizId: string;
@@ -62,6 +63,9 @@ export function useQuizProgress() {
 
       // Refresh achievements after quiz completion
       refreshData();
+
+      // Track event for automations
+      trackEvent('quiz_completed', { quiz_id: result.quizId, score: result.score });
     }
   };
 
