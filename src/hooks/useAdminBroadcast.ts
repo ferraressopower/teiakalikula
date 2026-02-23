@@ -12,12 +12,30 @@ export function useBroadcastUsers() {
   return useQuery({
     queryKey: ["broadcast-users"],
     queryFn: async () => {
-      const { data, error } = await supabase.functions.invoke(
-        "broadcast-automation-email",
-        { method: "GET" }
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) throw new Error("Não autenticado");
+
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      const response = await fetch(
+        `${supabaseUrl}/functions/v1/broadcast-automation-email`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            apikey: anonKey,
+          },
+        }
       );
 
-      if (error) throw error;
+      if (!response.ok) {
+        const err = await response.json();
+        throw new Error(err?.error || `Erro ${response.status}`);
+      }
+
+      const data = await response.json();
 
       const users: BroadcastUser[] = (data || []).map((u: any) => ({
         user_id: u.user_id,
