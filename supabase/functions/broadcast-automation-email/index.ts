@@ -115,66 +115,82 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Fetch send_email action
-    const { data: actions } = await supabase
+    // Fetch ALL actions for this automation (ordered by execution_order)
+    const { data: allActions } = await supabase
       .from("admin_automation_actions")
       .select("*")
       .eq("automation_id", automation_id)
-      .eq("action_type", "send_email")
-      .order("execution_order", { ascending: true })
-      .limit(1);
+      .order("execution_order", { ascending: true });
 
-    if (!actions || actions.length === 0) {
+    if (!allActions || allActions.length === 0) {
       return new Response(
-        JSON.stringify({ error: "No send_email action found for this automation" }),
+        JSON.stringify({ error: "No actions found for this automation" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    const emailAction = actions[0];
-    const config = emailAction.config as { subject?: string; body?: string };
+    // Separate: first action (immediate) vs subsequent actions (scheduled)
+    const firstAction = allActions[0];
+    const subsequentActions = allActions.slice(1);
+    const firstConfig = firstAction.config as { subject?: string; body?: string; delay_minutes?: number };
 
     let sent = 0;
     let failed = 0;
+    let scheduled = 0;
     const errors: string[] = [];
 
-    // Process each user with rate limiting (600ms delay)
+    // Process each user
     for (const u of users) {
-      try {
-        const response = await fetch(`${supabaseUrl}/functions/v1/send-automation-email`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${supabaseServiceKey}`,
-          },
-          body: JSON.stringify({
-            to: u.email,
-            subject: config.subject || "Sem assunto",
-            body: config.body || "",
-            user_name: u.display_name || "Usuário",
-            user_email: u.email,
-            event_type: "broadcast",
-          }),
-        });
-
-        const result = await response.json();
-
-        if (response.ok && result.success) {
-          sent++;
-          // Log success
-          await supabase.from("admin_automation_logs").insert({
-            automation_id,
-            automation_name: automation.name,
-            trigger_event: "broadcast",
-            action_type: "send_email",
-            status: "success",
-            user_id: u.user_id,
-            payload: { to: u.email },
+      // 1. Send the first action immediately (if it's send_email)
+      if (firstAction.action_type === "send_email") {
+        try {
+          const response = await fetch(`${supabaseUrl}/functions/v1/send-automation-email`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${supabaseServiceKey}`,
+            },
+            body: JSON.stringify({
+              to: u.email,
+              subject: firstConfig.subject || "Sem assunto",
+              body: firstConfig.body || "",
+              user_name: u.display_name || "Usuário",
+              user_email: u.email,
+              event_type: "broadcast",
+            }),
           });
-        } else {
+
+          const result = await response.json();
+
+          if (response.ok && result.success) {
+            sent++;
+            await supabase.from("admin_automation_logs").insert({
+              automation_id,
+              automation_name: automation.name,
+              trigger_event: "broadcast",
+              action_type: "send_email",
+              status: "success",
+              user_id: u.user_id,
+              payload: { to: u.email, action_order: 0 },
+            });
+          } else {
+            failed++;
+            const errMsg = result.error || "Unknown error";
+            errors.push(`${u.email}: ${errMsg}`);
+            await supabase.from("admin_automation_logs").insert({
+              automation_id,
+              automation_name: automation.name,
+              trigger_event: "broadcast",
+              action_type: "send_email",
+              status: "failed",
+              user_id: u.user_id,
+              error_message: errMsg,
+              payload: { to: u.email, action_order: 0 },
+            });
+          }
+        } catch (err: any) {
           failed++;
-          const errMsg = result.error || "Unknown error";
-          errors.push(`${u.email}: ${errMsg}`);
+          errors.push(`${u.email}: ${err.message}`);
           await supabase.from("admin_automation_logs").insert({
             automation_id,
             automation_name: automation.name,
@@ -182,35 +198,48 @@ Deno.serve(async (req) => {
             action_type: "send_email",
             status: "failed",
             user_id: u.user_id,
-            error_message: errMsg,
-            payload: { to: u.email },
+            error_message: err.message,
+            payload: { to: u.email, action_order: 0 },
           });
         }
-      } catch (err: any) {
-        failed++;
-        errors.push(`${u.email}: ${err.message}`);
-        await supabase.from("admin_automation_logs").insert({
-          automation_id,
-          automation_name: automation.name,
-          trigger_event: "broadcast",
-          action_type: "send_email",
-          status: "failed",
-          user_id: u.user_id,
-          error_message: err.message,
-          payload: { to: u.email },
-        });
       }
 
-      // Rate limiting: wait 600ms between sends
+      // 2. Schedule subsequent actions into admin_scheduled_actions
+      let cumulativeDelayMinutes = firstConfig.delay_minutes || 0;
+      for (let i = 0; i < subsequentActions.length; i++) {
+        const action = subsequentActions[i];
+        const actionConfig = action.config as Record<string, any>;
+        cumulativeDelayMinutes += (actionConfig.delay_minutes || 5);
+
+        const scheduledFor = new Date(Date.now() + cumulativeDelayMinutes * 60 * 1000).toISOString();
+
+        try {
+          await supabase.from("admin_scheduled_actions").insert({
+            automation_id,
+            action_type: action.action_type,
+            action_config: actionConfig,
+            trigger_event: "broadcast",
+            user_id: u.user_id,
+            scheduled_for: scheduledFor,
+            status: "pending",
+            payload: { broadcast: true, user_email: u.email, user_name: u.display_name },
+          });
+          scheduled++;
+        } catch (schedErr: any) {
+          console.error(`[broadcast] Failed to schedule action ${i + 1} for ${u.email}:`, schedErr);
+        }
+      }
+
+      // Rate limiting: wait 600ms between users
       if (users.indexOf(u) < users.length - 1) {
         await delay(600);
       }
     }
 
-    console.log(`[broadcast] Done: ${sent} sent, ${failed} failed out of ${users.length}`);
+    console.log(`[broadcast] Done: ${sent} sent, ${failed} failed, ${scheduled} scheduled out of ${users.length} users`);
 
     return new Response(
-      JSON.stringify({ sent, failed, total: users.length, errors: errors.slice(0, 10) }),
+      JSON.stringify({ sent, failed, scheduled, total: users.length, errors: errors.slice(0, 10) }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (err: any) {
