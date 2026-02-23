@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { trackEvent } from '@/utils/adminEventTracker';
+import { useSessionTracking } from '@/hooks/useSessionTracking';
 
 interface AuthContextType {
   user: User | null;
@@ -35,6 +37,15 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setSession(session);
         setUser(session?.user ?? null);
         setLoading(false);
+
+        if (event === 'SIGNED_IN' && session?.user) {
+          trackEvent('user_login', {
+            user_id: session.user.id,
+            email: session.user.email,
+          });
+        } else if (event === 'SIGNED_OUT') {
+          trackEvent('user_logout', {});
+        }
       }
     );
 
@@ -47,6 +58,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Session tracking (heartbeat) - only when user is logged in
+  useSessionTracking(user?.id ?? null);
 
   const signOut = async () => {
     await supabase.auth.signOut();
