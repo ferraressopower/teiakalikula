@@ -50,6 +50,118 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_automation_actions: {
+        Row: {
+          action_type: string
+          automation_id: string
+          config: Json
+          created_at: string
+          execution_order: number
+          id: string
+        }
+        Insert: {
+          action_type: string
+          automation_id: string
+          config?: Json
+          created_at?: string
+          execution_order?: number
+          id?: string
+        }
+        Update: {
+          action_type?: string
+          automation_id?: string
+          config?: Json
+          created_at?: string
+          execution_order?: number
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_automation_actions_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "admin_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_automation_logs: {
+        Row: {
+          action_type: string | null
+          automation_id: string | null
+          automation_name: string | null
+          error_message: string | null
+          executed_at: string
+          id: string
+          payload: Json | null
+          status: string
+          trigger_event: string
+          user_id: string | null
+        }
+        Insert: {
+          action_type?: string | null
+          automation_id?: string | null
+          automation_name?: string | null
+          error_message?: string | null
+          executed_at?: string
+          id?: string
+          payload?: Json | null
+          status?: string
+          trigger_event: string
+          user_id?: string | null
+        }
+        Update: {
+          action_type?: string | null
+          automation_id?: string | null
+          automation_name?: string | null
+          error_message?: string | null
+          executed_at?: string
+          id?: string
+          payload?: Json | null
+          status?: string
+          trigger_event?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_automation_logs_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "admin_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      admin_automations: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_active: boolean
+          name: string
+          trigger_event: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name: string
+          trigger_event: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_active?: boolean
+          name?: string
+          trigger_event?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       admin_events_log: {
         Row: {
           event_type: string

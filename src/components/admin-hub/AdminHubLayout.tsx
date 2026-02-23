@@ -13,6 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { AdminHubDashboard } from "./AdminHubDashboard";
 
 import { AdminHubWebhooks } from "./AdminHubWebhooks";
+import { AdminHubAutomations } from "./AdminHubAutomations";
 
 type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email";
 
@@ -20,7 +21,7 @@ const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: bool
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
   { id: "users", label: "Usuários", icon: Users },
   { id: "webhooks", label: "Webhooks", icon: Webhook },
-  { id: "automations", label: "Automações", icon: Zap, disabled: true },
+  { id: "automations", label: "Automações", icon: Zap },
   { id: "email", label: "Email", icon: Mail, disabled: true },
 ];
 
@@ -69,7 +70,7 @@ export function AdminHubLayout() {
                 <span>{tab.label}</span>
                 {tab.disabled && (
                   <span className="ml-auto text-[10px] bg-muted px-1.5 py-0.5 rounded">
-                    Fase 3+
+                    Fase 4+
                   </span>
                 )}
               </button>
@@ -89,6 +90,7 @@ export function AdminHubLayout() {
         {activeTab === "dashboard" && <AdminHubDashboard />}
         {activeTab === "users" && <AdminHubUsersTab />}
         {activeTab === "webhooks" && <AdminHubWebhooks />}
+        {activeTab === "automations" && <AdminHubAutomations />}
       </main>
     </div>
   );
