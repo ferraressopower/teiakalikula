@@ -34,8 +34,30 @@ Deno.serve(async (req) => {
       .replace(/\{\{user_email\}\}/g, user_email || to)
       .replace(/\{\{event_type\}\}/g, event_type || "");
 
-    const fromEmail = Deno.env.get("AUTOMATION_FROM_EMAIL") || "onboarding@resend.dev";
-    const fromName = Deno.env.get("AUTOMATION_FROM_NAME") || "Teia Kali Kula";
+    // Try to fetch sender config from platform_settings
+    let fromEmail = Deno.env.get("AUTOMATION_FROM_EMAIL") || "onboarding@resend.dev";
+    let fromName = Deno.env.get("AUTOMATION_FROM_NAME") || "Teia Kali Kula";
+
+    try {
+      const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+      const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      if (supabaseUrl && supabaseKey) {
+        const supabase = createClient(supabaseUrl, supabaseKey);
+        const { data } = await supabase
+          .from("platform_settings")
+          .select("value")
+          .eq("key", "automation_email")
+          .single();
+
+        if (data?.value) {
+          const config = data.value as { from_email?: string; from_name?: string };
+          if (config.from_email) fromEmail = config.from_email;
+          if (config.from_name) fromName = config.from_name;
+        }
+      }
+    } catch (dbErr) {
+      console.warn("Could not fetch email settings from DB, using defaults:", dbErr);
+    }
 
     const { data, error } = await resend.emails.send({
       from: `${fromName} <${fromEmail}>`,
