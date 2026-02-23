@@ -231,6 +231,59 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_scheduled_actions: {
+        Row: {
+          action_config: Json
+          action_type: string
+          automation_id: string
+          created_at: string
+          error_message: string | null
+          id: string
+          payload: Json | null
+          processed_at: string | null
+          scheduled_for: string
+          status: string
+          trigger_event: string
+          user_id: string | null
+        }
+        Insert: {
+          action_config?: Json
+          action_type: string
+          automation_id: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          payload?: Json | null
+          processed_at?: string | null
+          scheduled_for: string
+          status?: string
+          trigger_event: string
+          user_id?: string | null
+        }
+        Update: {
+          action_config?: Json
+          action_type?: string
+          automation_id?: string
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          payload?: Json | null
+          processed_at?: string | null
+          scheduled_for?: string
+          status?: string
+          trigger_event?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_scheduled_actions_automation_id_fkey"
+            columns: ["automation_id"]
+            isOneToOne: false
+            referencedRelation: "admin_automations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       admin_sessions: {
         Row: {
           duration_seconds: number | null

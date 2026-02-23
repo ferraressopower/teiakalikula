@@ -13,7 +13,21 @@ export const TRIGGER_EVENTS = [
   { value: "session_ping", label: "Ping de sessão" },
 ] as const;
 
-export type ActionType = "webhook" | "notification" | "add_to_group";
+export type ActionType = "webhook" | "notification" | "add_to_group" | "send_email";
+
+export const DELAY_OPTIONS = [
+  { value: 0, label: "Imediato" },
+  { value: 5, label: "5 minutos" },
+  { value: 30, label: "30 minutos" },
+  { value: 60, label: "1 hora" },
+  { value: 240, label: "4 horas" },
+  { value: 480, label: "8 horas" },
+  { value: 1440, label: "1 dia" },
+  { value: 2880, label: "2 dias" },
+  { value: 4320, label: "3 dias" },
+  { value: 10080, label: "7 dias" },
+  { value: -1, label: "Personalizado" },
+] as const;
 
 export interface AutomationAction {
   id?: string;
