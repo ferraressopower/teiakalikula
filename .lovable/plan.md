@@ -1,136 +1,135 @@
 
-## Fase 2 -- Sistema de Webhooks + Tracking de Eventos
 
-### Contexto
+## Fase 2 -- Implementacao do Sistema de Webhooks + Tracking
 
-A Fase 1 esta concluida: o dashboard SPA (`/admin-hub`) existe com sidebar, metricas e drawer de usuarios. As tabelas `admin_events_log`, `admin_sessions`, `admin_webhook_endpoints` e `admin_webhook_logs` ja estao criadas no banco. O botao "Painel Avancado" esta no dropdown do avatar (visivel apenas para admins).
+### Resumo
 
-**Sobre o botao nao visivel:** O botao "Painel Avancado" ja existe dentro do menu dropdown do avatar (canto superior direito). Ele so aparece para usuarios com role `admin` na tabela `user_roles`. Se voce nao esta vendo, provavelmente o usuario logado nao e um dos 3 admins cadastrados. Isso nao sera alterado -- e o comportamento correto conforme o plano.
+Implementar o sistema completo de webhooks e tracking de eventos, incluindo edge function receptora, utilitario de tracking no frontend, session tracking com heartbeat, e a interface de gerenciamento de webhooks no Admin Hub.
 
 ---
 
-### O que sera construido na Fase 2
+### Passo 1: Configurar Edge Function no config.toml
 
-#### 1. Edge Function `webhook-receiver`
+Adicionar configuracao `verify_jwt = false` para a nova edge function `webhook-receiver`.
 
-Endpoint Supabase que recebe eventos do frontend e:
-- Salva na tabela `admin_events_log`
-- Dispara para endpoints cadastrados em `admin_webhook_endpoints`
-- Registra logs em `admin_webhook_logs`
-- Implementa retries automaticos (ate 3 tentativas)
+**Arquivo modificado:** `supabase/config.toml`
 
-**Arquivo:** `supabase/functions/webhook-receiver/index.ts`
+---
 
-#### 2. Utilitario de Tracking (desacoplado)
+### Passo 2: Criar Edge Function `webhook-receiver`
 
-Funcao utilitaria que dispara eventos para o webhook-receiver sem alterar componentes existentes.
+**Novo arquivo:** `supabase/functions/webhook-receiver/index.ts`
 
-**Arquivo:** `src/utils/adminEventTracker.ts`
+Responsabilidades:
+- Receber eventos via POST com CORS headers
+- Validar JWT do usuario autenticado via `getClaims()`
+- Salvar evento na tabela `admin_events_log` usando service role client
+- Buscar endpoints ativos subscritos ao tipo de evento
+- Disparar POST para cada endpoint com timeout configuravel
+- Registrar resultado em `admin_webhook_logs`
+- Implementar retries (ate max_retries do endpoint) em caso de falha
+
+---
+
+### Passo 3: Criar utilitario de tracking
+
+**Novo arquivo:** `src/utils/adminEventTracker.ts`
+
+Funcao `trackEvent(eventType, data)` que:
+- Constroi a URL da edge function usando `VITE_SUPABASE_PROJECT_ID`
+- Envia POST com token de autenticacao do usuario atual
+- Funciona de forma fire-and-forget (sem bloquear a UI)
+- Silencia erros para nao interferir na experiencia do usuario
+
+---
+
+### Passo 4: Criar hook de session tracking
+
+**Novo arquivo:** `src/hooks/useSessionTracking.ts`
+
+- Aceita `userId` como parametro
+- Dispara `user_login` ao montar
+- Envia `session_ping` a cada 30 segundos via `setInterval`
+- Dispara `user_logout` ao desmontar (cleanup)
+- Limpa intervalo ao desmontar
+
+---
+
+### Passo 5: Integrar tracking no AuthContext
+
+**Arquivo modificado:** `src/contexts/AuthContext.tsx`
+
+Alteracoes minimas (sem modificar logica de autenticacao):
+- Importar `trackEvent` do utilitario
+- No callback `onAuthStateChange`:
+  - Quando `event === 'SIGNED_IN'`: chamar `trackEvent('user_login', ...)`
+  - Quando `event === 'SIGNED_OUT'`: chamar `trackEvent('user_logout', ...)`
+- Adicionar `useSessionTracking` hook para heartbeat automatico quando usuario esta logado
+
+---
+
+### Passo 6: Criar hook de webhooks
+
+**Novo arquivo:** `src/hooks/useAdminWebhooks.ts`
 
 Funcoes:
-- `trackEvent(eventType, data)` -- funcao generica
-- Tipos suportados: `user_registered`, `user_login`, `user_logout`, `page_view`, `video_watched`, `button_clicked`, `session_ping`
-
-#### 3. Hook de Session Tracking
-
-Hook que gerencia heartbeat automatico e calculo de sessao.
-
-**Arquivo:** `src/hooks/useSessionTracking.ts`
-
-- Dispara `user_login` ao iniciar sessao
-- Envia `session_ping` a cada 30 segundos (configuravel)
-- Dispara `user_logout` ao encerrar
-- Calcula duracao: ultimo_evento - login
-
-#### 4. Integracao no AuthContext
-
-Adicionar chamadas de tracking no `AuthContext.tsx` para:
-- `user_login` quando `onAuthStateChange` detecta `SIGNED_IN`
-- `user_logout` quando `onAuthStateChange` detecta `SIGNED_OUT`
-- Ativar session tracking (heartbeat)
-
-**Importante:** Apenas adicionar chamadas ao tracker, sem alterar a logica de autenticacao existente.
-
-#### 5. Aba "Webhooks" no Admin Hub
-
-Habilitar a aba "Webhooks" (atualmente desabilitada) no `AdminHubLayout.tsx` com:
-
-**Componente:** `src/components/admin-hub/AdminHubWebhooks.tsx`
-
-Sub-abas internas:
-- **Endpoints:** CRUD de endpoints de webhook (nome, URL, eventos, timeout, retries, headers)
-- **Logs:** Listagem paginada com status HTTP, timestamp, payload, botao de reenvio
-- **Eventos:** Timeline dos eventos recebidos com filtros por tipo
-
-**Componente:** `src/components/admin-hub/AdminHubWebhookEndpointModal.tsx`
-- Modal para criar/editar endpoint (nome, URL, eventos subscritos, timeout, max retries, headers customizados)
-
-**Componente:** `src/components/admin-hub/AdminHubWebhookLogs.tsx`
-- Tabela paginada de logs com filtros por status, evento, endpoint
-- Botao "Reenviar" em cada log com status de erro
-
-#### 6. Hook de Webhooks
-
-**Arquivo:** `src/hooks/useAdminWebhooks.ts`
-
-- CRUD de endpoints
-- Listagem de logs com paginacao
-- Funcao de reenvio manual
+- `useWebhookEndpoints()`: lista endpoints com React Query
+- `createEndpoint(data)`: cria novo endpoint
+- `updateEndpoint(id, data)`: atualiza endpoint
+- `deleteEndpoint(id)`: remove endpoint
+- `useWebhookLogs(filters)`: lista logs paginados
+- `useEventLogs(filters)`: lista eventos paginados
+- `resendWebhook(logId)`: reenvia webhook com erro
 
 ---
 
-### Detalhes Tecnicos
+### Passo 7: Criar componentes do Admin Hub
 
-#### Formato JSON dos eventos (padrao)
+**Novo arquivo:** `src/components/admin-hub/AdminHubWebhooks.tsx`
 
-```text
-{
-  "event": "user_registered",
-  "timestamp": "2026-02-23T16:00:00Z",
-  "user": {
-    "id": "uuid",
-    "name": "Nome",
-    "email": "email@example.com"
-  },
-  "data": {}
-}
-```
+Componente principal com 3 sub-abas (usando Radix Tabs):
+- **Endpoints**: Lista de endpoints cadastrados com botoes criar/editar/excluir e toggle ativo/inativo
+- **Logs**: Tabela paginada com colunas (evento, endpoint, status HTTP, timestamp, botao reenviar)
+- **Eventos**: Timeline dos eventos recebidos com filtro por tipo
 
-#### Fluxo de disparo de webhook
+**Novo arquivo:** `src/components/admin-hub/AdminHubWebhookEndpointModal.tsx`
 
-```text
-Frontend (trackEvent)
-    |
-    v
-Edge Function (webhook-receiver)
-    |
-    +---> Salva em admin_events_log
-    |
-    +---> Para cada endpoint ativo subscrito ao evento:
-            |
-            +---> POST para URL do endpoint
-            +---> Salva resultado em admin_webhook_logs
-            +---> Se falhou e attempt < max_retries: agenda retry
-```
+Modal (Dialog) para criar/editar endpoint com campos:
+- Nome, URL, eventos subscritos (multi-select com checkboxes)
+- Timeout (ms), max retries, headers customizados (JSON)
 
-#### Arquivos a serem criados (6 novos)
+---
+
+### Passo 8: Habilitar aba Webhooks no layout
+
+**Arquivo modificado:** `src/components/admin-hub/AdminHubLayout.tsx`
+
+- Remover `disabled: true` da aba "Webhooks"
+- Importar e renderizar `AdminHubWebhooks` quando `activeTab === "webhooks"`
+- Atualizar badge de "Fase 2+" para "Fase 3+" nas abas restantes
+
+---
+
+### Arquivos criados (6)
 
 | Arquivo | Descricao |
 |---------|-----------|
-| `supabase/functions/webhook-receiver/index.ts` | Edge function receptora de eventos |
-| `src/utils/adminEventTracker.ts` | Utilitario de disparo de eventos |
-| `src/hooks/useSessionTracking.ts` | Hook de heartbeat e sessao |
-| `src/hooks/useAdminWebhooks.ts` | Hook para CRUD de webhooks |
-| `src/components/admin-hub/AdminHubWebhooks.tsx` | Aba principal de webhooks |
-| `src/components/admin-hub/AdminHubWebhookEndpointModal.tsx` | Modal de criar/editar endpoint |
+| `supabase/functions/webhook-receiver/index.ts` | Edge function receptora |
+| `src/utils/adminEventTracker.ts` | Utilitario de tracking |
+| `src/hooks/useSessionTracking.ts` | Hook de heartbeat |
+| `src/hooks/useAdminWebhooks.ts` | Hook CRUD de webhooks |
+| `src/components/admin-hub/AdminHubWebhooks.tsx` | Interface de webhooks |
+| `src/components/admin-hub/AdminHubWebhookEndpointModal.tsx` | Modal de endpoint |
 
-#### Arquivos a serem modificados (2 existentes, alteracoes minimas)
+### Arquivos modificados (3)
 
 | Arquivo | Alteracao |
 |---------|-----------|
-| `src/components/admin-hub/AdminHubLayout.tsx` | Habilitar aba "Webhooks" (remover `disabled: true`), importar e renderizar `AdminHubWebhooks` |
-| `src/contexts/AuthContext.tsx` | Adicionar chamadas ao tracker em `onAuthStateChange` (3 linhas adicionais, sem alterar logica existente) |
+| `supabase/config.toml` | Adicionar config da edge function |
+| `src/contexts/AuthContext.tsx` | Adicionar chamadas ao tracker (sem alterar logica existente) |
+| `src/components/admin-hub/AdminHubLayout.tsx` | Habilitar aba Webhooks, renderizar componente |
 
-#### Nenhuma alteracao na comunidade
+### Nenhuma alteracao na comunidade
 
-Nenhum componente visual da comunidade sera modificado. O tracker e passivo -- apenas envia dados para o webhook-receiver sem interferir em nenhuma funcionalidade.
+Nenhum componente visual ou funcionalidade da comunidade sera modificado.
+
