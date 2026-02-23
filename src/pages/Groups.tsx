@@ -21,6 +21,7 @@ import { useGroups, Group } from "@/contexts/GroupContext";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useGroupMembers } from "@/hooks/useGroupMembers";
+import { trackEvent } from "@/utils/adminEventTracker";
 
 // Função para normalizar texto (remove acentos e converte para minúscula)
 const normalizeText = (text: string) => {
@@ -133,6 +134,9 @@ export default function Groups() {
         members: group.members + 1
       } : group));
       toast.success("Você entrou no espaço!");
+
+      // Track event for automations
+      trackEvent('group_joined', { group_id: groupId });
     } catch (error) {
       console.error('Erro inesperado ao entrar no espaço:', error);
       toast.error("Erro inesperado ao entrar no espaço.");
