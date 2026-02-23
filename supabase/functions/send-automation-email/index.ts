@@ -18,6 +18,9 @@ Deno.serve(async (req) => {
       throw new Error("RESEND_API_KEY not configured");
     }
 
+    // Log API key prefix for debugging (safe - only first 8 chars)
+    console.log(`[send-automation-email] API Key prefix: ${resendApiKey.substring(0, 8)}...`);
+
     const resend = new Resend(resendApiKey);
     const { to, subject, body, user_name, user_email, event_type } = await req.json();
 
@@ -58,6 +61,8 @@ Deno.serve(async (req) => {
     } catch (dbErr) {
       console.warn("Could not fetch email settings from DB, using defaults:", dbErr);
     }
+
+    console.log(`[send-automation-email] Sending from: ${fromName} <${fromEmail}> to: ${to}`);
 
     // First attempt with configured sender
     const { data, error } = await resend.emails.send({
