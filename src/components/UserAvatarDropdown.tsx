@@ -1,4 +1,4 @@
-import { User, Settings, Trophy, Bookmark, LogOut } from "lucide-react";
+import { User, Settings, Trophy, Bookmark, LogOut, Shield } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useAuth } from "@/contexts/AuthContext";
 import { useToast } from "@/hooks/use-toast";
 import { useUserProfileContext } from "@/contexts/UserProfileContext";
+import { useAdminRole } from "@/hooks/useAdminRole";
 export function UserAvatarDropdown() {
   const {
     user,
@@ -22,6 +23,7 @@ export function UserAvatarDropdown() {
     getDisplayName,
     isAvatarImage
   } = useUserProfileContext();
+  const { isAdmin } = useAdminRole();
   const handleSignOut = async () => {
     try {
       await signOut();
@@ -90,6 +92,16 @@ export function UserAvatarDropdown() {
           <span>Minhas Conquistas</span>
         </DropdownMenuItem>
         
+        {isAdmin && (
+          <>
+            <DropdownMenuSeparator className="bg-border/50" />
+            <DropdownMenuItem className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 cursor-pointer" onClick={() => handleMenuClick('/admin-hub')}>
+              <Shield className="mr-2 h-4 w-4 text-primary" />
+              <span className="text-primary font-medium">Painel Avançado</span>
+            </DropdownMenuItem>
+          </>
+        )}
+
         <DropdownMenuSeparator className="bg-border/50" />
         
         <DropdownMenuItem className="hover:bg-gaming-surface/60 focus:bg-gaming-surface/60 text-muted-foreground cursor-pointer" onClick={handleSignOut}>
