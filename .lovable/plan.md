@@ -1,140 +1,136 @@
 
+## Fase 2 -- Sistema de Webhooks + Tracking de Eventos
 
-## Projeto: Sistema Administrativo + Automacoes + Webhooks + Email Engine
+### Contexto
 
-### Visao Geral
+A Fase 1 esta concluida: o dashboard SPA (`/admin-hub`) existe com sidebar, metricas e drawer de usuarios. As tabelas `admin_events_log`, `admin_sessions`, `admin_webhook_endpoints` e `admin_webhook_logs` ja estao criadas no banco. O botao "Painel Avancado" esta no dropdown do avatar (visivel apenas para admins).
 
-Este e um projeto muito grande -- equivale a construir uma plataforma completa de automacao de marketing (similar ao ActiveCampaign ou Mailchimp). Para garantir qualidade e nao quebrar nada da comunidade existente, vamos dividir em **4 fases independentes**, cada uma entregando valor funcional.
-
-A comunidade existente (React + Supabase) permanecera **100% intacta**. Todo o novo sistema sera modular e desacoplado.
-
----
-
-### FASE 1 -- Infraestrutura Base + Dashboard SPA (Primeira entrega)
-
-**O que sera construido:**
-
-1. **Nova rota `/admin-hub`** -- Dashboard SPA completamente novo e separado do painel admin atual (`/admin`)
-2. **Novo ponto de acesso** -- Item "Painel Avancado" no dropdown do avatar do usuario (visivel apenas para admins), sem alterar o icone de configuracoes existente no Header
-3. **Tabelas novas no Supabase** (totalmente separadas das existentes):
-   - `admin_external_users` -- espelho de dados de usuarios recebidos via webhooks
-   - `admin_events_log` -- log de todos os eventos recebidos
-   - `admin_sessions` -- dados de sessao (login, heartbeat, logout)
-   - `admin_webhook_endpoints` -- endpoints de webhook configurados
-   - `admin_webhook_logs` -- logs de disparos de webhook
-4. **Dashboard com metricas**:
-   - Cards: novos usuarios hoje, novos 7 dias, assinaturas ativas, tempo medio de sessao
-   - Lista dos ultimos 10 usuarios com nome, email, data de cadastro
-   - Botao "Ver Todos" abrindo drawer lateral com busca, filtros e exportacao
-5. **Gestao Admin** via modais:
-   - Criar/remover admin
-   - Visualizar permissoes
-
-**Interface:** Tudo em uma unica tela SPA, com abas laterais (sidebar interna), modais e drawers. Zero navegacao entre paginas.
+**Sobre o botao nao visivel:** O botao "Painel Avancado" ja existe dentro do menu dropdown do avatar (canto superior direito). Ele so aparece para usuarios com role `admin` na tabela `user_roles`. Se voce nao esta vendo, provavelmente o usuario logado nao e um dos 3 admins cadastrados. Isso nao sera alterado -- e o comportamento correto conforme o plano.
 
 ---
 
-### FASE 2 -- Sistema de Webhooks + Tracking de Eventos
+### O que sera construido na Fase 2
 
-**O que sera construido:**
+#### 1. Edge Function `webhook-receiver`
 
-1. **Edge Function `webhook-receiver`** -- endpoint que recebe eventos da comunidade
-2. **Disparo de eventos** no frontend (desacoplado via funcao utilitaria):
-   - `user_registered`, `user_login`, `user_logout`
-   - `page_view`, `video_watched`, `button_clicked`
-   - `session_ping` (heartbeat)
-3. **Painel de Webhooks** (aba no dashboard SPA):
-   - Cadastro de multiplos endpoints de destino
-   - Logs com status HTTP, timestamp, payload
-   - Botao de reenvio
-   - Retries automaticos (ate 3 tentativas)
-   - Timeout configuravel
-4. **Calculo de sessao**:
-   - Baseado em login + heartbeat + logout
-   - Heartbeat configuravel (default: 30s)
+Endpoint Supabase que recebe eventos do frontend e:
+- Salva na tabela `admin_events_log`
+- Dispara para endpoints cadastrados em `admin_webhook_endpoints`
+- Registra logs em `admin_webhook_logs`
+- Implementa retries automaticos (ate 3 tentativas)
 
----
+**Arquivo:** `supabase/functions/webhook-receiver/index.ts`
 
-### FASE 3 -- Engine de Automacoes (Inspirado no AutomatorWP)
+#### 2. Utilitario de Tracking (desacoplado)
 
-**O que sera construido:**
+Funcao utilitaria que dispara eventos para o webhook-receiver sem alterar componentes existentes.
 
-1. **Tabelas**:
-   - `admin_automations` -- definicao das automacoes (trigger, conditions, actions)
-   - `admin_automation_runs` -- execucoes e logs
-   - `admin_tags` -- sistema de tags para usuarios
-   - `admin_user_tags` -- relacao usuario-tag
-2. **Builder visual** (aba no dashboard SPA):
-   - Interface TRIGGER -> CONDITION -> ACTION
-   - Triggers: cadastro, login, compra, visita pagina, assistiu video, clicou botao, tempo apos evento, tag aplicada
-   - Conditions: possui/nao possui assinatura, possui/nao possui tag, intervalo, data
-   - Actions: enviar email, adicionar/remover tag, adicionar a funil, atribuir assinatura
-3. **Edge Function `automation-engine`** -- processa triggers e executa actions
-4. **Logs de execucao** com status e detalhes
+**Arquivo:** `src/utils/adminEventTracker.ts`
 
----
+Funcoes:
+- `trackEvent(eventType, data)` -- funcao generica
+- Tipos suportados: `user_registered`, `user_login`, `user_logout`, `page_view`, `video_watched`, `button_clicked`, `session_ping`
 
-### FASE 4 -- Email Engine + Funis + Campanhas
+#### 3. Hook de Session Tracking
 
-**O que sera construido:**
+Hook que gerencia heartbeat automatico e calculo de sessao.
 
-1. **Tabelas**:
-   - `admin_email_config` -- configuracao SMTP (host, porta, usuario, senha, limites)
-   - `admin_email_templates` -- templates de email
-   - `admin_email_queue` -- fila de envio
-   - `admin_email_campaigns` -- campanhas em massa
-   - `admin_email_funnels` -- funis com delays
-   - `admin_segments` -- segmentos de usuarios
-2. **Painel de Configuracao SMTP** (aba no dashboard):
-   - Campos: email remetente, nome, host, porta, criptografia, usuario, senha
-   - Limites por hora/minuto
-   - Teste de envio e validacao de conexao
-3. **Edge Function `smtp-sender`** -- envia emails via SMTP proprio do usuario
-4. **Funis de email** com delays configuraveis e fila
-5. **Disparo em massa** com filtros (todos, lista, assinatura, tag, data cadastro, atividade)
-6. **Segmentacao** com salvamento de segmentos reutilizaveis
+**Arquivo:** `src/hooks/useSessionTracking.ts`
+
+- Dispara `user_login` ao iniciar sessao
+- Envia `session_ping` a cada 30 segundos (configuravel)
+- Dispara `user_logout` ao encerrar
+- Calcula duracao: ultimo_evento - login
+
+#### 4. Integracao no AuthContext
+
+Adicionar chamadas de tracking no `AuthContext.tsx` para:
+- `user_login` quando `onAuthStateChange` detecta `SIGNED_IN`
+- `user_logout` quando `onAuthStateChange` detecta `SIGNED_OUT`
+- Ativar session tracking (heartbeat)
+
+**Importante:** Apenas adicionar chamadas ao tracker, sem alterar a logica de autenticacao existente.
+
+#### 5. Aba "Webhooks" no Admin Hub
+
+Habilitar a aba "Webhooks" (atualmente desabilitada) no `AdminHubLayout.tsx` com:
+
+**Componente:** `src/components/admin-hub/AdminHubWebhooks.tsx`
+
+Sub-abas internas:
+- **Endpoints:** CRUD de endpoints de webhook (nome, URL, eventos, timeout, retries, headers)
+- **Logs:** Listagem paginada com status HTTP, timestamp, payload, botao de reenvio
+- **Eventos:** Timeline dos eventos recebidos com filtros por tipo
+
+**Componente:** `src/components/admin-hub/AdminHubWebhookEndpointModal.tsx`
+- Modal para criar/editar endpoint (nome, URL, eventos subscritos, timeout, max retries, headers customizados)
+
+**Componente:** `src/components/admin-hub/AdminHubWebhookLogs.tsx`
+- Tabela paginada de logs com filtros por status, evento, endpoint
+- Botao "Reenviar" em cada log com status de erro
+
+#### 6. Hook de Webhooks
+
+**Arquivo:** `src/hooks/useAdminWebhooks.ts`
+
+- CRUD de endpoints
+- Listagem de logs com paginacao
+- Funcao de reenvio manual
 
 ---
 
 ### Detalhes Tecnicos
 
-**Arquitetura:**
+#### Formato JSON dos eventos (padrao)
 
 ```text
-Comunidade (frontend existente)
-       |
-       | eventos HTTP (desacoplados)
-       v
-Edge Function "webhook-receiver"
-       |
-       v
-Tabelas admin_* (Supabase)
-       |
-       v
-Edge Function "automation-engine"
-       |
-       v
-Edge Function "smtp-sender"
+{
+  "event": "user_registered",
+  "timestamp": "2026-02-23T16:00:00Z",
+  "user": {
+    "id": "uuid",
+    "name": "Nome",
+    "email": "email@example.com"
+  },
+  "data": {}
+}
 ```
 
-**Acesso ao dashboard:**
-- Novo item "Painel Avancado" no `UserAvatarDropdown.tsx` (visivel so para admins)
-- Nova rota `/admin-hub` no `App.tsx`
-- Componente `AdminHub.tsx` como SPA com sidebar interna e abas
+#### Fluxo de disparo de webhook
 
-**Seguranca:**
-- Criacao de tabela `user_roles` separada conforme requisito de seguranca (a role atualmente esta na tabela profiles, mas para o novo sistema usaremos validacao via `has_role()`)
-- RLS em todas as tabelas novas
-- Edge functions com validacao de autenticacao
+```text
+Frontend (trackEvent)
+    |
+    v
+Edge Function (webhook-receiver)
+    |
+    +---> Salva em admin_events_log
+    |
+    +---> Para cada endpoint ativo subscrito ao evento:
+            |
+            +---> POST para URL do endpoint
+            +---> Salva resultado em admin_webhook_logs
+            +---> Se falhou e attempt < max_retries: agenda retry
+```
 
-**Performance:**
-- Processamento assincrono via edge functions
-- Paginacao em todas as listagens
-- Cache de metricas no dashboard
+#### Arquivos a serem criados (6 novos)
 
----
+| Arquivo | Descricao |
+|---------|-----------|
+| `supabase/functions/webhook-receiver/index.ts` | Edge function receptora de eventos |
+| `src/utils/adminEventTracker.ts` | Utilitario de disparo de eventos |
+| `src/hooks/useSessionTracking.ts` | Hook de heartbeat e sessao |
+| `src/hooks/useAdminWebhooks.ts` | Hook para CRUD de webhooks |
+| `src/components/admin-hub/AdminHubWebhooks.tsx` | Aba principal de webhooks |
+| `src/components/admin-hub/AdminHubWebhookEndpointModal.tsx` | Modal de criar/editar endpoint |
 
-### Proximos Passos
+#### Arquivos a serem modificados (2 existentes, alteracoes minimas)
 
-Ao aprovar este plano, comecaremos pela **Fase 1** -- criando as tabelas base, o dashboard SPA e o novo ponto de acesso para admins. Cada fase subsequente sera implementada em mensagens separadas para manter qualidade e controle.
+| Arquivo | Alteracao |
+|---------|-----------|
+| `src/components/admin-hub/AdminHubLayout.tsx` | Habilitar aba "Webhooks" (remover `disabled: true`), importar e renderizar `AdminHubWebhooks` |
+| `src/contexts/AuthContext.tsx` | Adicionar chamadas ao tracker em `onAuthStateChange` (3 linhas adicionais, sem alterar logica existente) |
 
+#### Nenhuma alteracao na comunidade
+
+Nenhum componente visual da comunidade sera modificado. O tracker e passivo -- apenas envia dados para o webhook-receiver sem interferir em nenhuma funcionalidade.
