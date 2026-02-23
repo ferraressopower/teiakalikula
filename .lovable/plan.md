@@ -1,26 +1,35 @@
 
 
-## Correção: Adicionar `send_email` ao constraint do banco de dados
+## Correção: Fallback para `onboarding@resend.dev` quando domínio não verificado
 
 ### Problema
-A tabela `admin_automation_actions` possui uma restrição (CHECK constraint) que limita os valores permitidos na coluna `action_type` a apenas: `webhook`, `notification`, `add_to_group`. O tipo `send_email` nao foi incluido quando a tabela foi criada originalmente.
+O Resend rejeita e-mails enviados de `contato@teiakalukula.com` porque o domínio `teiakalukula.com` **nao esta verificado** na plataforma Resend. Isso causa erro 403 em todas as automacoes de e-mail.
+
+### Causa raiz
+O sistema esta configurado para enviar de `contato@teiakalukula.com`, mas o Resend exige que o dominio do remetente esteja verificado antes de permitir envios.
 
 ### Solucao
-Executar uma migração SQL para:
-1. Remover o constraint antigo
-2. Criar um novo constraint que inclua `send_email`
+Atualizar a Edge Function `send-automation-email` para:
+1. Tentar enviar com o remetente configurado (`contato@teiakalukula.com`)
+2. Se falhar com erro 403 (dominio nao verificado), **retentar automaticamente** usando `onboarding@resend.dev` como remetente (modo sandbox do Resend)
+3. Registrar um aviso no log quando o fallback for usado
 
-```sql
-ALTER TABLE public.admin_automation_actions
-  DROP CONSTRAINT admin_automation_actions_action_type_check;
+Isso permite que os testes funcionem imediatamente, enquanto o dominio e verificado no Resend para uso em producao.
 
-ALTER TABLE public.admin_automation_actions
-  ADD CONSTRAINT admin_automation_actions_action_type_check
-  CHECK (action_type = ANY (ARRAY['webhook','notification','add_to_group','send_email']));
-```
+### Sobre o e-mail `contato@teiakalukula.com`
+- Voce **nao precisa criar** esse e-mail em nenhuma plataforma (Gmail, Outlook, etc.)
+- O Resend so precisa que o **dominio** (`teiakalukula.com`) esteja verificado na plataforma deles
+- Para verificar: acesse [resend.com/domains](https://resend.com/domains), adicione o dominio e configure os registros DNS solicitados
+- Apos verificacao, qualquer endereco `@teiakalukula.com` funcionara como remetente
+
+### Limitacao do modo sandbox
+- No modo sandbox (sem dominio verificado), e-mails so serao entregues para o e-mail cadastrado na sua conta Resend
+- Para enviar para qualquer destinatario, e necessario verificar o dominio
+
+### Arquivo modificado
+- `supabase/functions/send-automation-email/index.ts` — adicionar logica de retry com fallback
 
 ### Impacto
-- Nenhuma alteracao de interface ou codigo frontend
+- Nenhuma alteracao de interface
 - Nenhuma alteracao em funcionalidades existentes
-- Apenas o banco de dados sera atualizado para aceitar o novo tipo de acao
-
+- Apenas a Edge Function de envio de e-mail sera atualizada
