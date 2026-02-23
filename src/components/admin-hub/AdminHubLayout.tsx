@@ -14,6 +14,7 @@ import { AdminHubDashboard } from "./AdminHubDashboard";
 
 import { AdminHubWebhooks } from "./AdminHubWebhooks";
 import { AdminHubAutomations } from "./AdminHubAutomations";
+import { AdminHubEmailSettings } from "./AdminHubEmailSettings";
 
 type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email";
 
@@ -22,7 +23,7 @@ const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: bool
   { id: "users", label: "Usuários", icon: Users },
   { id: "webhooks", label: "Webhooks", icon: Webhook },
   { id: "automations", label: "Automações", icon: Zap },
-  { id: "email", label: "Email", icon: Mail, disabled: true },
+  { id: "email", label: "Email", icon: Mail },
 ];
 
 export function AdminHubLayout() {
@@ -91,6 +92,7 @@ export function AdminHubLayout() {
         {activeTab === "users" && <AdminHubUsersTab />}
         {activeTab === "webhooks" && <AdminHubWebhooks />}
         {activeTab === "automations" && <AdminHubAutomations />}
+        {activeTab === "email" && <AdminHubEmailSettings />}
       </main>
     </div>
   );
