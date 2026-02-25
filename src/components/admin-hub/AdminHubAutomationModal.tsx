@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -18,7 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users, Mail, Clock } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users, Mail, Clock, ImagePlus, Loader2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { TRIGGER_EVENTS, DELAY_OPTIONS, type AutomationAction, type ActionType, type Automation } from "@/hooks/useAdminAutomations";
 
 interface Props {
@@ -47,6 +48,9 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
   const [triggerEvent, setTriggerEvent] = useState("user_login");
   const [isActive, setIsActive] = useState(true);
   const [actions, setActions] = useState<AutomationAction[]>([]);
+  const [uploadingImageIndex, setUploadingImageIndex] = useState<number | null>(null);
+  const textareaRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
+  const fileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
   useEffect(() => {
     if (automation) {
@@ -104,6 +108,48 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
       is_active: isActive,
       actions,
     });
+  };
+
+  const handleImageUpload = async (index: number, file: File) => {
+    setUploadingImageIndex(index);
+    try {
+      const timestamp = Date.now();
+      const randomId = Math.random().toString(36).substring(2, 9);
+      const ext = file.name.split('.').pop() || 'jpg';
+      const filename = `automation-emails/${timestamp}-${randomId}.${ext}`;
+
+      const { data, error } = await supabase.storage
+        .from('member_content')
+        .upload(filename, file, { contentType: file.type, upsert: false });
+
+      if (error) {
+        console.error('Upload error:', error);
+        return;
+      }
+
+      const { data: urlData } = supabase.storage
+        .from('member_content')
+        .getPublicUrl(data.path);
+
+      const imgTag = `<img src="${urlData.publicUrl}" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />`;
+
+      const textarea = textareaRefs.current[index];
+      const currentBody = actions[index]?.config?.body || "";
+      let newBody: string;
+
+      if (textarea) {
+        const pos = textarea.selectionStart || currentBody.length;
+        newBody = currentBody.substring(0, pos) + imgTag + currentBody.substring(pos);
+      } else {
+        newBody = currentBody + imgTag;
+      }
+
+      updateActionConfig(index, "body", newBody);
+    } catch (err) {
+      console.error('Image upload failed:', err);
+    } finally {
+      setUploadingImageIndex(null);
+    }
   };
 
   const getDelayLabel = (minutes: number) => {
@@ -252,11 +298,40 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                         onChange={(e) => updateActionConfig(index, "subject", e.target.value)}
                       />
                       <Textarea
+                        ref={(el) => { textareaRefs.current[index] = el; }}
                         placeholder="Corpo do email (HTML suportado). Variáveis: {{user_name}}, {{user_email}}, {{event_type}}"
                         value={action.config.body || ""}
                         onChange={(e) => updateActionConfig(index, "body", e.target.value)}
                         rows={4}
                       />
+                      <div>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          className="hidden"
+                          ref={(el) => { fileInputRefs.current[index] = el; }}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              handleImageUpload(index, file);
+                              e.target.value = "";
+                            }
+                          }}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={uploadingImageIndex === index}
+                          onClick={() => fileInputRefs.current[index]?.click()}
+                        >
+                          {uploadingImageIndex === index ? (
+                            <><Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> Enviando...</>
+                          ) : (
+                            <><ImagePlus className="h-3.5 w-3.5 mr-1" /> Inserir Imagem</>
+                          )}
+                        </Button>
+                      </div>
                       <Select
                         value={action.config.recipient || "event_user"}
                         onValueChange={(v) => updateActionConfig(index, "recipient", v)}
