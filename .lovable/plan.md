@@ -1,30 +1,53 @@
 
-## Correcao: Lista de usuarios vazia na aba Disparos
 
-### Diagnostico
+## Inserir imagens no corpo do email de automacoes
 
-A tabela `admin_external_users` tem **0 registros**, enquanto `auth.users` tem **38 usuarios** com e-mails. O hook `useBroadcastUsers` faz um JOIN entre `profiles` e `admin_external_users` para obter os e-mails, mas como essa tabela esta vazia, nenhum usuario aparece.
+### Contexto
 
-O problema e que o frontend (client-side com `anon key`) **nao tem acesso** a tabela `auth.users` -- por isso o hook original dependia de `admin_external_users`. Mas essa tabela nunca foi populada.
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-### Solucao
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-Modificar a Edge Function `broadcast-automation-email` para tambem responder a requisicoes **GET**, retornando a lista de usuarios com e-mails buscados diretamente de `auth.users` (usando a service role key). O hook do frontend passara a chamar essa edge function em vez de consultar `admin_external_users`.
+### Abordagem
+
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
 ### Alteracoes
 
-#### 1. `supabase/functions/broadcast-automation-email/index.ts`
-- Adicionar tratamento para **GET requests**
-- No GET: verificar que o chamador e admin, depois usar `supabase.auth.admin.listUsers()` para buscar todos os usuarios
-- Cruzar com `profiles` para obter `display_name`
-- Retornar array de `{ user_id, email, display_name }`
-- O POST continua funcionando exatamente como esta (sem alteracoes)
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-#### 2. `src/hooks/useAdminBroadcast.ts`
-- Alterar `useBroadcastUsers` para chamar `GET /broadcast-automation-email` via `supabase.functions.invoke`
-- Remover a dependencia de `admin_external_users`
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
+
+#### 2. `supabase/functions/send-automation-email/index.ts`
+
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
+
+### Detalhes tecnicos
+
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
+
+### Resumo de arquivos
+
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
 
 ### O que nao sera alterado
-- Nenhuma outra funcionalidade existente
-- O fluxo de POST/broadcast continua identico
-- A interface do `AdminHubBroadcastTab` permanece igual
+
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
+
