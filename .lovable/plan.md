@@ -1,101 +1,53 @@
 
 
-## Plano: Suporte Multi-Provedor de Email (Resend + SMTP) com Toggle no Admin Hub
+## Inserir imagens no corpo do email de automacoes
 
-### Resumo
-Adicionar suporte a servidor SMTP próprio via `nodemailer` (compatível com Deno Edge Functions) como alternativa ao Resend, com seletor no Admin Hub e fallback automático.
+### Contexto
 
-### Arquitetura
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-```text
-AdminHubEmailSettings (UI)
-  └─ platform_settings.automation_email
-       ├─ provider: "resend" | "smtp"
-       ├─ from_email, from_name
-       └─ smtp_host, smtp_port, smtp_user, smtp_pass, smtp_secure
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-send-automation-email (Edge Function)
-  ├─ Lê provider de platform_settings
-  ├─ provider="resend" → Resend API (lógica atual)
-  ├─ provider="smtp"  → nodemailer via SMTP
-  └─ Fallback: se primário falhar → tenta o outro
-```
+### Abordagem
 
-### Etapas de Implementação
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-**1. Atualizar `platform_settings` (sem migração SQL)**
-Expandir o valor JSON do registro `automation_email` para incluir os novos campos. Feito via `updateSetting()` existente — sem necessidade de alterar schema.
+### Alteracoes
 
-Novo formato do valor:
-```json
-{
-  "provider": "resend",
-  "from_email": "contato@teiakalikula.com",
-  "from_name": "Teia Kali Kula",
-  "smtp_host": "",
-  "smtp_port": 587,
-  "smtp_user": "",
-  "smtp_pass": "",
-  "smtp_secure": false
-}
-```
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-**2. Atualizar `send-automation-email/index.ts`**
-- Importar `nodemailer` via `npm:nodemailer@6`
-- Ler campo `provider` de `platform_settings`
-- Se `provider === "smtp"`: criar transporter com credenciais do DB e enviar via `transporter.sendMail()`
-- Se `provider === "resend"`: manter lógica atual intacta
-- Implementar fallback: se provedor primário falhar, tentar o alternativo
-- Retornar `{ success, provider_used, fallback }` na resposta
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
 
-**3. Atualizar `AdminHubEmailSettings.tsx`**
-- Adicionar seletor de provedor (toggle/select: Resend vs SMTP)
-- Campos condicionais de SMTP (host, porta, usuário, senha, TLS) visíveis apenas quando `provider === "smtp"`
-- Badge dinâmico mostrando provedor ativo
-- Botão "Testar Conexão SMTP" para validação
+#### 2. `supabase/functions/send-automation-email/index.ts`
 
-**4. Sem alterações em:**
-- `process-scheduled-actions` (já delega para `send-automation-email`)
-- `broadcast-automation-email` (já delega para `send-automation-email`)
-- `webhook-receiver`
-- Nenhuma outra UI ou fluxo da plataforma
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
 
-### Detalhes Técnicos
+### Detalhes tecnicos
 
-Envio SMTP em Deno Edge Function:
-```typescript
-import nodemailer from "npm:nodemailer@6";
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
 
-const transporter = nodemailer.createTransport({
-  host: config.smtp_host,
-  port: config.smtp_port || 587,
-  secure: config.smtp_secure || false,
-  auth: { user: config.smtp_user, pass: config.smtp_pass },
-});
+### Resumo de arquivos
 
-const info = await transporter.sendMail({
-  from: `${fromName} <${fromEmail}>`,
-  to,
-  subject,
-  html: htmlBody,
-});
-// info.messageId como identificador
-```
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
 
-Lógica de fallback:
-```text
-1. Ler provider de platform_settings
-2. Tentar enviar pelo provider configurado
-3. Se falhar → tentar pelo provider alternativo
-4. Retornar { success, provider_used, fallback: true/false }
-```
+### O que nao sera alterado
 
-Nota sobre credenciais SMTP: as credenciais ficam armazenadas no campo JSON de `platform_settings`, acessíveis apenas pela Edge Function via `SUPABASE_SERVICE_ROLE_KEY`. Não são expostas ao frontend (a senha é mascarada no UI).
-
-### Arquivos Modificados
-
-| Arquivo | Tipo de Alteração |
-|---------|-------------------|
-| `supabase/functions/send-automation-email/index.ts` | Adicionar provedor SMTP + fallback |
-| `src/components/admin-hub/AdminHubEmailSettings.tsx` | Toggle de provedor + campos SMTP |
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
 
