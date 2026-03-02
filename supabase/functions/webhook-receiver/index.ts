@@ -100,13 +100,13 @@ Deno.serve(async (req) => {
 
     // 3. Dispatch to each endpoint with retries
     const dispatchResults = await Promise.allSettled(
-      subscribedEndpoints.map((ep) => dispatchWebhook(adminClient, ep, event_type, payload, userId))
+      subscribedEndpoints.map((ep) => dispatchWebhook(adminClient, ep, event_type, payload, effectiveUserId))
     );
 
     console.log(`Event ${event_type}: saved, dispatched to ${subscribedEndpoints.length} endpoints`);
 
     // 4. Execute automations matching this event
-    await executeAutomations(adminClient, supabaseUrl, serviceRoleKey, event_type, payload, userId);
+    await executeAutomations(adminClient, supabaseUrl, serviceRoleKey, event_type, payload, effectiveUserId);
 
     return new Response(
       JSON.stringify({
