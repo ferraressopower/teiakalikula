@@ -1,57 +1,53 @@
 
 
-## Diagnostico: Por que ainda chegam 2 emails
+## Inserir imagens no corpo do email de automacoes
 
-### Evidencia nos dados
+### Contexto
 
-Eventos `user_login` registrados no banco para o ultimo teste:
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-```text
-23:28:25  user_login  ← logo antes do logout (race condition)
-23:28:39  user_login  ← login real (primeira acao imediata)
-23:29:55  user_login  ← segundo SIGNED_IN do Supabase (76 segundos depois)
-```
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-Cada `user_login` dispara a automacao "teste" que tem 3 acoes (1 imediata + 1 agendada 5min + 1 agendada 1dia). O segundo evento gera mais 1 email imediato, resultando nos 2 emails que voce recebe.
+### Abordagem
 
-### Duas causas combinadas
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-1. **Reset no logout**: O codigo faz `lastLoginTrackTimestamp = 0` no `SIGNED_OUT`, permitindo que o proximo `SIGNED_IN` passe direto pela deduplicacao mesmo se acontecer segundos depois.
+### Alteracoes
 
-2. **Janela de 60s curta demais**: O Supabase emite um segundo evento `SIGNED_IN` ~76 segundos apos o primeiro (restauracao/refresh de sessao). Como 76 > 60, o evento passa pela janela de deduplicacao e dispara a automacao novamente.
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-### Correcao (1 arquivo)
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
 
-**Arquivo:** `src/contexts/AuthContext.tsx`
+#### 2. `supabase/functions/send-automation-email/index.ts`
 
-Duas mudancas simples:
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
 
-1. **Aumentar a janela de deduplicacao** de 60 segundos para **5 minutos** (300.000ms). Nenhum usuario real faz login duas vezes em 5 minutos, e isso bloqueia qualquer `SIGNED_IN` duplicado do Supabase.
+### Detalhes tecnicos
 
-2. **Remover o reset** `lastLoginTrackTimestamp = 0` do handler de `SIGNED_OUT`. Sem o reset, mesmo que o usuario faca logout e re-login rapido, a janela de 5 minutos protege contra duplicatas.
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
 
-```typescript
-// ANTES
-const LOGIN_DEDUP_WINDOW_MS = 60_000;
+### Resumo de arquivos
 
-// DEPOIS
-const LOGIN_DEDUP_WINDOW_MS = 300_000; // 5 minutos
-```
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
 
-```typescript
-// ANTES (remover o reset)
-} else if (event === 'SIGNED_OUT') {
-  lastLoginTrackTimestamp = 0;  // ← REMOVER esta linha
-  trackEvent('user_logout', {});
-}
+### O que nao sera alterado
 
-// DEPOIS
-} else if (event === 'SIGNED_OUT') {
-  trackEvent('user_logout', {});
-}
-```
-
-### Resultado esperado
-
-1 login = exatamente 1 `user_login` no banco = 1 email imediato + emails agendados conforme configurado. O segundo `SIGNED_IN` do Supabase (que chega 76s depois) sera bloqueado pela janela de 5 minutos.
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
 
