@@ -1,53 +1,36 @@
 
 
-## Inserir imagens no corpo do email de automacoes
+## Diagnostico: 3 emails disparados (deveria ser 1 imediato)
 
-### Contexto
+### Causa Raiz
 
-Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
+O problema tem duas origens combinadas:
 
-O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
+1. **React StrictMode** (`src/main.tsx`): Em modo de desenvolvimento/preview, o React monta, desmonta e remonta os componentes. Isso reseta o `useRef(false)` que protegia contra duplicatas, permitindo que o `SIGNED_IN` dispare `user_login` novamente apos o remount.
 
-### Abordagem
+2. **`useSessionTracking` cleanup**: Quando o StrictMode desmonta o componente, o cleanup dispara `trackEvent("user_logout")`, o que pode causar efeitos colaterais e confusao no tracking.
 
-Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
+Fluxo atual com StrictMode:
+```text
+Mount 1:  SIGNED_IN → ref=true → trackEvent('user_login')  [1o]
+Unmount:  cleanup → trackEvent('user_logout') → ref reseta para false
+Mount 2:  SIGNED_IN → ref=false → trackEvent('user_login')  [2o]
+getSession: SIGNED_IN novamente → ref=false → trackEvent('user_login') [3o]
+```
 
-### Alteracoes
+### Correcao (2 arquivos)
 
-#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
+**1. `src/contexts/AuthContext.tsx`**
+- Substituir `useRef(false)` por `sessionStorage` para persistir o flag de tracking entre remounts do React
+- Usar `sessionStorage.getItem('login_tracked')` para verificar se ja foi disparado
+- Setar `sessionStorage.setItem('login_tracked', 'true')` apos disparar
+- Remover no `SIGNED_OUT` com `sessionStorage.removeItem('login_tracked')`
 
-- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
-- Ao clicar, abre um input file hidden que aceita imagens
-- Ao selecionar a imagem:
-  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
-  2. Obtem a URL publica
-  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
-     ```html
-     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
-     ```
-- Mostrar loading enquanto faz upload
-- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
+**2. `src/hooks/useSessionTracking.ts`**
+- Remover `trackEvent("user_logout")` do cleanup do useEffect (causa falsos logouts durante remounts do StrictMode)
+- O logout real ja e tratado pelo `AuthContext` no evento `SIGNED_OUT`
 
-#### 2. `supabase/functions/send-automation-email/index.ts`
+### Resultado
 
-- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
-
-### Detalhes tecnicos
-
-- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
-- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
-- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
-
-### Resumo de arquivos
-
-| Arquivo | Acao |
-|---------|------|
-| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
-
-### O que nao sera alterado
-
-- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
-- Edge function `send-automation-email` permanece intacta
-- Edge function `broadcast-automation-email` permanece intacta
-- Fluxo de emails ja existente continua identico
+Cada login dispara exatamente **1 evento `user_login`**, independente de StrictMode ou remounts. A automacao executa 1 email imediato + 1 agendado = 2 emails totais (conforme configurado).
 
