@@ -15,8 +15,6 @@ export function useSessionTracking(userId: string | null) {
     }, PING_INTERVAL_MS);
 
     return () => {
-      // Fire logout event on cleanup
-      trackEvent("user_logout", { user_id: userId });
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
         intervalRef.current = null;
