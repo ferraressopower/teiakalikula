@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { trackEvent } from '@/utils/adminEventTracker';
@@ -29,6 +29,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const loginTrackedRef = useRef(false);
 
   useEffect(() => {
     // Set up auth state listener FIRST
@@ -38,12 +39,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(session?.user ?? null);
         setLoading(false);
 
-        if (event === 'SIGNED_IN' && session?.user) {
+        if (event === 'SIGNED_IN' && session?.user && !loginTrackedRef.current) {
+          loginTrackedRef.current = true;
           trackEvent('user_login', {
             user_id: session.user.id,
             email: session.user.email,
           });
         } else if (event === 'SIGNED_OUT') {
+          loginTrackedRef.current = false;
           trackEvent('user_logout', {});
         }
       }
