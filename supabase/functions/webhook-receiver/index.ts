@@ -50,13 +50,37 @@ Deno.serve(async (req) => {
 
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
 
+    // Resolve effective user id (JWT first, then payload fallback)
+    const effectiveUserId = userId ?? payload?.user_id ?? null;
+
+    // Server-side deduplication for user_login events (120s window)
+    const LOGIN_EVENT_DEDUP_WINDOW_MS = 120_000;
+    if (event_type === "user_login" && effectiveUserId) {
+      const windowStart = new Date(Date.now() - LOGIN_EVENT_DEDUP_WINDOW_MS).toISOString();
+      const { data: existing } = await adminClient
+        .from("admin_events_log")
+        .select("id")
+        .eq("event_type", "user_login")
+        .eq("user_id", effectiveUserId)
+        .gte("received_at", windowStart)
+        .limit(1);
+
+      if (existing && existing.length > 0) {
+        console.log(`user_login deduped for user ${effectiveUserId} (existing event within 120s)`);
+        return new Response(
+          JSON.stringify({ success: true, deduped: true, event_type }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    }
+
     // 1. Save event to admin_events_log
     const { error: insertError } = await adminClient
       .from("admin_events_log")
       .insert({
         event_type,
         payload: payload ?? null,
-        user_id: userId,
+        user_id: effectiveUserId,
         source: source ?? "frontend",
       });
 
@@ -76,13 +100,13 @@ Deno.serve(async (req) => {
 
     // 3. Dispatch to each endpoint with retries
     const dispatchResults = await Promise.allSettled(
-      subscribedEndpoints.map((ep) => dispatchWebhook(adminClient, ep, event_type, payload, userId))
+      subscribedEndpoints.map((ep) => dispatchWebhook(adminClient, ep, event_type, payload, effectiveUserId))
     );
 
     console.log(`Event ${event_type}: saved, dispatched to ${subscribedEndpoints.length} endpoints`);
 
     // 4. Execute automations matching this event
-    await executeAutomations(adminClient, supabaseUrl, serviceRoleKey, event_type, payload, userId);
+    await executeAutomations(adminClient, supabaseUrl, serviceRoleKey, event_type, payload, effectiveUserId);
 
     return new Response(
       JSON.stringify({

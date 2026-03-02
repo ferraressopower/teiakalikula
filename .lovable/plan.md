@@ -1,46 +1,53 @@
 
-Objetivo: eliminar o disparo duplicado de `user_login` (e portanto 2 emails imediatos), sem alterar UI, fluxos existentes ou comportamento de ações agendadas.
 
-1) Diagnóstico confirmado
-- O frontend hoje tem apenas 1 emissor de `user_login` (`AuthContext`).
-- Mesmo assim, o banco mostra eventos duplicados com o mesmo `user_id` em poucos segundos (ex.: `23:43:53` e `23:44:02`).
-- Isso indica duplicação entre contextos de execução (ex.: múltiplas abas/instâncias), algo que deduplicação só no cliente não consegue garantir.
-- A automação está correta (1 imediata + agendadas). O problema é o evento `user_login` entrar 2 vezes no `webhook-receiver`.
+## Inserir imagens no corpo do email de automacoes
 
-2) Abordagem (correção definitiva)
-Implementar deduplicação server-side no `webhook-receiver` para `user_login`, mantendo todo o resto intacto.
+### Contexto
 
-Arquivo:
-- `supabase/functions/webhook-receiver/index.ts`
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-Mudanças planejadas:
-- Adicionar constante de janela de dedupe no servidor (ex.: `LOGIN_EVENT_DEDUP_WINDOW_MS = 120000`).
-- Normalizar identificador do usuário no receiver:
-  - prioridade: JWT (`userId` já validado)
-  - fallback: `payload.user_id` (quando existir)
-- Antes de salvar/executar automações para `user_login`:
-  - consultar `admin_events_log` por evento `user_login` do mesmo usuário nos últimos 120s (`received_at >= now - janela`).
-  - se existir, retornar `200` com `deduped: true` e **não** executar webhook/automação novamente.
-- Se não for duplicado:
-  - seguir fluxo atual (salvar evento, disparar endpoints, executar automações) sem mudanças de comportamento.
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-3) Escopo protegido (sem impacto colateral)
-- Não alterar páginas, componentes, UX, autenticação visual ou fluxo de login.
-- Não alterar regra de automações “imediato + agendados”.
-- Não limpar fila antiga (conforme sua decisão).
-- Mudança focada em 1 arquivo backend (receiver), apenas na prevenção de duplicata de `user_login`.
+### Abordagem
 
-4) Validação após implementação
-- Fazer login 1 vez e verificar:
-  - `admin_events_log`: apenas 1 novo `user_login` efetivo no período da janela.
-  - logs da function: segunda chegada deve aparecer como deduplicada.
-  - `admin_automation_logs`: apenas 1 ação imediata “success” por login, mantendo as agendadas esperadas.
-- Teste end-to-end recomendado:
-  - repetir com preview + outra aba aberta para confirmar que ainda assim sai só 1 email imediato.
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-Se quiser, no passo seguinte eu implemento exatamente esse patch server-side minimalista.
-  
-Seção técnica
-- Motivo de robustez: dedupe no cliente (módulo/session/local storage) não cobre múltiplos runtimes simultâneos.
-- Dedupe no receiver garante idempotência no ponto único de entrada do evento.
-- Janela sugerida: 120s (cobre duplicatas observadas sem bloquear logins reais com intervalo normal; ajustável).
+### Alteracoes
+
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
+
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
+
+#### 2. `supabase/functions/send-automation-email/index.ts`
+
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
+
+### Detalhes tecnicos
+
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
+
+### Resumo de arquivos
+
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
+
+### O que nao sera alterado
+
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
+
