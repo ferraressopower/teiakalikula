@@ -6,7 +6,7 @@ import { useSessionTracking } from '@/hooks/useSessionTracking';
 
 // Module-level dedup — survives StrictMode, remounts, and navigation
 let lastLoginTrackTimestamp = 0;
-const LOGIN_DEDUP_WINDOW_MS = 60_000; // 60 seconds
+const LOGIN_DEDUP_WINDOW_MS = 300_000; // 5 minutes
 
 interface AuthContextType {
   user: User | null;
@@ -52,7 +52,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             });
           }
         } else if (event === 'SIGNED_OUT') {
-          lastLoginTrackTimestamp = 0;
           trackEvent('user_logout', {});
         }
       }
