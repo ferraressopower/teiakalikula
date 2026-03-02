@@ -1,52 +1,53 @@
 
 
-## Diagnostico: 2 eventos `user_login` com 11 segundos de diferenca
+## Inserir imagens no corpo do email de automacoes
 
-### Evidencia dos Logs
+### Contexto
 
-```text
-23:21:48  Event user_login: saved, dispatched to 1 endpoints
-23:21:59  Event user_login: saved, dispatched to 1 endpoints
-```
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-### Causa Raiz
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-O guard com `sessionStorage` funciona para disparos sincronos (StrictMode), mas falha contra um segundo `SIGNED_IN` emitido pelo Supabase ~11 segundos depois (token refresh automatico apos login). O `sessionStorage.getItem('login_tracked')` esta setado, porem o Supabase pode emitir o evento `SIGNED_IN` mais de uma vez durante o fluxo de restauracao de sessao — e em alguns cenarios o `sessionStorage` pode ser limpo/resetado por race conditions entre os dois listeners (`AuthContext` e `Auth.tsx`).
+### Abordagem
 
-### Correcao: Deduplicacao por timestamp no modulo
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-**Arquivo:** `src/contexts/AuthContext.tsx`
+### Alteracoes
 
-Substituir o guard de `sessionStorage` por uma **variavel de modulo** (fora do React) com **timestamp de deduplicacao**. Se um `user_login` ja foi disparado nos ultimos 60 segundos, ignorar.
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-```typescript
-// Variavel de modulo — sobrevive a StrictMode, remounts e navegacao
-let lastLoginTrackTimestamp = 0;
-const LOGIN_DEDUP_WINDOW_MS = 60_000; // 60 segundos
-```
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
 
-Dentro do `onAuthStateChange`:
-```typescript
-if (event === 'SIGNED_IN' && session?.user) {
-  const now = Date.now();
-  if (now - lastLoginTrackTimestamp > LOGIN_DEDUP_WINDOW_MS) {
-    lastLoginTrackTimestamp = now;
-    trackEvent('user_login', { ... });
-  }
-} else if (event === 'SIGNED_OUT') {
-  lastLoginTrackTimestamp = 0; // reset para permitir novo login
-}
-```
+#### 2. `supabase/functions/send-automation-email/index.ts`
 
-Remover as referencias a `sessionStorage.getItem/setItem('login_tracked')`.
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
 
-### Por que isso resolve
+### Detalhes tecnicos
 
-- Variavel de modulo nao e resetada por StrictMode, remounts ou navegacao
-- Janela de 60s garante que qualquer `SIGNED_IN` duplicado (refresh, restore) seja ignorado
-- Reset no `SIGNED_OUT` permite tracking correto no proximo login
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
 
-### Resultado Esperado
+### Resumo de arquivos
 
-1 login = 1 evento `user_login` = 1 email imediato + 1 email agendado (2 emails conforme configurado).
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
+
+### O que nao sera alterado
+
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
 
