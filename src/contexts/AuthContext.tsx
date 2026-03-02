@@ -42,14 +42,17 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         setUser(session?.user ?? null);
         setLoading(false);
 
-        if (event === 'SIGNED_IN' && session?.user && !sessionStorage.getItem('login_tracked')) {
-          sessionStorage.setItem('login_tracked', 'true');
-          trackEvent('user_login', {
-            user_id: session.user.id,
-            email: session.user.email,
-          });
+        if (event === 'SIGNED_IN' && session?.user) {
+          const now = Date.now();
+          if (now - lastLoginTrackTimestamp > LOGIN_DEDUP_WINDOW_MS) {
+            lastLoginTrackTimestamp = now;
+            trackEvent('user_login', {
+              user_id: session.user.id,
+              email: session.user.email,
+            });
+          }
         } else if (event === 'SIGNED_OUT') {
-          sessionStorage.removeItem('login_tracked');
+          lastLoginTrackTimestamp = 0;
           trackEvent('user_logout', {});
         }
       }
