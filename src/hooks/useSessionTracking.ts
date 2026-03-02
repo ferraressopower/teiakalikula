@@ -9,9 +9,6 @@ export function useSessionTracking(userId: string | null) {
   useEffect(() => {
     if (!userId) return;
 
-    // Fire login event
-    trackEvent("user_login", { user_id: userId });
-
     // Start heartbeat
     intervalRef.current = setInterval(() => {
       trackEvent("session_ping", { user_id: userId });
