@@ -4,6 +4,10 @@ import { supabase } from '@/integrations/supabase/client';
 import { trackEvent } from '@/utils/adminEventTracker';
 import { useSessionTracking } from '@/hooks/useSessionTracking';
 
+// Module-level dedup — survives StrictMode, remounts, and navigation
+let lastLoginTrackTimestamp = 0;
+const LOGIN_DEDUP_WINDOW_MS = 60_000; // 60 seconds
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
