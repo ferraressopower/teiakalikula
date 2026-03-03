@@ -11,7 +11,7 @@ export function useSessionTracking(userId: string | null) {
 
     // Start heartbeat
     intervalRef.current = setInterval(() => {
-      trackEvent("session_ping", { user_id: userId });
+      trackEvent("session_ping", { user_id: userId, page: window.location.pathname });
     }, PING_INTERVAL_MS);
 
     return () => {

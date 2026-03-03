@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const PING_INTERVAL_S = 30;
-const SESSION_GAP_MS = 60_000; // gap > 60s = nova sessão
+const SESSION_GAP_MS = 120_000; // gap > 120s = nova sessão
 
 export interface UserSessionSummary {
   user_id: string;
@@ -18,6 +18,8 @@ export interface SessionBlock {
   start: string;
   end: string;
   duration_seconds: number;
+  ping_count: number;
+  pages: string[];
 }
 
 export interface DailyOnline {
@@ -75,7 +77,7 @@ export function useUserSessionSummaries(period: string) {
         userPings.set(p.user_id, (userPings.get(p.user_id) || 0) + 1);
       }
 
-      // 3. Fetch emails via edge function FIRST to get all users
+      // 3. Fetch emails via edge function
       const { data: sessionData } = await supabase.auth.getSession();
       let emailMap = new Map<string, string>();
       try {
@@ -95,14 +97,13 @@ export function useUserSessionSummaries(period: string) {
           users.forEach((u) => emailMap.set(u.user_id, u.email));
         }
       } catch {
-        // email lookup failed, continue without emails
+        // email lookup failed
       }
 
-      // 4. Fetch profiles for ALL known user IDs (from pings + email list)
+      // 4. Fetch profiles for ALL known user IDs
       const allUserIds = Array.from(new Set([...userPings.keys(), ...emailMap.keys()]));
       if (allUserIds.length === 0) return [];
 
-      // Fetch in batches of 100 to avoid query limits
       const profileMap = new Map<string, { display_name: string | null; avatar_url: string | null; created_at: string | null }>();
       for (let i = 0; i < allUserIds.length; i += 100) {
         const batch = allUserIds.slice(i, i + 100);
@@ -113,12 +114,10 @@ export function useUserSessionSummaries(period: string) {
         (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
       }
 
-
-      // 5. Build summaries — include ALL users from email list, not just those with pings
+      // 5. Build summaries
       const summaries: UserSessionSummary[] = [];
-      
-      // First add users that have pings
       const processedUserIds = new Set<string>();
+
       for (const [uid, count] of userPings) {
         processedUserIds.add(uid);
         const profile = profileMap.get(uid);
@@ -133,28 +132,17 @@ export function useUserSessionSummaries(period: string) {
         });
       }
 
-      // Then add ALL users from emailMap that don't have pings (0 time)
       for (const [uid, email] of emailMap) {
         if (processedUserIds.has(uid)) continue;
-        // Fetch profile for these users too
         const profile = profileMap.get(uid);
-        // If not in profileMap, fetch individually
-        let avatarUrl: string | null = null;
-        let displayName: string | null = null;
-        let createdAt: string | null = null;
-        if (profile) {
-          avatarUrl = profile.avatar_url;
-          displayName = profile.display_name;
-          createdAt = profile.created_at;
-        }
         summaries.push({
           user_id: uid,
-          display_name: displayName || email || uid.slice(0, 8),
+          display_name: profile?.display_name || email || uid.slice(0, 8),
           email: email || "",
-          avatar_url: avatarUrl,
+          avatar_url: profile?.avatar_url || null,
           total_seconds: 0,
           ping_count: 0,
-          registered_at: createdAt,
+          registered_at: profile?.created_at || null,
         });
       }
 
@@ -173,7 +161,7 @@ export function useUserSessionDetail(userId: string | null, period: string) {
       const since = buildDateFilter(period);
       let query = supabase
         .from("admin_events_log")
-        .select("received_at")
+        .select("received_at, payload")
         .eq("event_type", "session_ping")
         .eq("user_id", userId!)
         .order("received_at", { ascending: true });
@@ -182,60 +170,70 @@ export function useUserSessionDetail(userId: string | null, period: string) {
         query = query.gte("received_at", since);
       }
 
-      const allPings: string[] = [];
+      const allPings: { received_at: string; page: string | null }[] = [];
       let page = 0;
       const pageSize = 1000;
       while (true) {
         const { data, error } = await query.range(page * pageSize, (page + 1) * pageSize - 1);
         if (error) throw error;
         if (!data || data.length === 0) break;
-        allPings.push(...data.map((d) => d.received_at));
+        allPings.push(
+          ...data.map((d) => ({
+            received_at: d.received_at,
+            page: (d.payload as Record<string, unknown>)?.page as string | null ?? null,
+          }))
+        );
         if (data.length < pageSize) break;
         page++;
       }
 
-      // Group into sessions
+      // Group into sessions using 120s gap
       const sessions: SessionBlock[] = [];
       if (allPings.length === 0) return { sessions, daily: [] };
 
-      let sessionStart = allPings[0];
-      let sessionEnd = allPings[0];
+      let sessionStart = allPings[0].received_at;
+      let sessionEnd = allPings[0].received_at;
+      let sessionPingCount = 1;
+      let sessionPages = new Set<string>();
+      if (allPings[0].page) sessionPages.add(allPings[0].page);
 
       for (let i = 1; i < allPings.length; i++) {
-        const prev = new Date(allPings[i - 1]).getTime();
-        const curr = new Date(allPings[i]).getTime();
+        const prev = new Date(allPings[i - 1].received_at).getTime();
+        const curr = new Date(allPings[i].received_at).getTime();
         if (curr - prev > SESSION_GAP_MS) {
-          // Close previous session
+          // Close previous session — duration = pingCount * 30s
           sessions.push({
             start: sessionStart,
             end: sessionEnd,
-            duration_seconds: Math.max(
-              PING_INTERVAL_S,
-              Math.round((new Date(sessionEnd).getTime() - new Date(sessionStart).getTime()) / 1000) + PING_INTERVAL_S
-            ),
+            duration_seconds: sessionPingCount * PING_INTERVAL_S,
+            ping_count: sessionPingCount,
+            pages: Array.from(sessionPages),
           });
-          sessionStart = allPings[i];
+          sessionStart = allPings[i].received_at;
+          sessionPingCount = 0;
+          sessionPages = new Set<string>();
         }
-        sessionEnd = allPings[i];
+        sessionEnd = allPings[i].received_at;
+        sessionPingCount++;
+        if (allPings[i].page) sessionPages.add(allPings[i].page);
       }
       // Close last session
       sessions.push({
         start: sessionStart,
         end: sessionEnd,
-        duration_seconds: Math.max(
-          PING_INTERVAL_S,
-          Math.round((new Date(sessionEnd).getTime() - new Date(sessionStart).getTime()) / 1000) + PING_INTERVAL_S
-        ),
+        duration_seconds: sessionPingCount * PING_INTERVAL_S,
+        ping_count: sessionPingCount,
+        pages: Array.from(sessionPages),
       });
 
-      // Daily aggregation
-      const dailyMap = new Map<string, number>();
-      for (const s of sessions) {
-        const day = s.start.slice(0, 10);
-        dailyMap.set(day, (dailyMap.get(day) || 0) + s.duration_seconds);
+      // Daily aggregation — count pings per day * 30s (consistent with summary)
+      const dailyPingMap = new Map<string, number>();
+      for (const p of allPings) {
+        const day = p.received_at.slice(0, 10);
+        dailyPingMap.set(day, (dailyPingMap.get(day) || 0) + 1);
       }
-      const daily: DailyOnline[] = Array.from(dailyMap.entries())
-        .map(([date, secs]) => ({ date, minutes: Math.round(secs / 60) }))
+      const daily: DailyOnline[] = Array.from(dailyPingMap.entries())
+        .map(([date, count]) => ({ date, minutes: Math.round((count * PING_INTERVAL_S) / 60) }))
         .sort((a, b) => a.date.localeCompare(b.date));
 
       return { sessions: sessions.reverse(), daily };
