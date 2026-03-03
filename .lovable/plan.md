@@ -1,53 +1,39 @@
 
 
-## Inserir imagens no corpo do email de automacoes
+## Problemas identificados
 
-### Contexto
+### 1. Dados inconsistentes (bug confirmado)
+O resumo usa `pings * 30s` = 387 pings * 30 = **193min (3h 13min)**. Mas o grafico diario usa calculo por sessoes que **adiciona +30s por cada bloco de sessao**. Com 179 sessoes, isso adiciona ~89min extras. Por isso o dia 01/03 mostra 255min no grafico enquanto o total geral mostra so 3h 13min. Os dois calculos usam metodos diferentes — esse e o bug.
 
-Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
+Dados reais do banco para jacianammeira:
+- 01/03: 341 pings = 170min (nao 255min)
+- 02/03: 5 pings = 2.5min
+- 03/03: 41 pings = 20.5min
 
-O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
+### 2. Sessoes fragmentadas demais
+O gap de 60s cria micro-sessoes (30s, 1min) que nao fazem sentido. Precisa aumentar o gap e agrupar melhor.
 
-### Abordagem
+### 3. Paginas visitadas nao sao rastreadas
+O payload do `session_ping` so envia `{ user_id }` — nao inclui a pagina atual. Precisa adicionar `window.location.pathname` ao payload.
 
-Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
+## Plano de correção
 
-### Alteracoes
+### Arquivo 1: `src/hooks/useSessionTracking.ts`
+- Adicionar `window.location.pathname` ao payload do ping para rastrear paginas visitadas.
 
-#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
+### Arquivo 2: `src/hooks/useUserSessionTimes.ts`
+- **Unificar calculo**: tanto o resumo quanto o detalhe usarao `pings * 30s` (metodo correto e simples).
+- **Aumentar gap de sessao** de 60s para 120s para agrupar melhor sessoes consecutivas.
+- **Adicionar campo `pages`** no detalhe: buscar paginas distintas visitadas por sessao a partir do payload.
+- **Corrigir calculo diario**: usar contagem de pings por dia * 30s em vez de somar durações de sessões com bonus.
 
-- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
-- Ao clicar, abre um input file hidden que aceita imagens
-- Ao selecionar a imagem:
-  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
-  2. Obtem a URL publica
-  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
-     ```html
-     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
-     ```
-- Mostrar loading enquanto faz upload
-- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
+### Arquivo 3: `src/components/admin-hub/UserSessionDetailModal.tsx`
+- **Sessoes**: mostrar blocos maiores e mais significativos (com gap de 120s).
+- **Paginas visitadas**: adicionar seção mostrando as paginas acessadas em cada sessao (quando disponivel no payload).
+- **Tooltip do grafico**: mostrar horas e minutos em vez de so minutos.
 
-#### 2. `supabase/functions/send-automation-email/index.ts`
-
-- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
-
-### Detalhes tecnicos
-
-- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
-- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
-- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
-
-### Resumo de arquivos
-
-| Arquivo | Acao |
-|---------|------|
-| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
-
-### O que nao sera alterado
-
-- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
-- Edge function `send-automation-email` permanece intacta
-- Edge function `broadcast-automation-email` permanece intacta
-- Fluxo de emails ja existente continua identico
+### Secao tecnica
+- O calculo correto e sempre `count(pings) * 30`. O metodo de sessao com +30s por bloco infla artificialmente os numeros.
+- Paginas so aparecerao para pings futuros (apos deploy do tracking atualizado). Pings antigos nao tem essa informacao.
+- Gap de 120s reduz drasticamente o numero de sessoes fragmentadas (ex: 179 → ~20-30 sessoes reais).
 
