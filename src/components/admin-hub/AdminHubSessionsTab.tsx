@@ -5,7 +5,8 @@ import { UserSessionDetailModal } from "./UserSessionDetailModal";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, Search } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Clock, Search, Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const periods = [
@@ -15,10 +16,13 @@ const periods = [
   { value: "total", label: "Total" },
 ];
 
+const VISIBLE_INCREMENT = 30;
+
 export function AdminHubSessionsTab() {
   const [period, setPeriod] = useState("7d");
   const [search, setSearch] = useState("");
   const [selectedUser, setSelectedUser] = useState<UserSessionSummary | null>(null);
+  const [visibleCount, setVisibleCount] = useState(VISIBLE_INCREMENT);
 
   const { data: summaries, isLoading } = useUserSessionSummaries(period);
 
@@ -31,14 +35,26 @@ export function AdminHubSessionsTab() {
     );
   });
 
+  const visible = filtered.slice(0, visibleCount);
+  const hasMore = filtered.length > visibleCount;
+
   return (
     <div className="p-6 space-y-4">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <h1 className="text-xl font-bold text-foreground flex items-center gap-2">
           <Clock className="h-5 w-5" />
           Tempo Online dos Usuários
+          <span className="text-xs font-normal text-muted-foreground">({filtered.length} usuários)</span>
         </h1>
       </div>
+
+      {/* Info banner */}
+      <Alert className="border-primary/20 bg-primary/5">
+        <Info className="h-4 w-4 text-primary" />
+        <AlertDescription className="text-xs text-muted-foreground">
+          O rastreamento de sessão está ativo desde <strong>23/02/2026</strong>. Usuários cadastrados antes dessa data podem não ter dados registrados.
+        </AlertDescription>
+      </Alert>
 
       {/* Filters */}
       <div className="flex items-center gap-3 flex-wrap">
@@ -83,7 +99,7 @@ export function AdminHubSessionsTab() {
         </p>
       ) : (
         <div className="space-y-1">
-          {filtered.map((u, idx) => (
+          {visible.map((u, idx) => (
             <button
               key={u.user_id}
               onClick={() => setSelectedUser(u)}
@@ -103,11 +119,32 @@ export function AdminHubSessionsTab() {
                 <p className="text-xs text-muted-foreground truncate">{u.email}</p>
               </div>
               <div className="text-right shrink-0">
-                <p className="text-sm font-semibold text-primary">{formatDuration(u.total_seconds)}</p>
-                <p className="text-[10px] text-muted-foreground">{u.ping_count} pings</p>
+                {u.ping_count > 0 ? (
+                  <>
+                    <p className="text-sm font-semibold text-primary">{formatDuration(u.total_seconds)}</p>
+                    <p className="text-[10px] text-muted-foreground">{u.ping_count} pings</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-xs font-medium text-muted-foreground">Sem dados</p>
+                    {u.registered_at && (
+                      <p className="text-[10px] text-muted-foreground">
+                        Cadastro: {new Date(u.registered_at).toLocaleDateString("pt-BR")}
+                      </p>
+                    )}
+                  </>
+                )}
               </div>
             </button>
           ))}
+          {hasMore && (
+            <button
+              onClick={() => setVisibleCount((c) => c + VISIBLE_INCREMENT)}
+              className="w-full py-3 text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+            >
+              Carregar mais ({filtered.length - visibleCount} restantes)
+            </button>
+          )}
         </div>
       )}
 

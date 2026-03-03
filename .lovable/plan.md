@@ -1,29 +1,53 @@
 
 
-## Por que muitos usuarios tem 0 pings
+## Inserir imagens no corpo do email de automacoes
 
-### Causa raiz
+### Contexto
 
-O sistema de `session_ping` (heartbeat a cada 30s) so comecou a registrar dados em **23 de fevereiro de 2026**. Dos 47 usuarios cadastrados, muitos se registraram **meses antes** (desde julho de 2025). Esses usuarios simplesmente nao tinham o tracking ativo quando usaram a plataforma — o codigo ainda nao existia.
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-Dos 47 usuarios totais, apenas 17 tem pelo menos 1 ping registrado. Os outros 30 se cadastraram e usaram a plataforma antes do tracking existir, ou nunca mais voltaram depois que ele foi implementado.
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-Voce tem razao que ao se cadastrar o usuario fica logado por alguns segundos/minutos, mas o heartbeat so comecou a funcionar recentemente. Nao ha como recuperar dados retroativos.
+### Abordagem
 
-### O que pode ser feito
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-Nao ha correcao possivel para dados passados — o tracking nao existia. Mas podemos melhorar a visualizacao:
+### Alteracoes
 
-1. **Separar visualmente** usuarios "sem dados" dos que tem tempo registrado, com uma nota explicativa tipo "Sem dados de sessao (cadastro anterior ao rastreamento)" em vez de "0s"
-2. **Mostrar a data de cadastro** ao lado de cada usuario com 0 pings, para deixar claro que sao contas antigas
-3. **Adicionar um aviso/banner** no topo da aba explicando: "O rastreamento de sessao esta ativo desde 23/02/2026. Usuarios cadastrados antes dessa data podem nao ter dados registrados."
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-### Mudancas
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
 
-**`src/components/admin-hub/AdminHubSessionsTab.tsx`**
-- Adicionar banner informativo no topo sobre a data de inicio do tracking
-- Exibir "Sem dados" em vez de "0s" para usuarios sem pings, com a data de cadastro visivel
+#### 2. `supabase/functions/send-automation-email/index.ts`
 
-**`src/hooks/useUserSessionTimes.ts`**
-- Incluir campo `registered_at` no retorno (ja disponivel via edge function ou profiles `created_at`) para exibir quando o usuario se cadastrou
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
+
+### Detalhes tecnicos
+
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
+
+### Resumo de arquivos
+
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
+
+### O que nao sera alterado
+
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
 

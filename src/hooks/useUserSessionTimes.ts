@@ -11,6 +11,7 @@ export interface UserSessionSummary {
   avatar_url: string | null;
   total_seconds: number;
   ping_count: number;
+  registered_at: string | null;
 }
 
 export interface SessionBlock {
@@ -74,19 +75,7 @@ export function useUserSessionSummaries(period: string) {
         userPings.set(p.user_id, (userPings.get(p.user_id) || 0) + 1);
       }
 
-      // 3. Fetch profiles
-      const userIds = Array.from(userPings.keys());
-      if (userIds.length === 0) return [];
-
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("user_id, display_name, avatar_url")
-        .in("user_id", userIds);
-
-      const profileMap = new Map<string, { display_name: string | null; avatar_url: string | null }>();
-      (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
-
-      // 4. Fetch emails via edge function
+      // 3. Fetch emails via edge function FIRST to get all users
       const { data: sessionData } = await supabase.auth.getSession();
       let emailMap = new Map<string, string>();
       try {
@@ -109,9 +98,29 @@ export function useUserSessionSummaries(period: string) {
         // email lookup failed, continue without emails
       }
 
-      // 5. Build summaries
+      // 4. Fetch profiles for ALL known user IDs (from pings + email list)
+      const allUserIds = Array.from(new Set([...userPings.keys(), ...emailMap.keys()]));
+      if (allUserIds.length === 0) return [];
+
+      // Fetch in batches of 100 to avoid query limits
+      const profileMap = new Map<string, { display_name: string | null; avatar_url: string | null; created_at: string | null }>();
+      for (let i = 0; i < allUserIds.length; i += 100) {
+        const batch = allUserIds.slice(i, i + 100);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("user_id, display_name, avatar_url, created_at")
+          .in("user_id", batch);
+        (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
+      }
+
+
+      // 5. Build summaries — include ALL users from email list, not just those with pings
       const summaries: UserSessionSummary[] = [];
+      
+      // First add users that have pings
+      const processedUserIds = new Set<string>();
       for (const [uid, count] of userPings) {
+        processedUserIds.add(uid);
         const profile = profileMap.get(uid);
         summaries.push({
           user_id: uid,
@@ -120,6 +129,32 @@ export function useUserSessionSummaries(period: string) {
           avatar_url: profile?.avatar_url || null,
           total_seconds: count * PING_INTERVAL_S,
           ping_count: count,
+          registered_at: profile?.created_at || null,
+        });
+      }
+
+      // Then add ALL users from emailMap that don't have pings (0 time)
+      for (const [uid, email] of emailMap) {
+        if (processedUserIds.has(uid)) continue;
+        // Fetch profile for these users too
+        const profile = profileMap.get(uid);
+        // If not in profileMap, fetch individually
+        let avatarUrl: string | null = null;
+        let displayName: string | null = null;
+        let createdAt: string | null = null;
+        if (profile) {
+          avatarUrl = profile.avatar_url;
+          displayName = profile.display_name;
+          createdAt = profile.created_at;
+        }
+        summaries.push({
+          user_id: uid,
+          display_name: displayName || email || uid.slice(0, 8),
+          email: email || "",
+          avatar_url: avatarUrl,
+          total_seconds: 0,
+          ping_count: 0,
+          registered_at: createdAt,
         });
       }
 
