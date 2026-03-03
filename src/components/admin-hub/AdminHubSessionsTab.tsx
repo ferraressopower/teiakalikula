@@ -99,7 +99,7 @@ export function AdminHubSessionsTab() {
         </p>
       ) : (
         <div className="space-y-1">
-          {filtered.map((u, idx) => (
+          {visible.map((u, idx) => (
             <button
               key={u.user_id}
               onClick={() => setSelectedUser(u)}
