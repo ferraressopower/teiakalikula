@@ -5,6 +5,7 @@ import {
   Webhook,
   Zap,
   Mail,
+  Clock,
   ArrowLeft,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,8 +16,9 @@ import { AdminHubDashboard } from "./AdminHubDashboard";
 import { AdminHubWebhooks } from "./AdminHubWebhooks";
 import { AdminHubAutomations } from "./AdminHubAutomations";
 import { AdminHubEmailSettings } from "./AdminHubEmailSettings";
+import { AdminHubSessionsTab } from "./AdminHubSessionsTab";
 
-type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email";
+type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email" | "sessions";
 
 const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: boolean }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -24,6 +26,7 @@ const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: bool
   { id: "webhooks", label: "Webhooks", icon: Webhook },
   { id: "automations", label: "Automações", icon: Zap },
   { id: "email", label: "Email", icon: Mail },
+  { id: "sessions", label: "Sessões", icon: Clock },
 ];
 
 export function AdminHubLayout() {
@@ -93,6 +96,7 @@ export function AdminHubLayout() {
         {activeTab === "webhooks" && <AdminHubWebhooks />}
         {activeTab === "automations" && <AdminHubAutomations />}
         {activeTab === "email" && <AdminHubEmailSettings />}
+        {activeTab === "sessions" && <AdminHubSessionsTab />}
       </main>
     </div>
   );
