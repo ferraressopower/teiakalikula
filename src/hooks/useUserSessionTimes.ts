@@ -113,28 +113,6 @@ export function useUserSessionSummaries(period: string) {
         (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
       }
 
-      // 4. Fetch emails via edge function
-      const { data: sessionData } = await supabase.auth.getSession();
-      let emailMap = new Map<string, string>();
-      try {
-        const res = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL || "https://qyghtfqhrypglxyvbydz.supabase.co"}/functions/v1/broadcast-automation-email`,
-          {
-            method: "GET",
-            headers: {
-              Authorization: `Bearer ${sessionData?.session?.access_token}`,
-              "Content-Type": "application/json",
-              apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5Z2h0ZnFocnlwZ2x4eXZieWR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM5NjI2NjgsImV4cCI6MjA2OTUzODY2OH0.UTu6oNJjyNsHI4ihaNnLOI9fuSrOKlgjRIw22TUnLxE",
-            },
-          }
-        );
-        if (res.ok) {
-          const users: { user_id: string; email: string }[] = await res.json();
-          users.forEach((u) => emailMap.set(u.user_id, u.email));
-        }
-      } catch {
-        // email lookup failed, continue without emails
-      }
 
       // 5. Build summaries — include ALL users from email list, not just those with pings
       const summaries: UserSessionSummary[] = [];
