@@ -8,7 +8,7 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { useUserSessionDetail, formatDuration } from "@/hooks/useUserSessionTimes";
 import type { UserSessionSummary } from "@/hooks/useUserSessionTimes";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Clock, Calendar } from "lucide-react";
+import { Clock, Calendar, Globe } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -60,7 +60,7 @@ export function UserSessionDetailModal({ open, onOpenChange, user, period }: Pro
               <div>
                 <h3 className="text-sm font-semibold text-foreground mb-2 flex items-center gap-1.5">
                   <Calendar className="h-4 w-4" />
-                  Atividade diária (minutos)
+                  Atividade diária
                 </h3>
                 <div className="h-48 w-full">
                   <ResponsiveContainer width="100%" height="100%">
@@ -79,7 +79,12 @@ export function UserSessionDetailModal({ open, onOpenChange, user, period }: Pro
                       />
                       <YAxis tick={{ fontSize: 10 }} />
                       <Tooltip
-                        formatter={(value: number) => [`${value} min`, "Online"]}
+                        formatter={(value: number) => {
+                          const h = Math.floor(value / 60);
+                          const m = value % 60;
+                          const label = h > 0 ? `${h}h ${m}min` : `${m}min`;
+                          return [label, "Online"];
+                        }}
                         labelFormatter={(label: string) => {
                           try {
                             return format(new Date(label + "T00:00:00"), "dd 'de' MMM", { locale: ptBR });
@@ -101,30 +106,42 @@ export function UserSessionDetailModal({ open, onOpenChange, user, period }: Pro
                 <h3 className="text-sm font-semibold text-foreground mb-2">
                   Sessões ({data.sessions.length})
                 </h3>
-                <div className="max-h-60 overflow-y-auto space-y-1.5">
+                <div className="max-h-72 overflow-y-auto space-y-2">
                   {data.sessions.map((s, i) => (
                     <div
                       key={i}
-                      className="flex items-center justify-between text-xs bg-muted/50 rounded-md px-3 py-2"
+                      className="bg-muted/50 rounded-md px-3 py-2 space-y-1"
                     >
-                      <span className="text-muted-foreground">
-                        {(() => {
-                          try {
-                            return format(new Date(s.start), "dd/MM/yyyy HH:mm", { locale: ptBR });
-                          } catch {
-                            return s.start;
-                          }
-                        })()}
-                        {" → "}
-                        {(() => {
-                          try {
-                            return format(new Date(s.end), "HH:mm", { locale: ptBR });
-                          } catch {
-                            return s.end;
-                          }
-                        })()}
-                      </span>
-                      <span className="font-medium text-foreground">{formatDuration(s.duration_seconds)}</span>
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">
+                          {(() => {
+                            try {
+                              return format(new Date(s.start), "dd/MM/yyyy HH:mm", { locale: ptBR });
+                            } catch {
+                              return s.start;
+                            }
+                          })()}
+                          {" → "}
+                          {(() => {
+                            try {
+                              return format(new Date(s.end), "HH:mm", { locale: ptBR });
+                            } catch {
+                              return s.end;
+                            }
+                          })()}
+                        </span>
+                        <span className="font-medium text-foreground">{formatDuration(s.duration_seconds)}</span>
+                      </div>
+                      {s.pages && s.pages.length > 0 && (
+                        <div className="flex items-center gap-1 flex-wrap">
+                          <Globe className="h-3 w-3 text-muted-foreground shrink-0" />
+                          {s.pages.map((pg, j) => (
+                            <span key={j} className="text-[10px] bg-background rounded px-1.5 py-0.5 text-muted-foreground">
+                              {pg}
+                            </span>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
