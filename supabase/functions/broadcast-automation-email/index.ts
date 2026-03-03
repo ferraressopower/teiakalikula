@@ -224,6 +224,19 @@ Deno.serve(async (req) => {
             status: "pending",
             payload: { broadcast: true, user_email: u.email, user_name: u.display_name },
           });
+
+          // Create a pending log so the action appears in the logs UI
+          await supabase.from("admin_automation_logs").insert({
+            automation_id,
+            automation_name: automation.name,
+            trigger_event: "broadcast",
+            action_type: action.action_type,
+            status: "pending",
+            user_id: u.user_id,
+            error_message: `Agendado para ${scheduledFor}`,
+            payload: { to: u.email, action_order: i + 1, scheduled_for: scheduledFor },
+          });
+
           scheduled++;
         } catch (schedErr: any) {
           console.error(`[broadcast] Failed to schedule action ${i + 1} for ${u.email}:`, schedErr);
