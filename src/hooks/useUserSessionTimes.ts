@@ -75,17 +75,43 @@ export function useUserSessionSummaries(period: string) {
         userPings.set(p.user_id, (userPings.get(p.user_id) || 0) + 1);
       }
 
-      // 3. Fetch profiles
-      const userIds = Array.from(userPings.keys());
-      if (userIds.length === 0) return [];
+      // 3. Fetch emails via edge function FIRST to get all users
+      const { data: sessionData } = await supabase.auth.getSession();
+      let emailMap = new Map<string, string>();
+      try {
+        const res = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL || "https://qyghtfqhrypglxyvbydz.supabase.co"}/functions/v1/broadcast-automation-email`,
+          {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${sessionData?.session?.access_token}`,
+              "Content-Type": "application/json",
+              apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InF5Z2h0ZnFocnlwZ2x4eXZieWR6Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NTM5NjI2NjgsImV4cCI6MjA2OTUzODY2OH0.UTu6oNJjyNsHI4ihaNnLOI9fuSrOKlgjRIw22TUnLxE",
+            },
+          }
+        );
+        if (res.ok) {
+          const users: { user_id: string; email: string }[] = await res.json();
+          users.forEach((u) => emailMap.set(u.user_id, u.email));
+        }
+      } catch {
+        // email lookup failed, continue without emails
+      }
 
-      const { data: profiles } = await supabase
-        .from("profiles")
-        .select("user_id, display_name, avatar_url, created_at")
-        .in("user_id", userIds);
+      // 4. Fetch profiles for ALL known user IDs (from pings + email list)
+      const allUserIds = Array.from(new Set([...userPings.keys(), ...emailMap.keys()]));
+      if (allUserIds.length === 0) return [];
 
+      // Fetch in batches of 100 to avoid query limits
       const profileMap = new Map<string, { display_name: string | null; avatar_url: string | null; created_at: string | null }>();
-      (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
+      for (let i = 0; i < allUserIds.length; i += 100) {
+        const batch = allUserIds.slice(i, i + 100);
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("user_id, display_name, avatar_url, created_at")
+          .in("user_id", batch);
+        (profiles || []).forEach((p) => profileMap.set(p.user_id, p));
+      }
 
       // 4. Fetch emails via edge function
       const { data: sessionData } = await supabase.auth.getSession();
