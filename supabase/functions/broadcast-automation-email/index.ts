@@ -205,13 +205,12 @@ Deno.serve(async (req) => {
       }
 
       // 2. Schedule subsequent actions into admin_scheduled_actions
-      let cumulativeDelayMinutes = firstConfig.delay_minutes || 0;
       for (let i = 0; i < subsequentActions.length; i++) {
         const action = subsequentActions[i];
         const actionConfig = action.config as Record<string, any>;
-        cumulativeDelayMinutes += (actionConfig.delay_minutes || 5);
+        const delayMinutes = actionConfig.delay_minutes || 5;
 
-        const scheduledFor = new Date(Date.now() + cumulativeDelayMinutes * 60 * 1000).toISOString();
+        const scheduledFor = new Date(Date.now() + delayMinutes * 60 * 1000).toISOString();
 
         try {
           await supabase.from("admin_scheduled_actions").insert({
