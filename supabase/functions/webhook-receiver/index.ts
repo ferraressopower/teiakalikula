@@ -217,6 +217,23 @@ async function executeAutomations(
     if (!automations || automations.length === 0) return;
 
     for (const automation of automations) {
+      // Deduplication: skip if this automation was already triggered for this user within 24h
+      if (userId) {
+        const dedupWindow = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+        const { data: existingLog } = await adminClient
+          .from("admin_automation_logs")
+          .select("id")
+          .eq("automation_id", automation.id)
+          .eq("user_id", userId)
+          .gte("executed_at", dedupWindow)
+          .limit(1);
+
+        if (existingLog && existingLog.length > 0) {
+          console.log(`Automation "${automation.name}" already triggered for user ${userId} within 24h, skipping`);
+          continue;
+        }
+      }
+
       const { data: actions } = await adminClient
         .from("admin_automation_actions")
         .select("*")
