@@ -1,53 +1,70 @@
 
 
-## Inserir imagens no corpo do email de automacoes
+## Problema: Automacao `user_login` dispara multiplos emails duplicados
 
-### Contexto
+### Causa raiz
 
-Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
+A automacao "teste" (id: `ebb4c3c3`) esta configurada com gatilho `user_login`. O problema e que **cada evento de login dispara todas as acoes da automacao novamente**, sem nenhuma verificacao se a automacao ja foi executada para aquele usuario.
 
-O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
+Dados concretos:
+- Entre 02/03 23:03 e 03/03 12:08, houve **19 eventos de `user_login`** para o usuario `ferraressopower@gmail.com`
+- A deduplicacao atual no `webhook-receiver` e de apenas **120 segundos**, mas os logins estavam espacados por ~7-10 minutos
+- Cada login que passou pela janela de dedup executou a automacao completa, criando acoes agendadas duplicadas
+- Se a automacao tem 2 acoes com delay (5min e 1 dia), cada login criou 2 scheduled actions = ~38 acoes agendadas no total
+- Quando as de 1 dia venceram, o `process-scheduled-actions` executou todas de uma vez, resultando nos ~15 emails duplicados
 
-### Abordagem
+### Dois problemas a corrigir
 
-Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
+**1. Falta de deduplicacao por automacao/usuario**
+No `webhook-receiver/index.ts`, funcao `executeAutomations` (linha 202+): antes de executar/agendar acoes, nao verifica se aquela automacao ja foi disparada para aquele usuario. Cada login cria novas entradas duplicadas.
 
-### Alteracoes
+**2. Janela de dedup do evento `user_login` muito curta**
+A dedup de 120s nao impede multiplos logins ao longo do dia. Para automacoes, precisamos de uma janela muito maior ou uma verificacao por automacao.
 
-#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
+### Correcao proposta
 
-- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
-- Ao clicar, abre um input file hidden que aceita imagens
-- Ao selecionar a imagem:
-  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
-  2. Obtem a URL publica
-  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
-     ```html
-     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
-     ```
-- Mostrar loading enquanto faz upload
-- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
+**`supabase/functions/webhook-receiver/index.ts`** - Adicionar deduplicacao na funcao `executeAutomations`:
 
-#### 2. `supabase/functions/send-automation-email/index.ts`
+Antes de executar cada automacao para um usuario, verificar se ja existe uma entrada em `admin_scheduled_actions` ou `admin_automation_logs` para aquela combinacao `automation_id + user_id` dentro de uma janela configuravel (24h por padrao). Se ja existir, pular a execucao.
 
-- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
+```text
+executeAutomations()
+  para cada automacao encontrada:
+    NOVO -> verificar em admin_automation_logs se existe
+            registro com automation_id + user_id nas ultimas 24h
+            (status = success, pending, ou completed)
+    SE existir -> skip, log "deduplicado"
+    SE NAO -> executar normalmente
+```
+
+Isso resolve o problema na raiz: mesmo que o evento `user_login` seja disparado 19 vezes, a automacao so executa 1 vez por usuario a cada 24h.
+
+### Arquivos a alterar
+
+- **`supabase/functions/webhook-receiver/index.ts`**: Adicionar check de dedup por `automation_id + user_id` antes de executar/agendar acoes (dentro de `executeAutomations`, antes do loop de actions)
 
 ### Detalhes tecnicos
 
-- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
-- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
-- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
+Na funcao `executeAutomations` (linha 219), antes do loop de actions:
 
-### Resumo de arquivos
+```typescript
+// Check if this automation was already triggered for this user recently
+if (userId) {
+  const dedupWindow = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const { data: existing } = await adminClient
+    .from("admin_automation_logs")
+    .select("id")
+    .eq("automation_id", automation.id)
+    .eq("user_id", userId)
+    .gte("created_at", dedupWindow)
+    .limit(1);
+  
+  if (existing && existing.length > 0) {
+    console.log(`Automation ${automation.name} already triggered for user ${userId} within 24h, skipping`);
+    continue;
+  }
+}
+```
 
-| Arquivo | Acao |
-|---------|------|
-| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
-
-### O que nao sera alterado
-
-- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
-- Edge function `send-automation-email` permanece intacta
-- Edge function `broadcast-automation-email` permanece intacta
-- Fluxo de emails ja existente continua identico
+Nenhuma mudanca de UI necessaria. Apenas redeploy da edge function.
 
