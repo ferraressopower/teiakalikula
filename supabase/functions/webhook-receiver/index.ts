@@ -242,13 +242,17 @@ async function executeAutomations(
 
       if (!actions || actions.length === 0) continue;
 
+      // Track cumulative delay for relative scheduling
+      let cumulativeDelay = 0;
+
       for (const action of actions) {
         const config = action.config || {};
         const delayMinutes = config.delay_minutes || 0;
+        cumulativeDelay += delayMinutes;
 
-        // If action has delay, schedule it for later
-        if (delayMinutes > 0) {
-          const scheduledFor = new Date(Date.now() + delayMinutes * 60 * 1000).toISOString();
+        // If action has cumulative delay > 0, schedule it for later
+        if (cumulativeDelay > 0) {
+          const scheduledFor = new Date(Date.now() + cumulativeDelay * 60 * 1000).toISOString();
           await adminClient.from("admin_scheduled_actions").insert({
             automation_id: automation.id,
             action_type: action.action_type,
