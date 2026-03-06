@@ -139,6 +139,26 @@ export function AdminHubAutomations() {
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7"
+                          title="Duplicar"
+                          onClick={() => {
+                            createMutation.mutate({
+                              name: `(Cópia) ${auto.name}`,
+                              trigger_event: auto.trigger_event,
+                              is_active: false,
+                              actions: (auto.actions || []).map((a) => ({
+                                action_type: a.action_type,
+                                config: a.config,
+                                execution_order: a.execution_order,
+                              })),
+                            });
+                          }}
+                        >
+                          <Copy className="h-3.5 w-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7"
                           onClick={() => {
                             setEditingAutomation(auto);
                             setModalOpen(true);
