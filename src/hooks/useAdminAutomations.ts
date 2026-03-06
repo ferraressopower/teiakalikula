@@ -98,7 +98,8 @@ export function useCreateAutomation() {
       is_active: boolean;
       actions: AutomationAction[];
     }) => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const { data: { session } } = await supabase.auth.getSession();
+      const user = session?.user;
 
       const { data: automation, error } = await supabase
         .from("admin_automations")
