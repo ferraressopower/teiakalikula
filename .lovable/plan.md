@@ -1,5 +1,3 @@
-
-
 ## Inserir imagens no corpo do email de automacoes
 
 ### Contexto
@@ -51,3 +49,8 @@ Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin faze
 - Edge function `broadcast-automation-email` permanece intacta
 - Fluxo de emails ja existente continua identico
 
+## Delays relativos (acumulados) - IMPLEMENTADO
+
+A lógica de agendamento de ações foi alterada de delays absolutos para acumulados (relativos à ação anterior). Opções de dias 4, 5 e 6 foram adicionadas ao DELAY_OPTIONS.
+
+**IMPORTANTE**: Agora ao configurar um funil, cada delay é relativo à ação anterior. Para enviar emails a cada 24h, configure todos como "1 dia".
