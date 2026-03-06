@@ -1,56 +1,56 @@
+## Inserir imagens no corpo do email de automacoes
 
+### Contexto
 
-## Plano: 1 ponto por acerto no quiz + exibir acertos no resultado
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-### Situacao atual
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-- A funcao `award_quiz_xp_bonus` so da pontos quando o usuario acerta **100%** do quiz
-- Pontuacao atual: 1/2/3 pontos baseado na dificuldade (facil/medio/dificil), apenas com score perfeito
-- A tela de resultado ja mostra acertos/erros/tempo, mas os pontos nao refletem o numero de acertos
+### Abordagem
 
-### Mudancas necessarias
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-**1. Alterar a funcao `award_quiz_xp_bonus` no banco (migration SQL)**
+### Alteracoes
 
-Remover a restricao de "100% score" e mudar a logica para: `bonus_xp = correct_answers` (1 ponto por acerto). A funcao recebe `p_score` mas precisa tambem receber `correct_answers`, ou calcular a partir do trigger que ja tem acesso a `NEW.correct_answers`.
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-Abordagem: alterar o trigger `update_quiz_stats` para passar `NEW.correct_answers` diretamente como bonus, em vez de chamar a funcao complexa. Ou simplificar a funcao para aceitar correct_answers.
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
 
-```sql
-CREATE OR REPLACE FUNCTION public.award_quiz_xp_bonus(
-  p_user_id uuid, p_quiz_id uuid, p_score integer, p_difficulty text, p_correct_answers integer DEFAULT 0
-) RETURNS integer
-AS $$
-BEGIN
-  INSERT INTO public.quiz_xp_bonuses (user_id, quiz_id, bonus_xp, difficulty, score)
-  VALUES (p_user_id, p_quiz_id, p_correct_answers, p_difficulty, p_score)
-  ON CONFLICT DO NOTHING;
-  RETURN p_correct_answers;
-END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
-```
+#### 2. `supabase/functions/send-automation-email/index.ts`
 
-**2. Alterar o trigger `update_quiz_stats` para passar `correct_answers`**
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
 
-```sql
-bonus_xp := public.award_quiz_xp_bonus(
-  NEW.user_id, NEW.quiz_id, NEW.score, NEW.difficulty, NEW.correct_answers
-);
-```
+### Detalhes tecnicos
 
-**3. Atualizar a tela de resultado do quiz (QuizExecutionModal.tsx)**
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
 
-A tela ja mostra acertos, erros e tempo. Adicionar uma linha mostrando os pontos ganhos: "{correctAnswers} pontos adicionados ao ranking".
+### Resumo de arquivos
 
-### Arquivos afetados
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
 
-- Nova migration SQL (funcao + trigger)
-- `src/components/modals/QuizExecutionModal.tsx` — adicionar mensagem de pontos ganhos
+### O que nao sera alterado
 
-### O que NAO muda
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
 
-- Logica do ranking (`useRealRanking.ts`) ja soma `bonus_xp` de `quiz_xp_bonuses` — continua funcionando
-- Logica de nivel (`useRealUserLevel.ts`) — idem
-- Conquistas — nao afetadas
-- Nenhuma outra UI
+## Delays relativos (acumulados) - IMPLEMENTADO
 
+A lógica de agendamento de ações foi alterada de delays absolutos para acumulados (relativos à ação anterior). Opções de dias 4, 5 e 6 foram adicionadas ao DELAY_OPTIONS.
+
+**IMPORTANTE**: Agora ao configurar um funil, cada delay é relativo à ação anterior. Para enviar emails a cada 24h, configure todos como "1 dia".
