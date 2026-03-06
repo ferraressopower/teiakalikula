@@ -305,6 +305,9 @@ export function QuizExecutionModal({ quiz, isOpen, onClose }: QuizExecutionModal
                     <p className="text-lg font-medium">
                       {getScoreMessage()}
                     </p>
+                    <p className="text-sm text-gaming-neon-green mt-2">
+                      +{result.correctAnswers} {result.correctAnswers === 1 ? 'ponto adicionado' : 'pontos adicionados'} ao ranking 🏆
+                    </p>
                   </div>
                 </CardContent>
               </Card>
