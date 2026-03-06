@@ -1,51 +1,56 @@
+## Inserir imagens no corpo do email de automacoes
 
+### Contexto
 
-## Analise completa dos agendamentos pendentes
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-Analisei todos os 8 usuarios com emails pendentes no funil "Boas Vindas Teia". Aqui esta o resultado:
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-### Usuarios com agendamento CORRETO (24h entre cada email)
+### Abordagem
 
-Estes usuarios ja estao com emails espacados exatamente 24h e NAO precisam de reagendamento:
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-| Email | Pendentes | Proximo envio |
-|-------|-----------|---------------|
-| **vivysantana@live.com** | 1 (Email 7) | 07/03 02:05 UTC |
-| **janinedecamposmkt@gmail.com** | 2 (Emails 6-7) | 06/03 06:41 UTC |
-| **rodrigoggomides@hotmail.com** | 2 (Emails 6-7) | 07/03 03:06 UTC |
-| **templograndemae@gmail.com** | 5 (Emails 3-7) | 06/03 06:51 UTC |
-| **lordsalomao@outlook.com** | 5 (Emails 3-7) | 07/03 00:16 UTC |
-| **yogacomlarissa@gmail.com** | 6 (Emails 2-7) | 07/03 01:00 UTC |
-| **ferreirafabiane33@icloud.com** | 6 (Emails 2-7) | 07/03 02:10 UTC |
+### Alteracoes
 
-### Usuario com PROBLEMA: ferraressopower@gmail.com
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-O Email 3 foi reagendado para 05/03 mas so foi processado em **06/03 04:14 UTC**. O Email 4 esta agendado para **06/03 06:40 UTC** - apenas 2h depois! Isso significa que ele receberia 2 emails no mesmo dia.
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
 
-Emails pendentes atuais:
-- Email 4: 06/03 06:40 UTC (HOJE - conflito com Email 3 enviado hoje)
-- Email 5: 07/03 06:40 UTC
-- Email 6: 08/03 06:40 UTC
-- Email 7: 09/03 06:40 UTC
+#### 2. `supabase/functions/send-automation-email/index.ts`
 
-### Correcao necessaria
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
 
-Reagendar os 4 emails pendentes do ferraressopower para manter 24h entre cada um, comecando 24h apos o Email 3 que foi enviado em 06/03 04:14:
+### Detalhes tecnicos
 
-- Email 4: **07/03 06:40 UTC** (antes: 06/03)
-- Email 5: **08/03 06:40 UTC** (antes: 07/03)
-- Email 6: **09/03 06:40 UTC** (antes: 08/03)
-- Email 7: **10/03 06:40 UTC** (antes: 09/03)
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
 
-### Execucao
+### Resumo de arquivos
 
-Usar o insert tool para executar UPDATE nos 4 registros pendentes do ferraressopower em `admin_scheduled_actions`, empurrando cada um 1 dia para frente.
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
 
-IDs a atualizar:
-- `4cd0e5cb` -> 07/03 06:40 UTC
-- `604a4af8` -> 08/03 06:40 UTC
-- `1e15b340` -> 09/03 06:40 UTC
-- `c5630b23` -> 10/03 06:40 UTC
+### O que nao sera alterado
 
-Os demais 7 usuarios estao com agendamento correto e nao precisam de alteracao.
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
 
+## Delays relativos (acumulados) - IMPLEMENTADO
+
+A lógica de agendamento de ações foi alterada de delays absolutos para acumulados (relativos à ação anterior). Opções de dias 4, 5 e 6 foram adicionadas ao DELAY_OPTIONS.
+
+**IMPORTANTE**: Agora ao configurar um funil, cada delay é relativo à ação anterior. Para enviar emails a cada 24h, configure todos como "1 dia".
