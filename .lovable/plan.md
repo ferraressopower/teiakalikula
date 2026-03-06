@@ -1,56 +1,56 @@
+## Inserir imagens no corpo do email de automacoes
 
+### Contexto
 
-## Plano: Delays relativos (acumulados) + opções de dias completas
+Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
 
-### Problema 1: Delays absolutos vs relativos
+O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
 
-Atualmente, cada ação usa `delay_minutes` como offset absoluto desde o gatilho. Exemplo com 3 ações configuradas como "Imediato", "1 dia", "2 dias":
-- Email 1: agora (0 min)
-- Email 2: +1440 min = 1 dia depois do gatilho
-- Email 3: +2880 min = 2 dias depois do gatilho (NÃO 2 dias depois do email 2)
+### Abordagem
 
-O comportamento desejado é que cada delay seja **relativo à ação anterior** (acumulado):
-- Email 1: agora
-- Email 2: +1 dia = 1 dia depois do email 1
-- Email 3: +2 dias = 3 dias depois do gatilho (1 dia do email 1 + 2 dias do email 2)
+Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
 
-### Problema 2: Opções de dias incompletas
+### Alteracoes
 
-O `DELAY_OPTIONS` pula de "3 dias" direto para "7 dias". Faltam os dias 4, 5 e 6.
+#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-### Correções
+- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
+- Ao clicar, abre um input file hidden que aceita imagens
+- Ao selecionar a imagem:
+  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
+  2. Obtem a URL publica
+  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
+     ```html
+     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
+     ```
+- Mostrar loading enquanto faz upload
+- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
 
-**1. `src/hooks/useAdminAutomations.ts`** - Adicionar dias 4, 5 e 6 ao `DELAY_OPTIONS`:
-```
-{ value: 5760, label: "4 dias" },
-{ value: 7200, label: "5 dias" },
-{ value: 8640, label: "6 dias" },
-```
+#### 2. `supabase/functions/send-automation-email/index.ts`
 
-**2. `supabase/functions/webhook-receiver/index.ts`** - Na função `executeAutomations`, calcular o delay de cada ação de forma acumulada:
-```
-let cumulativeDelay = 0;
-for (const action of actions) {
-  const delayMinutes = action.config.delay_minutes || 0;
-  cumulativeDelay += delayMinutes;
-  // Usar cumulativeDelay em vez de delayMinutes para scheduledFor
-}
-```
+- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
 
-**3. `supabase/functions/broadcast-automation-email/index.ts`** - Mesma lógica de delay acumulado para broadcasts:
-```
-let cumulativeDelay = 0;
-for (const action of subsequentActions) {
-  cumulativeDelay += actionConfig.delay_minutes || 5;
-  const scheduledFor = new Date(Date.now() + cumulativeDelay * 60 * 1000);
-}
-```
+### Detalhes tecnicos
 
-**4. Reagendar ações pendentes** - Após o deploy, será necessário verificar e reagendar manualmente as ações pendentes do funil "Boas Vindas Teia" para o usuário `ferraressopower@gmail.com` com os novos horários corretos.
+- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
+- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
+- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
 
-### Resumo do impacto
+### Resumo de arquivos
 
-- Nenhuma mudança de UI além de adicionar opções de dias
-- Duas edge functions atualizadas com lógica de delay acumulado
-- Redeploy de `webhook-receiver` e `broadcast-automation-email`
+| Arquivo | Acao |
+|---------|------|
+| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
 
+### O que nao sera alterado
+
+- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
+- Edge function `send-automation-email` permanece intacta
+- Edge function `broadcast-automation-email` permanece intacta
+- Fluxo de emails ja existente continua identico
+
+## Delays relativos (acumulados) - IMPLEMENTADO
+
+A lógica de agendamento de ações foi alterada de delays absolutos para acumulados (relativos à ação anterior). Opções de dias 4, 5 e 6 foram adicionadas ao DELAY_OPTIONS.
+
+**IMPORTANTE**: Agora ao configurar um funil, cada delay é relativo à ação anterior. Para enviar emails a cada 24h, configure todos como "1 dia".

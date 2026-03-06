@@ -25,6 +25,9 @@ export const DELAY_OPTIONS = [
   { value: 1440, label: "1 dia" },
   { value: 2880, label: "2 dias" },
   { value: 4320, label: "3 dias" },
+  { value: 5760, label: "4 dias" },
+  { value: 7200, label: "5 dias" },
+  { value: 8640, label: "6 dias" },
   { value: 10080, label: "7 dias" },
   { value: -1, label: "Personalizado" },
 ] as const;
