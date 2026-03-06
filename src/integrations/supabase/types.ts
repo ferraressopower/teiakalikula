@@ -2199,15 +2199,26 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      award_quiz_xp_bonus: {
-        Args: {
-          p_difficulty: string
-          p_quiz_id: string
-          p_score: number
-          p_user_id: string
-        }
-        Returns: number
-      }
+      award_quiz_xp_bonus:
+        | {
+            Args: {
+              p_difficulty: string
+              p_quiz_id: string
+              p_score: number
+              p_user_id: string
+            }
+            Returns: number
+          }
+        | {
+            Args: {
+              p_correct_answers?: number
+              p_difficulty: string
+              p_quiz_id: string
+              p_score: number
+              p_user_id: string
+            }
+            Returns: number
+          }
       can_access_feature: {
         Args: { feature_name: string; user_uuid: string }
         Returns: boolean
