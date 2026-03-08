@@ -157,6 +157,43 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
     }
   };
 
+  const openLinkPopover = (index: number) => {
+    const textarea = textareaRefs.current[index];
+    const currentBody = actions[index]?.config?.body || "";
+    if (textarea && textarea.selectionStart !== textarea.selectionEnd) {
+      const selectedText = currentBody.substring(textarea.selectionStart, textarea.selectionEnd);
+      setLinkText(selectedText);
+      setLinkSelectionRange({ start: textarea.selectionStart, end: textarea.selectionEnd });
+    } else {
+      setLinkText("");
+      setLinkSelectionRange(null);
+    }
+    setLinkUrl("");
+    setLinkPopoverIndex(index);
+  };
+
+  const insertLink = (index: number) => {
+    if (!linkUrl.trim()) return;
+    const text = linkText.trim() || linkUrl.trim();
+    const aTag = `<a href="${linkUrl.trim()}" target="_blank" style="color:#2563eb;text-decoration:underline;">${text}</a>`;
+    const currentBody = actions[index]?.config?.body || "";
+    let newBody: string;
+
+    if (linkSelectionRange) {
+      newBody = currentBody.substring(0, linkSelectionRange.start) + aTag + currentBody.substring(linkSelectionRange.end);
+    } else {
+      const textarea = textareaRefs.current[index];
+      const pos = textarea?.selectionStart ?? currentBody.length;
+      newBody = currentBody.substring(0, pos) + aTag + currentBody.substring(pos);
+    }
+
+    updateActionConfig(index, "body", newBody);
+    setLinkPopoverIndex(null);
+    setLinkUrl("");
+    setLinkText("");
+    setLinkSelectionRange(null);
+  };
+
   const getDelayLabel = (minutes: number) => {
     const option = DELAY_OPTIONS.find((o) => o.value === minutes);
     return option ? option.label : `${minutes} min`;
