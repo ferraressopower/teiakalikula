@@ -56,6 +56,38 @@ function rewriteLinks(html: string, trackerBaseUrl: string, eventId: string, aut
   });
 }
 
+// ---- HTML template wrapper ----
+
+function wrapInTemplate(bodyHtml: string, fromName: string): string {
+  return `<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+</head>
+<body style="margin:0;padding:0;background-color:#f4f4f5;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f4f4f5;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="max-width:600px;width:100%;background-color:#ffffff;border-radius:12px;box-shadow:0 2px 8px rgba(0,0,0,0.06);">
+          <tr>
+            <td style="padding:32px 40px 16px 40px;border-bottom:1px solid #e4e4e7;">
+              <p style="margin:0;font-size:18px;font-weight:700;color:#1a1a1a;">${fromName}</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 40px 40px 40px;font-size:16px;line-height:1.6;color:#1a1a1a;">
+              ${bodyHtml}
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+}
+
 // ---- Email sending helpers (unchanged logic) ----
 
 async function sendViaResend(
