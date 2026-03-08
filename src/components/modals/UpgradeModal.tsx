@@ -5,6 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Check, Zap, Crown, Sparkles } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface UpgradeModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ interface UpgradeModalProps {
 
 export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const plans = [
   {
@@ -81,6 +83,16 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
           variant: 'destructive'
         });
         return;
+      }
+
+      // Save attribution intent before redirecting to Stripe
+      if (user?.id) {
+        try {
+          localStorage.setItem('email_conversion_pending', JSON.stringify({
+            user_id: user.id,
+            timestamp: Date.now(),
+          }));
+        } catch {}
       }
 
       // Open Stripe checkout in a new tab

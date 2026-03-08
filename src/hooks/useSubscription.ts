@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { useConversionTracking } from '@/hooks/useConversionTracking';
 
 export type SubscriptionPlan = 'free' | 'pro';
 
@@ -18,6 +19,7 @@ export function useSubscription() {
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [monthlyQuizCount, setMonthlyQuizCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const { trackConversion } = useConversionTracking();
 
   const checkSubscription = async () => {
     if (!user) {
@@ -194,6 +196,9 @@ export function useSubscription() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('checkout') === 'success') {
+      // Track conversion attribution (fire-and-forget)
+      trackConversion('purchase');
+
       checkSubscription();
       fetchQuizCount();
       params.delete('checkout');
