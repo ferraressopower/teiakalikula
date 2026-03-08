@@ -4,6 +4,7 @@ import { RightSidebar } from "@/components/RightSidebar";
 import { MainFeed } from "@/components/MainFeed";
 import { MobileActivities } from "@/components/MobileActivities";
 import { PlanBanner } from "@/components/PlanBanner";
+import { UpgradeModal } from "@/components/modals/UpgradeModal";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useState, useEffect } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -12,6 +13,7 @@ const Index = () => {
   const isMobile = useIsMobile();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchParams] = useSearchParams();
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
 
   const toggleSidebar = () => {
     setSidebarOpen(!sidebarOpen);
