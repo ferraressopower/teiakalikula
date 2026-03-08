@@ -19,6 +19,7 @@ export function useSubscription() {
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [monthlyQuizCount, setMonthlyQuizCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const { trackConversion } = useConversionTracking();
 
   const checkSubscription = async () => {
     if (!user) {
