@@ -1,83 +1,36 @@
-## Inserir imagens no corpo do email de automacoes
 
-### Contexto
 
-Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
+# Inserir Link no corpo do email de automações
 
-O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
+## O que será feito
 
-### Abordagem
+Adicionar um botão "Inserir Link" ao lado do botão "Inserir Imagem" no editor de email das automações. Ao clicar, abre um pequeno popover/dialog pedindo URL e texto do link, e insere uma tag `<a>` na posição do cursor no textarea.
 
-Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
+## Alterações
 
-### Alteracoes
+### `src/components/admin-hub/AdminHubAutomationModal.tsx`
 
-#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
+- Importar `Link` icon do lucide-react e `Popover`/`PopoverContent`/`PopoverTrigger` do shadcn
+- Adicionar estado para controlar o popover de link por ação: `linkPopoverIndex`, `linkUrl`, `linkText`
+- Ao lado do botão "Inserir Imagem", adicionar botão "Inserir Link" que abre um `Popover` com:
+  - Input para URL (`https://...`)
+  - Input para texto do link (ex: "Clique aqui")
+  - Botão "Inserir" que gera a tag: `<a href="URL" target="_blank" style="color:#2563eb;text-decoration:underline;">TEXTO</a>` e insere na posição do cursor no textarea
+- Se o admin tiver texto selecionado no textarea, preencher automaticamente o campo "Texto do link" com a seleção e, ao inserir, substituir a seleção pelo `<a>` tag
+- Fechar o popover após inserção
 
-- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
-- Ao clicar, abre um input file hidden que aceita imagens
-- Ao selecionar a imagem:
-  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
-  2. Obtem a URL publica
-  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
-     ```html
-     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
-     ```
-- Mostrar loading enquanto faz upload
-- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
+### Fluxo de uso
 
-#### 2. `supabase/functions/send-automation-email/index.ts`
+1. Admin digita o corpo do email no textarea
+2. Opcionalmente seleciona um trecho de texto
+3. Clica em "Inserir Link"
+4. Preenche URL (e texto, se não havia seleção)
+5. Clica "Inserir" — a tag `<a>` é colocada na posição correta
 
-- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
+## O que NÃO muda
 
-### Detalhes tecnicos
+- Botão "Inserir Imagem" permanece idêntico
+- Nenhuma outra funcionalidade do modal
+- Edge functions de envio de email (já renderizam HTML, links funcionam nativamente)
+- Nenhum outro arquivo é modificado
 
-- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
-- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
-- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
-
-### Resumo de arquivos
-
-| Arquivo | Acao |
-|---------|------|
-| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
-
-### O que nao sera alterado
-
-- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
-- Edge function `send-automation-email` permanece intacta
-- Edge function `broadcast-automation-email` permanece intacta
-- Fluxo de emails ja existente continua identico
-
-## Delays relativos (acumulados) - IMPLEMENTADO
-
-A lógica de agendamento de ações foi alterada de delays absolutos para acumulados (relativos à ação anterior). Opções de dias 4, 5 e 6 foram adicionadas ao DELAY_OPTIONS.
-
-**IMPORTANTE**: Agora ao configurar um funil, cada delay é relativo à ação anterior. Para enviar emails a cada 24h, configure todos como "1 dia".
-
-## Email Analytics & Conversion Tracking - FASE 1+2 IMPLEMENTADO
-
-### Fase 1: Backend de Tracking
-
-**Tabelas criadas:**
-- `admin_email_events` — registra EMAIL_SENT, EMAIL_OPENED, EMAIL_CLICKED, EMAIL_BOUNCED
-- `admin_email_conversions` — registra conversões atribuídas a emails
-
-**Edge Functions:**
-- `track-email-event` (nova) — pixel 1x1 GIF para open tracking + redirect 302 para click tracking
-- `send-automation-email` — agora injeta pixel de rastreamento e reescreve links automaticamente
-- `webhook-receiver` — passa automation_id e action_id ao enviar emails
-- `process-scheduled-actions` — idem
-- `broadcast-automation-email` — idem
-
-### Fase 2: Dashboard Email Analytics
-
-**Nova aba "Email Analytics"** no menu lateral do Admin Hub com 3 sub-abas:
-1. **Visão Geral** — cards de métricas + gráfico de linha + ranking de automações
-2. **Por Automação** — funil visual + métricas por email do fluxo
-3. **Histórico de Usuários** — busca por nome + timeline de interações
-
-### Fases pendentes
-
-- **Fase 3**: Sistema de conversões (atribuição automática via último clique)
-- **Fase 4**: Responsividade avançada, empty states, date range picker
