@@ -115,6 +115,12 @@ const Index = () => {
           <RightSidebar />
         </div>
       )}
+
+      <UpgradeModal 
+        isOpen={upgradeModalOpen}
+        onClose={() => setUpgradeModalOpen(false)}
+        reason="Escolha seu plano e tenha acesso total à Teia"
+      />
     </div>
   );
 };
