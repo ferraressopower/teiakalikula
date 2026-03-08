@@ -204,8 +204,6 @@ Deno.serve(async (req) => {
     htmlBody = injectTrackingPixel(htmlBody, trackerBaseUrl, eventId, automation_id || null, action_id || null, tracking_user_id || null);
     htmlBody = rewriteLinks(htmlBody, trackerBaseUrl, eventId, automation_id || null, action_id || null, tracking_user_id || null);
 
-    // Wrap in styled HTML template
-    htmlBody = wrapInTemplate(htmlBody, fromName);
 
     // Register EMAIL_SENT event
     if (supabaseUrl && supabaseKey) {
