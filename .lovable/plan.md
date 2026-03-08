@@ -54,3 +54,30 @@ Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin faze
 A lógica de agendamento de ações foi alterada de delays absolutos para acumulados (relativos à ação anterior). Opções de dias 4, 5 e 6 foram adicionadas ao DELAY_OPTIONS.
 
 **IMPORTANTE**: Agora ao configurar um funil, cada delay é relativo à ação anterior. Para enviar emails a cada 24h, configure todos como "1 dia".
+
+## Email Analytics & Conversion Tracking - FASE 1+2 IMPLEMENTADO
+
+### Fase 1: Backend de Tracking
+
+**Tabelas criadas:**
+- `admin_email_events` — registra EMAIL_SENT, EMAIL_OPENED, EMAIL_CLICKED, EMAIL_BOUNCED
+- `admin_email_conversions` — registra conversões atribuídas a emails
+
+**Edge Functions:**
+- `track-email-event` (nova) — pixel 1x1 GIF para open tracking + redirect 302 para click tracking
+- `send-automation-email` — agora injeta pixel de rastreamento e reescreve links automaticamente
+- `webhook-receiver` — passa automation_id e action_id ao enviar emails
+- `process-scheduled-actions` — idem
+- `broadcast-automation-email` — idem
+
+### Fase 2: Dashboard Email Analytics
+
+**Nova aba "Email Analytics"** no menu lateral do Admin Hub com 3 sub-abas:
+1. **Visão Geral** — cards de métricas + gráfico de linha + ranking de automações
+2. **Por Automação** — funil visual + métricas por email do fluxo
+3. **Histórico de Usuários** — busca por nome + timeline de interações
+
+### Fases pendentes
+
+- **Fase 3**: Sistema de conversões (atribuição automática via último clique)
+- **Fase 4**: Responsividade avançada, empty states, date range picker
