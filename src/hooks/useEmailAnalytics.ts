@@ -1,9 +1,9 @@
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { subDays, format, startOfDay } from "date-fns";
+import { subDays, format, startOfDay, eachDayOfInterval } from "date-fns";
 
-export type DateRange = "7d" | "30d" | "90d";
+export type DateRange = "7d" | "30d" | "90d" | "custom";
 
 interface EmailEvent {
   id: string;
@@ -78,20 +78,35 @@ export interface UserEmailHistory {
   events: EmailEvent[];
 }
 
-export function useEmailAnalytics(dateRange: DateRange = "30d") {
-  const startDate = useMemo(() => {
+export function useEmailAnalytics(
+  dateRange: DateRange = "30d",
+  customRange?: { from: Date; to: Date }
+) {
+  const { startDate, endDate } = useMemo(() => {
+    if (dateRange === "custom" && customRange) {
+      return {
+        startDate: startOfDay(customRange.from).toISOString(),
+        endDate: new Date(
+          startOfDay(customRange.to).getTime() + 86400000 - 1
+        ).toISOString(),
+      };
+    }
     const days = dateRange === "7d" ? 7 : dateRange === "30d" ? 30 : 90;
-    return subDays(new Date(), days).toISOString();
-  }, [dateRange]);
+    return {
+      startDate: subDays(new Date(), days).toISOString(),
+      endDate: new Date().toISOString(),
+    };
+  }, [dateRange, customRange]);
 
   // Fetch all email events in date range
   const { data: events = [], isLoading: eventsLoading } = useQuery({
-    queryKey: ["email-events", startDate],
+    queryKey: ["email-events", startDate, endDate],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("admin_email_events")
         .select("*")
         .gte("created_at", startDate)
+        .lte("created_at", endDate)
         .order("created_at", { ascending: true });
       if (error) throw error;
       return (data || []) as EmailEvent[];
@@ -101,12 +116,13 @@ export function useEmailAnalytics(dateRange: DateRange = "30d") {
 
   // Fetch conversions in date range
   const { data: conversions = [], isLoading: conversionsLoading } = useQuery({
-    queryKey: ["email-conversions", startDate],
+    queryKey: ["email-conversions", startDate, endDate],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("admin_email_conversions")
         .select("*")
         .gte("created_at", startDate)
+        .lte("created_at", endDate)
         .order("created_at", { ascending: true });
       if (error) throw error;
       return (data || []) as EmailConversion[];
@@ -131,7 +147,6 @@ export function useEmailAnalytics(dateRange: DateRange = "30d") {
   // Compute overview metrics
   const overview: OverviewMetrics = useMemo(() => {
     const totalSent = events.filter((e) => e.event_type === "EMAIL_SENT").length;
-    const totalDelivered = totalSent; // Approximate: sent = delivered unless bounced
     const totalOpened = events.filter((e) => e.event_type === "EMAIL_OPENED").length;
     const totalClicked = events.filter((e) => e.event_type === "EMAIL_CLICKED").length;
     const totalBounced = events.filter((e) => e.event_type === "EMAIL_BOUNCED").length;
@@ -153,13 +168,21 @@ export function useEmailAnalytics(dateRange: DateRange = "30d") {
 
   // Compute daily metrics for chart
   const dailyMetrics: DailyMetric[] = useMemo(() => {
-    const days = dateRange === "7d" ? 7 : dateRange === "30d" ? 30 : 90;
-    const map = new Map<string, DailyMetric>();
+    const from =
+      dateRange === "custom" && customRange
+        ? startOfDay(customRange.from)
+        : startOfDay(subDays(new Date(), dateRange === "7d" ? 7 : dateRange === "30d" ? 30 : 90));
+    const to =
+      dateRange === "custom" && customRange
+        ? startOfDay(customRange.to)
+        : startOfDay(new Date());
 
-    for (let i = days - 1; i >= 0; i--) {
-      const date = format(startOfDay(subDays(new Date(), i)), "yyyy-MM-dd");
-      map.set(date, { date, sent: 0, opened: 0, clicked: 0 });
-    }
+    const days = eachDayOfInterval({ start: from, end: to });
+    const map = new Map<string, DailyMetric>();
+    days.forEach((d) => {
+      const key = format(d, "yyyy-MM-dd");
+      map.set(key, { date: key, sent: 0, opened: 0, clicked: 0 });
+    });
 
     events.forEach((e) => {
       const day = format(new Date(e.created_at), "yyyy-MM-dd");
@@ -171,7 +194,7 @@ export function useEmailAnalytics(dateRange: DateRange = "30d") {
     });
 
     return Array.from(map.values());
-  }, [events, dateRange]);
+  }, [events, dateRange, customRange]);
 
   // Compute per-automation metrics
   const automationMetrics: AutomationMetrics[] = useMemo(() => {
@@ -287,7 +310,6 @@ export function useEmailUserHistory(searchTerm: string) {
     queryFn: async () => {
       if (!searchTerm || searchTerm.length < 2) return [];
 
-      // Search profiles
       const { data: profiles, error: profileErr } = await supabase
         .from("profiles")
         .select("user_id, display_name")
@@ -298,7 +320,6 @@ export function useEmailUserHistory(searchTerm: string) {
 
       const userIds = profiles.map((p) => p.user_id);
 
-      // Fetch events for those users
       const { data: events } = await supabase
         .from("admin_email_events")
         .select("*")

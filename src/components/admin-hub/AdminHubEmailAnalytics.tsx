@@ -5,24 +5,36 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   Send, Eye, MousePointerClick, AlertTriangle, TrendingUp,
-  DollarSign, Search, Mail, BarChart3, Users, Loader2,
+  DollarSign, Search, Mail, BarChart3, Users, Loader2, CalendarIcon, Zap,
 } from "lucide-react";
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip,
-  ResponsiveContainer, BarChart, Bar,
+  ResponsiveContainer,
 } from "recharts";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
+import { cn } from "@/lib/utils";
 import {
   useEmailAnalytics,
   useEmailUserHistory,
   type DateRange,
 } from "@/hooks/useEmailAnalytics";
+import type { DateRange as DayPickerRange } from "react-day-picker";
 
-export function AdminHubEmailAnalytics() {
+interface AdminHubEmailAnalyticsProps {
+  onNavigateTab?: (tab: string) => void;
+}
+
+export function AdminHubEmailAnalytics({ onNavigateTab }: AdminHubEmailAnalyticsProps) {
   const [dateRange, setDateRange] = useState<DateRange>("30d");
+  const [customRange, setCustomRange] = useState<{ from: Date; to: Date } | undefined>();
+  const [calendarRange, setCalendarRange] = useState<DayPickerRange | undefined>();
+  const [popoverOpen, setPopoverOpen] = useState(false);
+
   const {
     overview,
     dailyMetrics,
@@ -31,7 +43,22 @@ export function AdminHubEmailAnalytics() {
     getActionMetrics,
     getFunnelData,
     isLoading,
-  } = useEmailAnalytics(dateRange);
+  } = useEmailAnalytics(dateRange, customRange);
+
+  const handlePresetRange = (range: "7d" | "30d" | "90d") => {
+    setDateRange(range);
+    setCustomRange(undefined);
+    setCalendarRange(undefined);
+  };
+
+  const handleCalendarSelect = (range: DayPickerRange | undefined) => {
+    setCalendarRange(range);
+    if (range?.from && range?.to) {
+      setCustomRange({ from: range.from, to: range.to });
+      setDateRange("custom");
+      setPopoverOpen(false);
+    }
+  };
 
   if (isLoading) {
     return (
@@ -50,17 +77,41 @@ export function AdminHubEmailAnalytics() {
             Métricas detalhadas dos e-mails enviados por automações
           </p>
         </div>
-        <div className="flex gap-2">
-          {(["7d", "30d", "90d"] as DateRange[]).map((range) => (
+        <div className="flex flex-wrap gap-2">
+          {(["7d", "30d", "90d"] as const).map((range) => (
             <Button
               key={range}
               variant={dateRange === range ? "default" : "outline"}
               size="sm"
-              onClick={() => setDateRange(range)}
+              onClick={() => handlePresetRange(range)}
             >
               {range === "7d" ? "7 dias" : range === "30d" ? "30 dias" : "90 dias"}
             </Button>
           ))}
+          <Popover open={popoverOpen} onOpenChange={setPopoverOpen}>
+            <PopoverTrigger asChild>
+              <Button
+                variant={dateRange === "custom" ? "default" : "outline"}
+                size="sm"
+                className="gap-1.5"
+              >
+                <CalendarIcon className="h-3.5 w-3.5" />
+                {dateRange === "custom" && customRange
+                  ? `${format(customRange.from, "dd/MM")} - ${format(customRange.to, "dd/MM")}`
+                  : "Personalizado"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="end">
+              <Calendar
+                mode="range"
+                selected={calendarRange}
+                onSelect={handleCalendarSelect}
+                numberOfMonths={1}
+                disabled={(date) => date > new Date()}
+                className={cn("p-3 pointer-events-auto")}
+              />
+            </PopoverContent>
+          </Popover>
         </div>
       </div>
 
@@ -85,6 +136,7 @@ export function AdminHubEmailAnalytics() {
             overview={overview}
             dailyMetrics={dailyMetrics}
             automationMetrics={automationMetrics}
+            onNavigateTab={onNavigateTab}
           />
         </TabsContent>
 
@@ -94,6 +146,7 @@ export function AdminHubEmailAnalytics() {
             automationMetrics={automationMetrics}
             getActionMetrics={getActionMetrics}
             getFunnelData={getFunnelData}
+            onNavigateTab={onNavigateTab}
           />
         </TabsContent>
 
@@ -110,11 +163,36 @@ function OverviewTab({
   overview,
   dailyMetrics,
   automationMetrics,
+  onNavigateTab,
 }: {
   overview: ReturnType<typeof useEmailAnalytics>["overview"];
   dailyMetrics: ReturnType<typeof useEmailAnalytics>["dailyMetrics"];
   automationMetrics: ReturnType<typeof useEmailAnalytics>["automationMetrics"];
+  onNavigateTab?: (tab: string) => void;
 }) {
+  // Empty state: no emails sent at all
+  if (overview.totalSent === 0) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-16 gap-4">
+          <Mail className="h-16 w-16 text-muted-foreground/40" />
+          <div className="text-center space-y-1">
+            <p className="text-lg font-medium text-foreground">Nenhum e-mail enviado ainda</p>
+            <p className="text-sm text-muted-foreground">
+              Configure uma automação com ação de e-mail para começar a rastrear métricas.
+            </p>
+          </div>
+          {onNavigateTab && (
+            <Button onClick={() => onNavigateTab("automations")} className="gap-2">
+              <Zap className="h-4 w-4" />
+              Ir para Automações
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
+
   const metricCards = [
     { label: "Enviados", value: overview.totalSent, icon: Send, color: "text-blue-500" },
     { label: "Entregues", value: overview.totalDelivered, icon: Mail, color: "text-green-500" },
@@ -159,7 +237,7 @@ function OverviewTab({
               Nenhum dado disponível para o período selecionado
             </div>
           ) : (
-            <ResponsiveContainer width="100%" height={300}>
+            <ResponsiveContainer width="100%" height={window.innerWidth < 640 ? 200 : 300}>
               <LineChart data={dailyMetrics}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis
@@ -243,17 +321,42 @@ function AutomationTab({
   automationMetrics,
   getActionMetrics,
   getFunnelData,
+  onNavigateTab,
 }: {
   automations: { id: string; name: string }[];
   automationMetrics: ReturnType<typeof useEmailAnalytics>["automationMetrics"];
   getActionMetrics: ReturnType<typeof useEmailAnalytics>["getActionMetrics"];
   getFunnelData: ReturnType<typeof useEmailAnalytics>["getFunnelData"];
+  onNavigateTab?: (tab: string) => void;
 }) {
   const [selectedAutomation, setSelectedAutomation] = useState<string>("");
 
   const currentMetrics = automationMetrics.find((a) => a.automationId === selectedAutomation);
   const actionMetrics = selectedAutomation ? getActionMetrics(selectedAutomation) : [];
   const funnelData = selectedAutomation ? getFunnelData(selectedAutomation) : [];
+
+  // Empty state: no automations at all
+  if (automations.length === 0) {
+    return (
+      <Card>
+        <CardContent className="flex flex-col items-center justify-center py-16 gap-4">
+          <Zap className="h-16 w-16 text-muted-foreground/40" />
+          <div className="text-center space-y-1">
+            <p className="text-lg font-medium text-foreground">Nenhuma automação cadastrada</p>
+            <p className="text-sm text-muted-foreground">
+              Crie sua primeira automação para começar a rastrear e-mails.
+            </p>
+          </div>
+          {onNavigateTab && (
+            <Button onClick={() => onNavigateTab("automations")} className="gap-2">
+              <Zap className="h-4 w-4" />
+              Criar Automação
+            </Button>
+          )}
+        </CardContent>
+      </Card>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -275,6 +378,15 @@ function AutomationTab({
           <CardContent className="flex items-center justify-center py-12">
             <p className="text-muted-foreground text-sm">
               Selecione uma automação para ver as métricas detalhadas
+            </p>
+          </CardContent>
+        </Card>
+      ) : currentMetrics && currentMetrics.sent === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center justify-center py-12 gap-3">
+            <Mail className="h-10 w-10 text-muted-foreground/40" />
+            <p className="text-sm text-muted-foreground text-center">
+              Nenhum e-mail enviado por esta automação no período selecionado
             </p>
           </CardContent>
         </Card>
