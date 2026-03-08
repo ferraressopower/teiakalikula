@@ -346,7 +346,7 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                         onChange={(e) => updateActionConfig(index, "body", e.target.value)}
                         rows={4}
                       />
-                      <div>
+                      <div className="flex items-center gap-2">
                         <input
                           type="file"
                           accept="image/*"
@@ -373,6 +373,40 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                             <><ImagePlus className="h-3.5 w-3.5 mr-1" /> Inserir Imagem</>
                           )}
                         </Button>
+                        <Popover open={linkPopoverIndex === index} onOpenChange={(open) => {
+                          if (open) {
+                            openLinkPopover(index);
+                          } else {
+                            setLinkPopoverIndex(null);
+                          }
+                        }}>
+                          <PopoverTrigger asChild>
+                            <Button type="button" variant="outline" size="sm">
+                              <LinkIcon className="h-3.5 w-3.5 mr-1" /> Inserir Link
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-72 space-y-3 z-[10000]" align="start">
+                            <p className="text-sm font-medium">Inserir Link</p>
+                            <Input
+                              placeholder="https://exemplo.com"
+                              value={linkUrl}
+                              onChange={(e) => setLinkUrl(e.target.value)}
+                            />
+                            <Input
+                              placeholder="Texto do link (ex: Clique aqui)"
+                              value={linkText}
+                              onChange={(e) => setLinkText(e.target.value)}
+                            />
+                            <Button
+                              size="sm"
+                              className="w-full"
+                              disabled={!linkUrl.trim()}
+                              onClick={() => insertLink(index)}
+                            >
+                              Inserir
+                            </Button>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                       <Select
                         value={action.config.recipient || "event_user"}
