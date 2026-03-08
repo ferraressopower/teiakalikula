@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useConversionTracking } from '@/hooks/useConversionTracking';
+
+// Minimum interval between Stripe checks (60 seconds)
+const CHECK_THROTTLE_MS = 60_000;
 
 export type SubscriptionPlan = 'free' | 'pro';
 
@@ -20,13 +23,22 @@ export function useSubscription() {
   const [monthlyQuizCount, setMonthlyQuizCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const { trackConversion } = useConversionTracking();
+  const lastCheckRef = useRef<number>(0);
 
-  const checkSubscription = async () => {
+  const checkSubscription = async (force = false) => {
     if (!user) {
       setSubscription(null);
       setLoading(false);
       return;
     }
+
+    // Throttle: skip if called less than 60s ago (unless forced)
+    const now = Date.now();
+    if (!force && now - lastCheckRef.current < CHECK_THROTTLE_MS) {
+      setLoading(false);
+      return;
+    }
+    lastCheckRef.current = now;
 
     try {
       const { data, error } = await supabase.functions.invoke('check-subscription');
@@ -201,6 +213,8 @@ export function useSubscription() {
       // Invoke check-subscription with sessionId to get amount_total
       const handleCheckoutSuccess = async () => {
         try {
+          // Force check after checkout (bypass throttle)
+          lastCheckRef.current = 0;
           const { data } = await supabase.functions.invoke('check-subscription', {
             body: sessionId ? { sessionId } : undefined,
           });
