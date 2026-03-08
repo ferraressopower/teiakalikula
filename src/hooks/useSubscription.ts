@@ -23,13 +23,22 @@ export function useSubscription() {
   const [monthlyQuizCount, setMonthlyQuizCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const { trackConversion } = useConversionTracking();
+  const lastCheckRef = useRef<number>(0);
 
-  const checkSubscription = async () => {
+  const checkSubscription = async (force = false) => {
     if (!user) {
       setSubscription(null);
       setLoading(false);
       return;
     }
+
+    // Throttle: skip if called less than 60s ago (unless forced)
+    const now = Date.now();
+    if (!force && now - lastCheckRef.current < CHECK_THROTTLE_MS) {
+      setLoading(false);
+      return;
+    }
+    lastCheckRef.current = now;
 
     try {
       const { data, error } = await supabase.functions.invoke('check-subscription');
