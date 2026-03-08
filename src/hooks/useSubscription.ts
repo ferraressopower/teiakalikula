@@ -196,11 +196,36 @@ export function useSubscription() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('checkout') === 'success') {
-      // Track conversion attribution (fire-and-forget)
-      trackConversion('purchase');
+      const sessionId = params.get('session_id');
 
-      checkSubscription();
-      fetchQuizCount();
+      // Invoke check-subscription with sessionId to get amount_total
+      const handleCheckoutSuccess = async () => {
+        try {
+          const { data } = await supabase.functions.invoke('check-subscription', {
+            body: sessionId ? { sessionId } : undefined,
+          });
+
+          if (data) {
+            setSubscription({
+              user_id: user!.id,
+              subscription_tier: data.subscription_tier || 'free',
+              subscribed: data.subscribed || false,
+              subscription_end: data.subscription_end,
+            });
+
+            // Track conversion with real revenue value
+            trackConversion('purchase', data.amount_total ?? undefined);
+          }
+        } catch (e) {
+          console.error('Error on checkout success check:', e);
+          trackConversion('purchase');
+        }
+
+        fetchQuizCount();
+      };
+
+      handleCheckoutSuccess();
+
       params.delete('checkout');
       params.delete('session_id');
       const newSearch = params.toString();

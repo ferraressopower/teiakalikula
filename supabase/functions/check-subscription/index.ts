@@ -126,10 +126,23 @@ serve(async (req) => {
       subscriptionTier 
     });
 
+    // If sessionId provided, retrieve checkout session for amount
+    let amountTotal: number | null = null;
+    if (sessionId) {
+      try {
+        const session = await stripe.checkout.sessions.retrieve(sessionId);
+        amountTotal = session.amount_total ? session.amount_total / 100 : null;
+        logStep("Retrieved checkout session amount", { sessionId, amountTotal });
+      } catch (e) {
+        logStep("Failed to retrieve checkout session", { sessionId, error: String(e) });
+      }
+    }
+
     return new Response(JSON.stringify({
       subscribed: hasActiveSub,
       subscription_tier: subscriptionTier,
-      subscription_end: subscriptionEnd
+      subscription_end: subscriptionEnd,
+      amount_total: amountTotal,
     }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
       status: 200,
