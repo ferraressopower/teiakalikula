@@ -35,6 +35,15 @@ serve(async (req) => {
   try {
     logStep("Function started");
 
+    // Parse optional body (for sessionId)
+    let sessionId: string | null = null;
+    try {
+      const body = await req.json();
+      sessionId = body?.sessionId ?? null;
+    } catch {
+      // No body or invalid JSON — that's fine
+    }
+
     const authHeader = req.headers.get("Authorization");
     if (!authHeader) throw new Error("No authorization header provided");
 
