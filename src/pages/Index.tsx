@@ -19,6 +19,13 @@ const Index = () => {
     setSidebarOpen(!sidebarOpen);
   };
 
+  // Handle ?upgrade=true to open upgrade modal from email links
+  useEffect(() => {
+    if (searchParams.get('upgrade') === 'true') {
+      setUpgradeModalOpen(true);
+    }
+  }, [searchParams]);
+
   // Handle scroll to element from search results or notification posts
   useEffect(() => {
     const scrollTo = searchParams.get('scrollTo');
