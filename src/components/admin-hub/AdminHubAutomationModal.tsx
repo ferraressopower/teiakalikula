@@ -18,7 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users, Mail, Clock, ImagePlus, Loader2 } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users, Mail, Clock, ImagePlus, Loader2, Link as LinkIcon } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { TRIGGER_EVENTS, DELAY_OPTIONS, type AutomationAction, type ActionType, type Automation } from "@/hooks/useAdminAutomations";
 
