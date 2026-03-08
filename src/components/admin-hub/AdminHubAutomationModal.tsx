@@ -50,6 +50,10 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
   const [isActive, setIsActive] = useState(true);
   const [actions, setActions] = useState<AutomationAction[]>([]);
   const [uploadingImageIndex, setUploadingImageIndex] = useState<number | null>(null);
+  const [linkPopoverIndex, setLinkPopoverIndex] = useState<number | null>(null);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkText, setLinkText] = useState("");
+  const [linkSelectionRange, setLinkSelectionRange] = useState<{ start: number; end: number } | null>(null);
   const textareaRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
   const fileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
