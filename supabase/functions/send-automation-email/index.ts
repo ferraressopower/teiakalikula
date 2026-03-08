@@ -251,6 +251,9 @@ Deno.serve(async (req) => {
     const fromString = `${fromName} <${fromEmail}>`;
     console.log(`[send-automation-email] Provider: ${provider} | From: ${fromString} | To: ${to}`);
 
+    // Wrap in styled HTML template
+    htmlBody = wrapInTemplate(htmlBody, fromName);
+
     let result: { success: boolean; id?: string; fallback?: boolean; error?: string };
     let providerUsed = provider;
     let usedFallback = false;
