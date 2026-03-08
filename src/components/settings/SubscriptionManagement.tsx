@@ -63,6 +63,15 @@ export function SubscriptionManagement() {
       if (error) throw error;
       
       if (data?.url) {
+        // Save attribution intent before redirecting to Stripe
+        if (user?.id) {
+          try {
+            localStorage.setItem('email_conversion_pending', JSON.stringify({
+              user_id: user.id,
+              timestamp: Date.now(),
+            }));
+          } catch {}
+        }
         window.open(data.url, '_blank');
       }
     } catch (error) {

@@ -196,6 +196,9 @@ export function useSubscription() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     if (params.get('checkout') === 'success') {
+      // Track conversion attribution (fire-and-forget)
+      trackConversion('purchase');
+
       checkSubscription();
       fetchQuizCount();
       params.delete('checkout');

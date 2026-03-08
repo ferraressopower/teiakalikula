@@ -85,6 +85,16 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
         return;
       }
 
+      // Save attribution intent before redirecting to Stripe
+      if (user?.id) {
+        try {
+          localStorage.setItem('email_conversion_pending', JSON.stringify({
+            user_id: user.id,
+            timestamp: Date.now(),
+          }));
+        } catch {}
+      }
+
       // Open Stripe checkout in a new tab
       window.open(data.url, '_blank');
       onClose();
