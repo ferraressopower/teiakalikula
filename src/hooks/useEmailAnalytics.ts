@@ -69,6 +69,7 @@ export interface ActionMetrics {
   revenue: number;
   openRate: number;
   clickRate: number;
+  subject?: string;
 }
 
 export interface UserEmailHistory {
@@ -138,6 +139,21 @@ export function useEmailAnalytics(
         .from("admin_automations")
         .select("id, name")
         .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  // Fetch automation actions (send_email only) for valid action_id filtering
+  const { data: automationActions = [] } = useQuery({
+    queryKey: ["automation-actions-list"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("admin_automation_actions")
+        .select("id, automation_id, execution_order, config")
+        .eq("action_type", "send_email")
+        .order("execution_order");
       if (error) throw error;
       return data || [];
     },
@@ -233,20 +249,27 @@ export function useEmailAnalytics(
     })).sort((a, b) => b.sent - a.sent);
   }, [events, conversions, automations]);
 
-  // Compute per-action metrics for a specific automation
+  // Compute per-action metrics for a specific automation (filtered by valid action IDs)
   const getActionMetrics = (automationId: string): ActionMetrics[] => {
+    // Get valid action IDs for this automation from the real actions table
+    const validActions = automationActions.filter(a => a.automation_id === automationId);
+    const validActionIds = new Set(validActions.map(a => a.id));
+    const actionOrderMap = new Map(validActions.map(a => [a.id, a.execution_order]));
+    const actionSubjectMap = new Map(validActions.map(a => [a.id, (a.config as any)?.subject || ""]));
+
     const actionsMap = new Map<string, ActionMetrics>();
 
     events
-      .filter((e) => e.automation_id === automationId && e.action_id)
+      .filter((e) => e.automation_id === automationId && e.action_id && validActionIds.has(e.action_id))
       .forEach((e) => {
         const aid = e.action_id!;
         if (!actionsMap.has(aid)) {
           actionsMap.set(aid, {
             actionId: aid,
-            executionOrder: 0,
+            executionOrder: actionOrderMap.get(aid) ?? 0,
             sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
             openRate: 0, clickRate: 0,
+            subject: actionSubjectMap.get(aid) || "",
           });
         }
         const m = actionsMap.get(aid)!;
@@ -255,8 +278,21 @@ export function useEmailAnalytics(
         if (e.event_type === "EMAIL_CLICKED") m.clicked++;
       });
 
+    // Also include valid actions that have no events yet (so admin sees all emails in the flow)
+    validActions.forEach(a => {
+      if (!actionsMap.has(a.id)) {
+        actionsMap.set(a.id, {
+          actionId: a.id,
+          executionOrder: a.execution_order,
+          sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
+          openRate: 0, clickRate: 0,
+          subject: (a.config as any)?.subject || "",
+        });
+      }
+    });
+
     conversions
-      .filter((c) => c.automation_id === automationId && c.action_id)
+      .filter((c) => c.automation_id === automationId && c.action_id && validActionIds.has(c.action_id))
       .forEach((c) => {
         const m = actionsMap.get(c.action_id!);
         if (m) {
@@ -265,11 +301,13 @@ export function useEmailAnalytics(
         }
       });
 
-    return Array.from(actionsMap.values()).map((m) => ({
-      ...m,
-      openRate: m.sent > 0 ? (m.opened / m.sent) * 100 : 0,
-      clickRate: m.sent > 0 ? (m.clicked / m.sent) * 100 : 0,
-    }));
+    return Array.from(actionsMap.values())
+      .map((m) => ({
+        ...m,
+        openRate: m.sent > 0 ? (m.opened / m.sent) * 100 : 0,
+        clickRate: m.sent > 0 ? (m.clicked / m.sent) * 100 : 0,
+      }))
+      .sort((a, b) => a.executionOrder - b.executionOrder);
   };
 
   // Get funnel data for a specific automation
