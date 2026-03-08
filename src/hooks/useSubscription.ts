@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
+import { useConversionTracking } from '@/hooks/useConversionTracking';
 
 export type SubscriptionPlan = 'free' | 'pro';
 
