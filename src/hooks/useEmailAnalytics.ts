@@ -144,6 +144,21 @@ export function useEmailAnalytics(
     staleTime: 5 * 60_000,
   });
 
+  // Fetch automation actions (send_email only) for valid action_id filtering
+  const { data: automationActions = [] } = useQuery({
+    queryKey: ["automation-actions-list"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("admin_automation_actions")
+        .select("id, automation_id, execution_order, config")
+        .eq("action_type", "send_email")
+        .order("execution_order");
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 5 * 60_000,
+  });
+
   // Compute overview metrics
   const overview: OverviewMetrics = useMemo(() => {
     const totalSent = events.filter((e) => e.event_type === "EMAIL_SENT").length;
