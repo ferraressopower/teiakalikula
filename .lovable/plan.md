@@ -1,56 +1,134 @@
-## Inserir imagens no corpo do email de automacoes
 
-### Contexto
 
-Atualmente, o editor de automacoes usa um `Textarea` simples para o corpo do email. O admin digita texto puro, que e convertido para HTML (com `\n` -> `<br>`). Nao ha como inserir imagens inline no corpo do email.
+# Sistema de Email Analytics & Conversion Tracking
 
-O usuario quer poder inserir prints/imagens ao longo do texto do email -- como um email de marketing com depoimentos intercalados.
+O plano do outro projeto está alinhado com o que foi proposto aqui. A única diferença relevante é que o outro projeto usa `community_id` (multi-tenant), que **não se aplica** a este projeto pois é single-tenant. Fora isso, a arquitetura é idêntica.
 
-### Abordagem
+Vou apresentar o plano final consolidado, usando o layout da imagem como referência visual (cards de métricas + gráfico de linha + tabelas).
 
-Adicionar um botao "Inserir Imagem" abaixo do textarea que permite ao admin fazer upload de uma imagem, que sera armazenada no bucket `member_content` do Supabase Storage e inserida como uma tag `<img>` na posicao do cursor dentro do textarea. A imagem sera exibida com largura padrao de email (100%, max 600px) para garantir responsividade.
+---
 
-### Alteracoes
+## Fase 1 — Banco de dados + Edge Function de tracking + Injeção no email
 
-#### 1. `src/components/admin-hub/AdminHubAutomationModal.tsx`
+### 1.1 Migration: Novas tabelas
 
-- Adicionar um botao "Inserir Imagem" (icone `ImagePlus`) abaixo do textarea do corpo do email
-- Ao clicar, abre um input file hidden que aceita imagens
-- Ao selecionar a imagem:
-  1. Faz upload para `member_content/automation-emails/` no Supabase Storage
-  2. Obtem a URL publica
-  3. Insere uma tag `<img>` na posicao atual do cursor no textarea, com estilo inline padrao de email:
-     ```html
-     <img src="URL" alt="Imagem" style="max-width:600px;width:100%;height:auto;border-radius:8px;margin:16px 0;" />
-     ```
-- Mostrar loading enquanto faz upload
-- O textarea continua sendo texto puro/HTML -- a tag `<img>` aparece como texto, mas sera renderizada como imagem no email final
+```sql
+CREATE TABLE public.admin_email_events (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid,
+  automation_id uuid,
+  action_id uuid,
+  email_message_id text,
+  event_type text NOT NULL, -- EMAIL_SENT, EMAIL_DELIVERED, EMAIL_OPENED, EMAIL_CLICKED, EMAIL_BOUNCED, EMAIL_UNSUBSCRIBED
+  metadata jsonb DEFAULT '{}',
+  created_at timestamptz DEFAULT now()
+);
 
-#### 2. `supabase/functions/send-automation-email/index.ts`
+CREATE TABLE public.admin_email_conversions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid,
+  automation_id uuid,
+  action_id uuid,
+  email_id varchar,
+  conversion_type varchar NOT NULL,
+  conversion_value numeric DEFAULT 0,
+  metadata jsonb DEFAULT '{}',
+  created_at timestamptz DEFAULT now()
+);
+```
 
-- **Nenhuma alteracao necessaria**. O corpo do email ja e enviado como `html`, entao as tags `<img>` inseridas serao renderizadas normalmente pelo cliente de email.
+Indices e RLS para admins (SELECT) + service role (INSERT).
 
-### Detalhes tecnicos
+### 1.2 Nova Edge Function: `track-email-event`
 
-- As imagens serao armazenadas em `member_content/automation-emails/` (mesmo bucket ja existente)
-- Dimensoes: a imagem sera enviada sem redimensionamento forçado (mantendo a original), mas a tag `<img>` usa `max-width: 600px` e `width: 100%` para adaptar ao layout do email
-- O textarea mostrara o HTML raw da tag `<img>`, o que e esperado ja que o placeholder ja diz "HTML suportado"
+- `verify_jwt = false` (acessado por clientes de email)
+- **GET `?t=open`**: retorna GIF 1x1 transparente, registra `EMAIL_OPENED`
+- **GET `?t=click&url=X`**: registra `EMAIL_CLICKED`, redireciona 302 para URL original
+- Parâmetros: `eid` (event_id), `aid` (automation_id), `actid` (action_id), `uid` (user_id)
 
-### Resumo de arquivos
+### 1.3 Alteração em `send-automation-email`
 
-| Arquivo | Acao |
+Recebe novos parâmetros opcionais: `automation_id`, `action_id`, `user_id`. Após montar o HTML:
+1. Gera `event_id` (uuid)
+2. Insere `EMAIL_SENT` em `admin_email_events`
+3. Injeta pixel de rastreamento antes do fim do body
+4. Reescreve todos `<a href>` para passar pelo tracker redirect
+5. Envia o email normalmente (fluxo existente intacto)
+
+### 1.4 Alteração em `webhook-receiver` e `process-scheduled-actions`
+
+Passar `automation_id` e `action.id` (ou `execution_order`) ao chamar `send-automation-email`, para vincular o tracking.
+
+---
+
+## Fase 2 — Dashboard "Email Analytics" (layout conforme imagem)
+
+### 2.1 Nova aba no `AdminHubLayout`
+
+Adicionar "Email Analytics" (ícone `BarChart3`) abaixo de "Automações" no menu lateral.
+
+### 2.2 Componente `AdminHubEmailAnalytics.tsx`
+
+3 sub-abas usando o layout da imagem fornecida:
+
+**Visão Geral:**
+- Cards: Enviados, Entregues, Abertos (%), Clicados (%), Bounced, Conversões, Receita
+- Gráfico de linha (recharts) com toggle 7d/30d: séries Enviados, Abertos, Clicados
+- Ranking de automações por performance
+
+**Por Automação:**
+- Dropdown para selecionar automação
+- Funil visual: Enviados → Entregues → Abertos → Clicados → Convertidos (barras decrescentes)
+- Tabela por email/ação: enviados, abertos, taxa abertura, cliques, taxa clique, conversões, receita
+
+**Histórico de Usuários:**
+- Busca por nome/email
+- Timeline de interações: emails recebidos, abertos, clicados, conversões
+
+### 2.3 Hook `useEmailAnalytics.ts`
+
+Queries agregadas em `admin_email_events` e `admin_email_conversions` com filtros por período/automação/usuário.
+
+---
+
+## Fase 3 — Sistema de conversões
+
+- Ao ocorrer eventos como `purchase`, `plan_upgrade`, busca o último `EMAIL_CLICKED` do usuário (janela de 7 dias) e registra conversão atribuída
+- O link de pagamento Stripe é lido dinamicamente — não será hardcoded
+- Tipos: `purchase`, `upgrade`, `signup`, `custom`
+
+## Fase 4 — Responsividade e polish
+
+- Cards empilhados em mobile, tabelas com scroll horizontal
+- Empty states com ilustrações
+- Date range picker
+
+---
+
+## Resumo de arquivos
+
+| Arquivo | Ação |
 |---------|------|
-| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar botao de upload de imagem no campo do corpo do email |
+| Migration SQL | Criar tabelas `admin_email_events` e `admin_email_conversions` |
+| `supabase/functions/track-email-event/index.ts` | **Novo** — pixel + redirect tracker |
+| `supabase/functions/send-automation-email/index.ts` | Adicionar injeção de pixel e rewrite de links |
+| `supabase/functions/webhook-receiver/index.ts` | Passar `automation_id` e `action_id` ao enviar email |
+| `supabase/functions/process-scheduled-actions/index.ts` | Idem acima |
+| `supabase/config.toml` | Adicionar `track-email-event` com `verify_jwt = false` |
+| `src/components/admin-hub/AdminHubLayout.tsx` | Adicionar aba "Email Analytics" |
+| `src/components/admin-hub/AdminHubEmailAnalytics.tsx` | **Novo** — dashboard com 3 sub-abas |
+| `src/hooks/useEmailAnalytics.ts` | **Novo** — queries agregadas |
 
-### O que nao sera alterado
+## O que NÃO muda
 
-- Nenhuma funcionalidade existente de automacoes, gatilhos ou disparos
-- Edge function `send-automation-email` permanece intacta
-- Edge function `broadcast-automation-email` permanece intacta
-- Fluxo de emails ja existente continua identico
+- Nenhuma tabela existente alterada
+- Nenhum componente de UI existente modificado
+- Nenhuma edge function existente com comportamento alterado (apenas parâmetros adicionais opcionais)
+- Nenhuma dependência nova (usa recharts já instalado)
+- Nenhum uso de Lovable Cloud
+- Fluxo de envio de emails continua idêntico
 
-## Delays relativos (acumulados) - IMPLEMENTADO
+## Proposta de execução
 
-A lógica de agendamento de ações foi alterada de delays absolutos para acumulados (relativos à ação anterior). Opções de dias 4, 5 e 6 foram adicionadas ao DELAY_OPTIONS.
+Implementar **Fase 1 + Fase 2** primeiro (banco + tracking + dashboard), depois **Fase 3 + 4** na sequência.
 
-**IMPORTANTE**: Agora ao configurar um funil, cada delay é relativo à ação anterior. Para enviar emails a cada 24h, configure todos como "1 dia".
