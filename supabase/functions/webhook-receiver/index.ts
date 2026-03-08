@@ -259,7 +259,7 @@ async function executeAutomations(
             action_config: config,
             user_id: userId,
             trigger_event: eventType,
-            payload: { event: eventType, user_id: userId, data: payload },
+            payload: { event: eventType, user_id: userId, data: payload, _action_id: action.id },
             scheduled_for: scheduledFor,
             status: "pending",
           });
@@ -301,7 +301,7 @@ async function executeAutomations(
               userEmail = toEmail || "";
             }
 
-            // Fallback: if no userId (e.g. user_registered before email confirmation), use email from payload
+            // Fallback: if no userId, use email from payload
             if (!toEmail && config.recipient !== "custom" && payload?.email) {
               toEmail = payload.email;
               userEmail = payload.email;
@@ -323,6 +323,10 @@ async function executeAutomations(
                 user_name: userName,
                 user_email: userEmail,
                 event_type: eventType,
+                // Tracking params
+                automation_id: automation.id,
+                action_id: action.id,
+                tracking_user_id: userId,
               }),
             });
 

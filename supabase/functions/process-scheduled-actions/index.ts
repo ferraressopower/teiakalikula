@@ -51,6 +51,8 @@ Deno.serve(async (req) => {
 
       try {
         const config = action.action_config || {};
+        // Extract action_id from payload if available (set by webhook-receiver)
+        const actionId = action.payload?._action_id || action.id;
 
         if (action.action_type === "send_email") {
           // Get user info if needed
@@ -90,6 +92,10 @@ Deno.serve(async (req) => {
               user_name: userName,
               user_email: userEmail,
               event_type: action.trigger_event,
+              // Tracking params
+              automation_id: action.automation_id,
+              action_id: actionId,
+              tracking_user_id: action.user_id,
             }),
           });
 
