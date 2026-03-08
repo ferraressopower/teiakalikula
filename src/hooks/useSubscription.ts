@@ -213,6 +213,8 @@ export function useSubscription() {
       // Invoke check-subscription with sessionId to get amount_total
       const handleCheckoutSuccess = async () => {
         try {
+          // Force check after checkout (bypass throttle)
+          lastCheckRef.current = 0;
           const { data } = await supabase.functions.invoke('check-subscription', {
             body: sessionId ? { sessionId } : undefined,
           });
