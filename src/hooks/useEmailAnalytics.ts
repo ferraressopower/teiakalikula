@@ -69,6 +69,7 @@ export interface ActionMetrics {
   revenue: number;
   openRate: number;
   clickRate: number;
+  subject?: string;
 }
 
 export interface UserEmailHistory {

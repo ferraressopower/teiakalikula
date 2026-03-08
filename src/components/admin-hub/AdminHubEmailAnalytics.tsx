@@ -483,7 +483,13 @@ function AutomationTab({
                     <tbody>
                       {actionMetrics.map((a, i) => (
                         <tr key={a.actionId} className="border-b border-border/50">
-                          <td className="py-2.5 font-medium text-foreground">Email {i + 1}</td>
+                          <td className="py-2.5 font-medium text-foreground">
+                            {a.subject ? (
+                              <span title={a.subject}>{a.subject.length > 40 ? a.subject.slice(0, 40) + "…" : a.subject}</span>
+                            ) : (
+                              `Email ${a.executionOrder + 1}`
+                            )}
+                          </td>
                           <td className="text-right py-2.5 text-foreground">{a.sent}</td>
                           <td className="text-right py-2.5 text-foreground">{a.opened}</td>
                           <td className="text-right py-2.5">
