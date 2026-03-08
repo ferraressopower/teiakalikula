@@ -18,7 +18,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users, Mail, Clock, ImagePlus, Loader2 } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Webhook, Bell, Users, Mail, Clock, ImagePlus, Loader2, Link as LinkIcon } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { supabase } from "@/integrations/supabase/client";
 import { TRIGGER_EVENTS, DELAY_OPTIONS, type AutomationAction, type ActionType, type Automation } from "@/hooks/useAdminAutomations";
 
@@ -49,6 +50,10 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
   const [isActive, setIsActive] = useState(true);
   const [actions, setActions] = useState<AutomationAction[]>([]);
   const [uploadingImageIndex, setUploadingImageIndex] = useState<number | null>(null);
+  const [linkPopoverIndex, setLinkPopoverIndex] = useState<number | null>(null);
+  const [linkUrl, setLinkUrl] = useState("");
+  const [linkText, setLinkText] = useState("");
+  const [linkSelectionRange, setLinkSelectionRange] = useState<{ start: number; end: number } | null>(null);
   const textareaRefs = useRef<Record<number, HTMLTextAreaElement | null>>({});
   const fileInputRefs = useRef<Record<number, HTMLInputElement | null>>({});
 
@@ -150,6 +155,43 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
     } finally {
       setUploadingImageIndex(null);
     }
+  };
+
+  const openLinkPopover = (index: number) => {
+    const textarea = textareaRefs.current[index];
+    const currentBody = actions[index]?.config?.body || "";
+    if (textarea && textarea.selectionStart !== textarea.selectionEnd) {
+      const selectedText = currentBody.substring(textarea.selectionStart, textarea.selectionEnd);
+      setLinkText(selectedText);
+      setLinkSelectionRange({ start: textarea.selectionStart, end: textarea.selectionEnd });
+    } else {
+      setLinkText("");
+      setLinkSelectionRange(null);
+    }
+    setLinkUrl("");
+    setLinkPopoverIndex(index);
+  };
+
+  const insertLink = (index: number) => {
+    if (!linkUrl.trim()) return;
+    const text = linkText.trim() || linkUrl.trim();
+    const aTag = `<a href="${linkUrl.trim()}" target="_blank" style="color:#2563eb;text-decoration:underline;">${text}</a>`;
+    const currentBody = actions[index]?.config?.body || "";
+    let newBody: string;
+
+    if (linkSelectionRange) {
+      newBody = currentBody.substring(0, linkSelectionRange.start) + aTag + currentBody.substring(linkSelectionRange.end);
+    } else {
+      const textarea = textareaRefs.current[index];
+      const pos = textarea?.selectionStart ?? currentBody.length;
+      newBody = currentBody.substring(0, pos) + aTag + currentBody.substring(pos);
+    }
+
+    updateActionConfig(index, "body", newBody);
+    setLinkPopoverIndex(null);
+    setLinkUrl("");
+    setLinkText("");
+    setLinkSelectionRange(null);
   };
 
   const getDelayLabel = (minutes: number) => {
@@ -304,7 +346,7 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                         onChange={(e) => updateActionConfig(index, "body", e.target.value)}
                         rows={4}
                       />
-                      <div>
+                      <div className="flex items-center gap-2">
                         <input
                           type="file"
                           accept="image/*"
@@ -331,6 +373,40 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                             <><ImagePlus className="h-3.5 w-3.5 mr-1" /> Inserir Imagem</>
                           )}
                         </Button>
+                        <Popover open={linkPopoverIndex === index} onOpenChange={(open) => {
+                          if (open) {
+                            openLinkPopover(index);
+                          } else {
+                            setLinkPopoverIndex(null);
+                          }
+                        }}>
+                          <PopoverTrigger asChild>
+                            <Button type="button" variant="outline" size="sm">
+                              <LinkIcon className="h-3.5 w-3.5 mr-1" /> Inserir Link
+                            </Button>
+                          </PopoverTrigger>
+                          <PopoverContent className="w-72 space-y-3 z-[10000]" align="start">
+                            <p className="text-sm font-medium">Inserir Link</p>
+                            <Input
+                              placeholder="https://exemplo.com"
+                              value={linkUrl}
+                              onChange={(e) => setLinkUrl(e.target.value)}
+                            />
+                            <Input
+                              placeholder="Texto do link (ex: Clique aqui)"
+                              value={linkText}
+                              onChange={(e) => setLinkText(e.target.value)}
+                            />
+                            <Button
+                              size="sm"
+                              className="w-full"
+                              disabled={!linkUrl.trim()}
+                              onClick={() => insertLink(index)}
+                            >
+                              Inserir
+                            </Button>
+                          </PopoverContent>
+                        </Popover>
                       </div>
                       <Select
                         value={action.config.recipient || "event_user"}
