@@ -22,6 +22,7 @@ export const DELAY_OPTIONS = [
   { value: 60, label: "1 hora" },
   { value: 240, label: "4 horas" },
   { value: 480, label: "8 horas" },
+  { value: 720, label: "12 horas" },
   { value: 1440, label: "1 dia" },
   { value: 2880, label: "2 dias" },
   { value: 4320, label: "3 dias" },
