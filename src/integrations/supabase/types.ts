@@ -162,6 +162,75 @@ export type Database = {
         }
         Relationships: []
       }
+      admin_email_conversions: {
+        Row: {
+          action_id: string | null
+          automation_id: string | null
+          conversion_type: string
+          conversion_value: number | null
+          created_at: string | null
+          email_id: string | null
+          id: string
+          metadata: Json | null
+          user_id: string | null
+        }
+        Insert: {
+          action_id?: string | null
+          automation_id?: string | null
+          conversion_type: string
+          conversion_value?: number | null
+          created_at?: string | null
+          email_id?: string | null
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Update: {
+          action_id?: string | null
+          automation_id?: string | null
+          conversion_type?: string
+          conversion_value?: number | null
+          created_at?: string | null
+          email_id?: string | null
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      admin_email_events: {
+        Row: {
+          action_id: string | null
+          automation_id: string | null
+          created_at: string | null
+          email_message_id: string | null
+          event_type: string
+          id: string
+          metadata: Json | null
+          user_id: string | null
+        }
+        Insert: {
+          action_id?: string | null
+          automation_id?: string | null
+          created_at?: string | null
+          email_message_id?: string | null
+          event_type: string
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Update: {
+          action_id?: string | null
+          automation_id?: string | null
+          created_at?: string | null
+          email_message_id?: string | null
+          event_type?: string
+          id?: string
+          metadata?: Json | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       admin_events_log: {
         Row: {
           event_type: string

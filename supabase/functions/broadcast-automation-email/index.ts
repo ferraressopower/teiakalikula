@@ -53,7 +53,6 @@ Deno.serve(async (req) => {
 
     // ---- GET: Return list of users with emails ----
     if (req.method === "GET") {
-      // Fetch all users from auth using admin API
       const allUsers: any[] = [];
       let page = 1;
       const perPage = 1000;
@@ -66,7 +65,6 @@ Deno.serve(async (req) => {
         page++;
       }
 
-      // Fetch profiles for display names
       const { data: profiles } = await supabase
         .from("profiles")
         .select("user_id, display_name");
@@ -92,7 +90,6 @@ Deno.serve(async (req) => {
 
     // ---- POST: Broadcast emails ----
     const { automation_id, users } = await req.json();
-    // users: Array<{ user_id: string; email: string; display_name: string }>
 
     if (!automation_id || !users || !Array.isArray(users) || users.length === 0) {
       return new Response(
@@ -157,6 +154,10 @@ Deno.serve(async (req) => {
               user_name: u.display_name || "Usuário",
               user_email: u.email,
               event_type: "broadcast",
+              // Tracking params
+              automation_id: automation_id,
+              action_id: firstAction.id,
+              tracking_user_id: u.user_id,
             }),
           });
 
@@ -205,9 +206,7 @@ Deno.serve(async (req) => {
       }
 
       // 2. Schedule subsequent actions into admin_scheduled_actions
-      // Track cumulative delay for relative scheduling
       let cumulativeDelay = 0;
-      // Add the first action's delay to the cumulative total (if any)
       const firstActionDelay = firstConfig.delay_minutes || 0;
       cumulativeDelay += firstActionDelay;
 
@@ -228,10 +227,9 @@ Deno.serve(async (req) => {
             user_id: u.user_id,
             scheduled_for: scheduledFor,
             status: "pending",
-            payload: { broadcast: true, user_email: u.email, user_name: u.display_name },
+            payload: { broadcast: true, user_email: u.email, user_name: u.display_name, _action_id: action.id },
           });
 
-          // Create a pending log so the action appears in the logs UI
           await supabase.from("admin_automation_logs").insert({
             automation_id,
             automation_name: automation.name,

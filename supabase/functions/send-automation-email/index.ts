@@ -19,6 +19,45 @@ interface EmailConfig {
   smtp_secure?: boolean;
 }
 
+// ---- Tracking injection helpers ----
+
+function generateEventId(): string {
+  return crypto.randomUUID();
+}
+
+function injectTrackingPixel(html: string, trackerBaseUrl: string, eventId: string, automationId: string | null, actionId: string | null, userId: string | null): string {
+  const params = new URLSearchParams({ t: "open", eid: eventId });
+  if (automationId) params.set("aid", automationId);
+  if (actionId) params.set("actid", actionId);
+  if (userId) params.set("uid", userId);
+
+  const pixelTag = `<img src="${trackerBaseUrl}?${params.toString()}" width="1" height="1" alt="" style="display:none;width:1px;height:1px;border:0;" />`;
+
+  // Insert before </body> if present, otherwise append
+  if (html.includes("</body>")) {
+    return html.replace("</body>", `${pixelTag}</body>`);
+  }
+  return html + pixelTag;
+}
+
+function rewriteLinks(html: string, trackerBaseUrl: string, eventId: string, automationId: string | null, actionId: string | null, userId: string | null): string {
+  // Match href="..." in anchor tags, skip mailto: and # links
+  return html.replace(/href="(https?:\/\/[^"]*)"/gi, (_match, originalUrl) => {
+    const params = new URLSearchParams({
+      t: "click",
+      eid: eventId,
+      url: originalUrl,
+    });
+    if (automationId) params.set("aid", automationId);
+    if (actionId) params.set("actid", actionId);
+    if (userId) params.set("uid", userId);
+
+    return `href="${trackerBaseUrl}?${params.toString()}"`;
+  });
+}
+
+// ---- Email sending helpers (unchanged logic) ----
+
 async function sendViaResend(
   resendApiKey: string,
   from: string,
@@ -39,7 +78,6 @@ async function sendViaResend(
     console.error("[Resend] Error:", error);
     const statusCode = (error as any).statusCode;
 
-    // If domain not verified (403), retry with sandbox fallback
     if (statusCode === 403 && !from.includes("onboarding@resend.dev")) {
       const fromName = from.split("<")[0].trim();
       console.warn(`[Resend] Domain not verified, retrying with sandbox`);
@@ -101,7 +139,14 @@ Deno.serve(async (req) => {
 
   try {
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    const { to, subject, body, user_name, user_email, event_type } = await req.json();
+    const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
+    const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+
+    const {
+      to, subject, body, user_name, user_email, event_type,
+      // New optional tracking params
+      automation_id, action_id, tracking_user_id,
+    } = await req.json();
 
     if (!to || !subject || !body) {
       return new Response(
@@ -119,14 +164,37 @@ Deno.serve(async (req) => {
     // Convert newlines to HTML <br> tags
     htmlBody = htmlBody.replace(/\n/g, "<br>");
 
+    // ---- Tracking injection ----
+    const eventId = generateEventId();
+    const trackerBaseUrl = `${supabaseUrl}/functions/v1/track-email-event`;
+
+    // Inject tracking pixel and rewrite links
+    htmlBody = injectTrackingPixel(htmlBody, trackerBaseUrl, eventId, automation_id || null, action_id || null, tracking_user_id || null);
+    htmlBody = rewriteLinks(htmlBody, trackerBaseUrl, eventId, automation_id || null, action_id || null, tracking_user_id || null);
+
+    // Register EMAIL_SENT event
+    if (supabaseUrl && supabaseKey) {
+      try {
+        const supabase = createClient(supabaseUrl, supabaseKey);
+        await supabase.from("admin_email_events").insert({
+          user_id: tracking_user_id || null,
+          automation_id: automation_id || null,
+          action_id: action_id || null,
+          email_message_id: eventId,
+          event_type: "EMAIL_SENT",
+          metadata: { to, subject },
+        });
+      } catch (trackErr) {
+        console.warn("Failed to log EMAIL_SENT event:", trackErr);
+      }
+    }
+
     // Fetch email config from platform_settings
     let config: EmailConfig = { provider: "resend" };
     let fromEmail = Deno.env.get("AUTOMATION_FROM_EMAIL") || "onboarding@resend.dev";
     let fromName = Deno.env.get("AUTOMATION_FROM_NAME") || "Teia Kali Kula";
 
     try {
-      const supabaseUrl = Deno.env.get("SUPABASE_URL") || "";
-      const supabaseKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
       if (supabaseUrl && supabaseKey) {
         const supabase = createClient(supabaseUrl, supabaseKey);
         const { data } = await supabase
@@ -163,7 +231,6 @@ Deno.serve(async (req) => {
         result = { success: false, error: smtpErr.message };
       }
 
-      // Fallback to Resend if SMTP fails
       if (!result.success && resendApiKey) {
         console.warn("[Fallback] SMTP failed, trying Resend...");
         try {
@@ -179,7 +246,6 @@ Deno.serve(async (req) => {
         }
       }
     } else {
-      // provider === "resend"
       if (!resendApiKey) {
         return new Response(
           JSON.stringify({ error: "RESEND_API_KEY not configured" }),
@@ -194,7 +260,6 @@ Deno.serve(async (req) => {
         result = { success: false, error: resendErr.message };
       }
 
-      // Fallback to SMTP if Resend fails and SMTP is configured
       if (!result.success && config.smtp_host && config.smtp_user && config.smtp_pass) {
         console.warn("[Fallback] Resend failed, trying SMTP...");
         try {
@@ -212,6 +277,21 @@ Deno.serve(async (req) => {
     }
 
     if (!result.success) {
+      // Log bounce/failure event
+      if (supabaseUrl && supabaseKey) {
+        try {
+          const supabase = createClient(supabaseUrl, supabaseKey);
+          await supabase.from("admin_email_events").insert({
+            user_id: tracking_user_id || null,
+            automation_id: automation_id || null,
+            action_id: action_id || null,
+            email_message_id: eventId,
+            event_type: "EMAIL_BOUNCED",
+            metadata: { error: result.error, to },
+          });
+        } catch {}
+      }
+
       return new Response(
         JSON.stringify({ error: result.error }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -224,6 +304,7 @@ Deno.serve(async (req) => {
         id: result.id,
         provider_used: providerUsed,
         fallback: usedFallback || result.fallback || false,
+        tracking_event_id: eventId,
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
