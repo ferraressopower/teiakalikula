@@ -1,0 +1,321 @@
+import { useState, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { subDays, format, startOfDay } from "date-fns";
+
+export type DateRange = "7d" | "30d" | "90d";
+
+interface EmailEvent {
+  id: string;
+  user_id: string | null;
+  automation_id: string | null;
+  action_id: string | null;
+  email_message_id: string | null;
+  event_type: string;
+  metadata: any;
+  created_at: string;
+}
+
+interface EmailConversion {
+  id: string;
+  user_id: string | null;
+  automation_id: string | null;
+  action_id: string | null;
+  email_id: string | null;
+  conversion_type: string;
+  conversion_value: number;
+  metadata: any;
+  created_at: string;
+}
+
+export interface OverviewMetrics {
+  totalSent: number;
+  totalDelivered: number;
+  totalOpened: number;
+  totalClicked: number;
+  totalBounced: number;
+  totalConversions: number;
+  totalRevenue: number;
+  openRate: number;
+  clickRate: number;
+}
+
+export interface DailyMetric {
+  date: string;
+  sent: number;
+  opened: number;
+  clicked: number;
+}
+
+export interface AutomationMetrics {
+  automationId: string;
+  automationName: string;
+  sent: number;
+  opened: number;
+  clicked: number;
+  conversions: number;
+  revenue: number;
+  openRate: number;
+  clickRate: number;
+}
+
+export interface ActionMetrics {
+  actionId: string;
+  executionOrder: number;
+  sent: number;
+  opened: number;
+  clicked: number;
+  conversions: number;
+  revenue: number;
+  openRate: number;
+  clickRate: number;
+}
+
+export interface UserEmailHistory {
+  userId: string;
+  displayName: string;
+  email: string;
+  events: EmailEvent[];
+}
+
+export function useEmailAnalytics(dateRange: DateRange = "30d") {
+  const startDate = useMemo(() => {
+    const days = dateRange === "7d" ? 7 : dateRange === "30d" ? 30 : 90;
+    return subDays(new Date(), days).toISOString();
+  }, [dateRange]);
+
+  // Fetch all email events in date range
+  const { data: events = [], isLoading: eventsLoading } = useQuery({
+    queryKey: ["email-events", startDate],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("admin_email_events")
+        .select("*")
+        .gte("created_at", startDate)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data || []) as EmailEvent[];
+    },
+    staleTime: 60_000,
+  });
+
+  // Fetch conversions in date range
+  const { data: conversions = [], isLoading: conversionsLoading } = useQuery({
+    queryKey: ["email-conversions", startDate],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("admin_email_conversions")
+        .select("*")
+        .gte("created_at", startDate)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return (data || []) as EmailConversion[];
+    },
+    staleTime: 60_000,
+  });
+
+  // Fetch automations for name mapping
+  const { data: automations = [] } = useQuery({
+    queryKey: ["automations-list"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("admin_automations")
+        .select("id, name")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 5 * 60_000,
+  });
+
+  // Compute overview metrics
+  const overview: OverviewMetrics = useMemo(() => {
+    const totalSent = events.filter((e) => e.event_type === "EMAIL_SENT").length;
+    const totalDelivered = totalSent; // Approximate: sent = delivered unless bounced
+    const totalOpened = events.filter((e) => e.event_type === "EMAIL_OPENED").length;
+    const totalClicked = events.filter((e) => e.event_type === "EMAIL_CLICKED").length;
+    const totalBounced = events.filter((e) => e.event_type === "EMAIL_BOUNCED").length;
+    const totalConversions = conversions.length;
+    const totalRevenue = conversions.reduce((sum, c) => sum + (Number(c.conversion_value) || 0), 0);
+
+    return {
+      totalSent,
+      totalDelivered: totalSent - totalBounced,
+      totalOpened,
+      totalClicked,
+      totalBounced,
+      totalConversions,
+      totalRevenue,
+      openRate: totalSent > 0 ? (totalOpened / totalSent) * 100 : 0,
+      clickRate: totalSent > 0 ? (totalClicked / totalSent) * 100 : 0,
+    };
+  }, [events, conversions]);
+
+  // Compute daily metrics for chart
+  const dailyMetrics: DailyMetric[] = useMemo(() => {
+    const days = dateRange === "7d" ? 7 : dateRange === "30d" ? 30 : 90;
+    const map = new Map<string, DailyMetric>();
+
+    for (let i = days - 1; i >= 0; i--) {
+      const date = format(startOfDay(subDays(new Date(), i)), "yyyy-MM-dd");
+      map.set(date, { date, sent: 0, opened: 0, clicked: 0 });
+    }
+
+    events.forEach((e) => {
+      const day = format(new Date(e.created_at), "yyyy-MM-dd");
+      const entry = map.get(day);
+      if (!entry) return;
+      if (e.event_type === "EMAIL_SENT") entry.sent++;
+      if (e.event_type === "EMAIL_OPENED") entry.opened++;
+      if (e.event_type === "EMAIL_CLICKED") entry.clicked++;
+    });
+
+    return Array.from(map.values());
+  }, [events, dateRange]);
+
+  // Compute per-automation metrics
+  const automationMetrics: AutomationMetrics[] = useMemo(() => {
+    const nameMap = new Map(automations.map((a) => [a.id, a.name]));
+    const metricsMap = new Map<string, AutomationMetrics>();
+
+    events.forEach((e) => {
+      if (!e.automation_id) return;
+      if (!metricsMap.has(e.automation_id)) {
+        metricsMap.set(e.automation_id, {
+          automationId: e.automation_id,
+          automationName: nameMap.get(e.automation_id) || "Desconhecida",
+          sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
+          openRate: 0, clickRate: 0,
+        });
+      }
+      const m = metricsMap.get(e.automation_id)!;
+      if (e.event_type === "EMAIL_SENT") m.sent++;
+      if (e.event_type === "EMAIL_OPENED") m.opened++;
+      if (e.event_type === "EMAIL_CLICKED") m.clicked++;
+    });
+
+    conversions.forEach((c) => {
+      if (!c.automation_id) return;
+      const m = metricsMap.get(c.automation_id);
+      if (m) {
+        m.conversions++;
+        m.revenue += Number(c.conversion_value) || 0;
+      }
+    });
+
+    return Array.from(metricsMap.values()).map((m) => ({
+      ...m,
+      openRate: m.sent > 0 ? (m.opened / m.sent) * 100 : 0,
+      clickRate: m.sent > 0 ? (m.clicked / m.sent) * 100 : 0,
+    })).sort((a, b) => b.sent - a.sent);
+  }, [events, conversions, automations]);
+
+  // Compute per-action metrics for a specific automation
+  const getActionMetrics = (automationId: string): ActionMetrics[] => {
+    const actionsMap = new Map<string, ActionMetrics>();
+
+    events
+      .filter((e) => e.automation_id === automationId && e.action_id)
+      .forEach((e) => {
+        const aid = e.action_id!;
+        if (!actionsMap.has(aid)) {
+          actionsMap.set(aid, {
+            actionId: aid,
+            executionOrder: 0,
+            sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
+            openRate: 0, clickRate: 0,
+          });
+        }
+        const m = actionsMap.get(aid)!;
+        if (e.event_type === "EMAIL_SENT") m.sent++;
+        if (e.event_type === "EMAIL_OPENED") m.opened++;
+        if (e.event_type === "EMAIL_CLICKED") m.clicked++;
+      });
+
+    conversions
+      .filter((c) => c.automation_id === automationId && c.action_id)
+      .forEach((c) => {
+        const m = actionsMap.get(c.action_id!);
+        if (m) {
+          m.conversions++;
+          m.revenue += Number(c.conversion_value) || 0;
+        }
+      });
+
+    return Array.from(actionsMap.values()).map((m) => ({
+      ...m,
+      openRate: m.sent > 0 ? (m.opened / m.sent) * 100 : 0,
+      clickRate: m.sent > 0 ? (m.clicked / m.sent) * 100 : 0,
+    }));
+  };
+
+  // Get funnel data for a specific automation
+  const getFunnelData = (automationId: string) => {
+    const autoEvents = events.filter((e) => e.automation_id === automationId);
+    const autoConversions = conversions.filter((c) => c.automation_id === automationId);
+
+    const sent = autoEvents.filter((e) => e.event_type === "EMAIL_SENT").length;
+    const opened = autoEvents.filter((e) => e.event_type === "EMAIL_OPENED").length;
+    const clicked = autoEvents.filter((e) => e.event_type === "EMAIL_CLICKED").length;
+    const converted = autoConversions.length;
+
+    return [
+      { label: "Enviados", value: sent, color: "hsl(var(--primary))" },
+      { label: "Abertos", value: opened, color: "hsl(var(--chart-2))" },
+      { label: "Clicados", value: clicked, color: "hsl(var(--chart-3))" },
+      { label: "Convertidos", value: converted, color: "hsl(var(--chart-4))" },
+    ];
+  };
+
+  return {
+    events,
+    conversions,
+    automations,
+    overview,
+    dailyMetrics,
+    automationMetrics,
+    getActionMetrics,
+    getFunnelData,
+    isLoading: eventsLoading || conversionsLoading,
+  };
+}
+
+// Separate hook for user history search
+export function useEmailUserHistory(searchTerm: string) {
+  const { data, isLoading } = useQuery({
+    queryKey: ["email-user-history", searchTerm],
+    queryFn: async () => {
+      if (!searchTerm || searchTerm.length < 2) return [];
+
+      // Search profiles
+      const { data: profiles, error: profileErr } = await supabase
+        .from("profiles")
+        .select("user_id, display_name")
+        .ilike("display_name", `%${searchTerm}%`)
+        .limit(10);
+
+      if (profileErr || !profiles || profiles.length === 0) return [];
+
+      const userIds = profiles.map((p) => p.user_id);
+
+      // Fetch events for those users
+      const { data: events } = await supabase
+        .from("admin_email_events")
+        .select("*")
+        .in("user_id", userIds)
+        .order("created_at", { ascending: false })
+        .limit(200);
+
+      return profiles.map((p) => ({
+        userId: p.user_id,
+        displayName: p.display_name || "Sem nome",
+        email: "",
+        events: (events || []).filter((e: any) => e.user_id === p.user_id) as EmailEvent[],
+      }));
+    },
+    enabled: searchTerm.length >= 2,
+    staleTime: 30_000,
+  });
+
+  return { users: data || [], isLoading };
+}
