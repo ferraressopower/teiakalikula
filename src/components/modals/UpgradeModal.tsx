@@ -15,6 +15,7 @@ interface UpgradeModalProps {
 
 export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
   const { toast } = useToast();
+  const { user } = useAuth();
 
   const plans = [
   {
