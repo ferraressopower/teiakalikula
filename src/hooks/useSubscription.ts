@@ -1,8 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useConversionTracking } from '@/hooks/useConversionTracking';
+
+// Minimum interval between Stripe checks (60 seconds)
+const CHECK_THROTTLE_MS = 60_000;
 
 export type SubscriptionPlan = 'free' | 'pro';
 
