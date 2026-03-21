@@ -242,7 +242,8 @@ async function executeAutomations(
 
       if (!actions || actions.length === 0) continue;
 
-      // Track cumulative delay for relative scheduling
+      // CHAIN SCHEDULING: execute immediate actions, then schedule only the FIRST delayed action
+      let firstDelayedScheduled = false;
       let cumulativeDelay = 0;
 
       for (const action of actions) {
@@ -250,40 +251,51 @@ async function executeAutomations(
         const delayMinutes = config.delay_minutes || 0;
         cumulativeDelay += delayMinutes;
 
-        // If action has cumulative delay > 0, schedule it for later
+        // If action has cumulative delay > 0, schedule only this one and stop
         if (cumulativeDelay > 0) {
-          const scheduledFor = new Date(Date.now() + cumulativeDelay * 60 * 1000).toISOString();
-          await adminClient.from("admin_scheduled_actions").insert({
-            automation_id: automation.id,
-            action_type: action.action_type,
-            action_config: config,
-            user_id: userId,
-            trigger_event: eventType,
-            payload: { event: eventType, user_id: userId, data: payload, _action_id: action.id },
-            scheduled_for: scheduledFor,
-            status: "pending",
-          });
+          if (!firstDelayedScheduled) {
+            const scheduledFor = new Date(Date.now() + cumulativeDelay * 60 * 1000).toISOString();
+            await adminClient.from("admin_scheduled_actions").insert({
+              automation_id: automation.id,
+              action_type: action.action_type,
+              action_config: config,
+              user_id: userId,
+              trigger_event: eventType,
+              payload: {
+                event: eventType,
+                user_id: userId,
+                data: payload,
+                _action_id: action.id,
+                _execution_order: action.execution_order,
+                _cumulative_delay: cumulativeDelay,
+              },
+              scheduled_for: scheduledFor,
+              status: "pending",
+            });
 
-          await adminClient.from("admin_automation_logs").insert({
-            automation_id: automation.id,
-            automation_name: automation.name,
-            trigger_event: eventType,
-            action_type: action.action_type,
-            status: "pending",
-            error_message: `Agendado para ${scheduledFor}`,
-            payload: { event: eventType, user_id: userId, data: payload },
-            user_id: userId,
-          });
+            await adminClient.from("admin_automation_logs").insert({
+              automation_id: automation.id,
+              automation_name: automation.name,
+              trigger_event: eventType,
+              action_type: action.action_type,
+              status: "pending",
+              error_message: `Agendado para ${scheduledFor}`,
+              payload: { event: eventType, user_id: userId, data: payload },
+              user_id: userId,
+            });
+
+            firstDelayedScheduled = true;
+          }
+          // Skip all subsequent delayed actions — they'll be chained by process-scheduled-actions
           continue;
         }
 
-        // Execute immediately
+        // Execute immediately (delay 0)
         let status = "success";
         let errorMessage: string | null = null;
 
         try {
           if (action.action_type === "send_email") {
-            // Get user info
             let toEmail = config.custom_email;
             let userName = "";
             let userEmail = "";
@@ -301,7 +313,6 @@ async function executeAutomations(
               userEmail = toEmail || "";
             }
 
-            // Fallback: if no userId, use email from payload
             if (!toEmail && config.recipient !== "custom" && payload?.email) {
               toEmail = payload.email;
               userEmail = payload.email;
@@ -323,7 +334,6 @@ async function executeAutomations(
                 user_name: userName,
                 user_email: userEmail,
                 event_type: eventType,
-                // Tracking params
                 automation_id: automation.id,
                 action_id: action.id,
                 tracking_user_id: userId,
