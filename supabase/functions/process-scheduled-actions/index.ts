@@ -51,11 +51,9 @@ Deno.serve(async (req) => {
 
       try {
         const config = action.action_config || {};
-        // Extract action_id from payload if available (set by webhook-receiver)
         const actionId = action.payload?._action_id || action.id;
 
         if (action.action_type === "send_email") {
-          // Get user info if needed
           let toEmail = config.custom_email;
           let userName = "";
           let userEmail = "";
@@ -67,7 +65,6 @@ Deno.serve(async (req) => {
               .eq("user_id", action.user_id)
               .single();
 
-            // Get email from auth
             const { data: authUser } = await adminClient.auth.admin.getUserById(action.user_id);
             toEmail = authUser?.user?.email;
             userName = profile?.display_name || "";
@@ -78,7 +75,6 @@ Deno.serve(async (req) => {
             throw new Error("No recipient email found");
           }
 
-          // Call the send-automation-email function
           const emailRes = await fetch(`${supabaseUrl}/functions/v1/send-automation-email`, {
             method: "POST",
             headers: {
@@ -92,7 +88,6 @@ Deno.serve(async (req) => {
               user_name: userName,
               user_email: userEmail,
               event_type: action.trigger_event,
-              // Tracking params
               automation_id: action.automation_id,
               action_id: actionId,
               tracking_user_id: action.user_id,
@@ -177,6 +172,11 @@ Deno.serve(async (req) => {
         user_id: action.user_id,
       });
 
+      // CHAIN SCHEDULING: If this action succeeded, schedule the next one in the sequence
+      if (status === "completed") {
+        await scheduleNextAction(adminClient, action);
+      }
+
       processed++;
     }
 
@@ -194,3 +194,64 @@ Deno.serve(async (req) => {
     );
   }
 });
+
+async function scheduleNextAction(adminClient: any, completedAction: any) {
+  try {
+    const currentExecutionOrder = completedAction.payload?._execution_order;
+    const currentCumulativeDelay = completedAction.payload?._cumulative_delay || 0;
+
+    if (currentExecutionOrder == null) {
+      console.log("No _execution_order in payload, skipping chain scheduling (legacy action)");
+      return;
+    }
+
+    // Find the next action in the automation sequence
+    const { data: nextAction } = await adminClient
+      .from("admin_automation_actions")
+      .select("*")
+      .eq("automation_id", completedAction.automation_id)
+      .gt("execution_order", currentExecutionOrder)
+      .order("execution_order", { ascending: true })
+      .limit(1)
+      .single();
+
+    if (!nextAction) {
+      console.log(`Automation ${completedAction.automation_id}: no more actions after order ${currentExecutionOrder}, flow complete for user ${completedAction.user_id}`);
+      return;
+    }
+
+    const nextConfig = nextAction.config || {};
+    const nextDelayMinutes = nextConfig.delay_minutes || 0;
+    const nextCumulativeDelay = currentCumulativeDelay + nextDelayMinutes;
+
+    // Schedule from now + the next action's own delay
+    const delayFromNow = nextDelayMinutes > 0 ? nextDelayMinutes : 1; // min 1 minute to avoid immediate re-processing
+    const scheduledFor = new Date(Date.now() + delayFromNow * 60 * 1000).toISOString();
+
+    // Preserve the original event data from the payload
+    const originalPayload = completedAction.payload || {};
+
+    await adminClient.from("admin_scheduled_actions").insert({
+      automation_id: completedAction.automation_id,
+      action_type: nextAction.action_type,
+      action_config: nextConfig,
+      user_id: completedAction.user_id,
+      trigger_event: completedAction.trigger_event,
+      payload: {
+        event: originalPayload.event || completedAction.trigger_event,
+        user_id: completedAction.user_id,
+        data: originalPayload.data || null,
+        _action_id: nextAction.id,
+        _execution_order: nextAction.execution_order,
+        _cumulative_delay: nextCumulativeDelay,
+      },
+      scheduled_for: scheduledFor,
+      status: "pending",
+    });
+
+    console.log(`Chained: scheduled action ${nextAction.id} (order ${nextAction.execution_order}) for user ${completedAction.user_id} at ${scheduledFor}`);
+  } catch (err: any) {
+    // Don't fail the whole process if chaining fails — log and continue
+    console.error("scheduleNextAction error:", err.message);
+  }
+}
