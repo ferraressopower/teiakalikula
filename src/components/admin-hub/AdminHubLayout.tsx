@@ -27,7 +27,7 @@ import { AdminHubEmailSettings } from "./AdminHubEmailSettings";
 
 import { AdminHubEmailAnalytics } from "./AdminHubEmailAnalytics";
 
-type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email-analytics" | "email" | "sessions";
+type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email-analytics" | "email";
 
 const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: boolean }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
