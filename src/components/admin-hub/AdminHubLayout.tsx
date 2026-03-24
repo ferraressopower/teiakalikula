@@ -24,7 +24,7 @@ import { AdminHubDashboard } from "./AdminHubDashboard";
 import { AdminHubWebhooks } from "./AdminHubWebhooks";
 import { AdminHubAutomations } from "./AdminHubAutomations";
 import { AdminHubEmailSettings } from "./AdminHubEmailSettings";
-import { AdminHubSessionsTab } from "./AdminHubSessionsTab";
+
 import { AdminHubEmailAnalytics } from "./AdminHubEmailAnalytics";
 
 type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email-analytics" | "email" | "sessions";
