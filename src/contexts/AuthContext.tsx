@@ -66,8 +66,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Session tracking (heartbeat) - only when user is logged in
-  useSessionTracking(user?.id ?? null);
 
   const signOut = async () => {
     await supabase.auth.signOut();

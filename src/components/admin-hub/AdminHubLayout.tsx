@@ -139,7 +139,6 @@ export function AdminHubLayout() {
         {activeTab === "automations" && <AdminHubAutomations />}
         {activeTab === "email-analytics" && <AdminHubEmailAnalytics onNavigateTab={handleTabChange} />}
         {activeTab === "email" && <AdminHubEmailSettings />}
-        {activeTab === "sessions" && <AdminHubSessionsTab />}
       </main>
     </div>
   );

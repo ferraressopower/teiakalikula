@@ -157,32 +157,9 @@ export function useTrendingPosts() {
     fetchTrendingPosts(period);
   };
 
-  // Configurar listener em tempo real
   useEffect(() => {
     if (!user) return;
-
     fetchTrendingPosts();
-
-    // Configurar listener para atualizações em tempo real
-    const channel = supabase
-      .channel('trending_posts_changes')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'posts'
-        },
-        () => {
-          // Recarregar posts quando houver mudanças
-          fetchTrendingPosts();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
   }, [user, activePeriod]);
 
   return {
