@@ -5,7 +5,7 @@ import {
   Webhook,
   Zap,
   Mail,
-  Clock,
+  
   ArrowLeft,
   BarChart3,
   Menu,
@@ -24,10 +24,10 @@ import { AdminHubDashboard } from "./AdminHubDashboard";
 import { AdminHubWebhooks } from "./AdminHubWebhooks";
 import { AdminHubAutomations } from "./AdminHubAutomations";
 import { AdminHubEmailSettings } from "./AdminHubEmailSettings";
-import { AdminHubSessionsTab } from "./AdminHubSessionsTab";
+
 import { AdminHubEmailAnalytics } from "./AdminHubEmailAnalytics";
 
-type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email-analytics" | "email" | "sessions";
+type TabId = "dashboard" | "users" | "webhooks" | "automations" | "email-analytics" | "email";
 
 const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: boolean }[] = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard },
@@ -36,7 +36,6 @@ const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: bool
   { id: "automations", label: "Automações", icon: Zap },
   { id: "email-analytics", label: "Email Analytics", icon: BarChart3 },
   { id: "email", label: "Email", icon: Mail },
-  { id: "sessions", label: "Sessões", icon: Clock },
 ];
 
 export function AdminHubLayout() {
@@ -140,7 +139,6 @@ export function AdminHubLayout() {
         {activeTab === "automations" && <AdminHubAutomations />}
         {activeTab === "email-analytics" && <AdminHubEmailAnalytics onNavigateTab={handleTabChange} />}
         {activeTab === "email" && <AdminHubEmailSettings />}
-        {activeTab === "sessions" && <AdminHubSessionsTab />}
       </main>
     </div>
   );

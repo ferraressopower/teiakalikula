@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { trackEvent } from '@/utils/adminEventTracker';
-import { useSessionTracking } from '@/hooks/useSessionTracking';
 
 // Module-level dedup — survives StrictMode, remounts, and navigation
 let lastLoginTrackTimestamp = 0;
@@ -67,8 +66,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Session tracking (heartbeat) - only when user is logged in
-  useSessionTracking(user?.id ?? null);
 
   const signOut = async () => {
     await supabase.auth.signOut();

@@ -141,37 +141,6 @@ export function useTopActiveMembers() {
 
   useEffect(() => {
     fetchTopActiveMembers();
-
-    // Set up real-time subscriptions para atualizações automáticas
-    const postsChannel = supabase
-      .channel('top-members-posts')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'posts' }, () => {
-        console.log('📝 Novo post detectado, atualizando ranking...');
-        fetchTopActiveMembers();
-      })
-      .subscribe();
-
-    const commentsChannel = supabase
-      .channel('top-members-comments')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_comments' }, () => {
-        console.log('💬 Novo comentário detectado, atualizando ranking...');
-        fetchTopActiveMembers();
-      })
-      .subscribe();
-
-    const likesChannel = supabase
-      .channel('top-members-likes')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'post_likes' }, () => {
-        console.log('❤️ Novo like detectado, atualizando ranking...');
-        fetchTopActiveMembers();
-      })
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(postsChannel);
-      supabase.removeChannel(commentsChannel);
-      supabase.removeChannel(likesChannel);
-    };
   }, []);
 
   return {
