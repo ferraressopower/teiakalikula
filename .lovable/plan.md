@@ -1,53 +1,82 @@
 
 
-# Corrigir: Emails adicionados após trigger não são enviados
+# Otimizar Consumo do Supabase — Reduzir Bandwidth
 
-## Problema
+## Resumo do problema
 
-O `webhook-receiver` pré-agenda **todas** as ações futuras no momento do trigger. Se o admin adiciona mais emails à automação depois, os usuários que já estavam na fila nunca recebem os novos emails.
+Seu plano Free do Supabase tem limite de ~5 GB de bandwidth/mês. Com poucos usuários, o consumo já ultrapassou esse limite. Os principais vilões são:
 
-## Solução: Agendamento em cadeia (chain scheduling)
+1. **Session Ping (30s)** — cada usuário logado faz 1 chamada HTTP à Edge Function `webhook-receiver` a cada 30 segundos = ~2.880 chamadas/dia por usuário. Isso gera enorme volume de Edge Function invocations + inserts no banco + bandwidth.
 
-Em vez de pré-agendar todos os 33 emails de uma vez, agendar apenas o **próximo** email. Quando o `process-scheduled-actions` processa um email, ele verifica se há um próximo na sequência e agenda esse.
+2. **Realtime excessivo** — 18+ canais Realtime abertos simultaneamente. Cada mensagem Realtime conta como bandwidth.
 
-### Alteração 1: `supabase/functions/webhook-receiver/index.ts`
+3. **`useTopActiveMembers`** — 3 canais Realtime (`posts`, `comments`, `likes`) que disparam 4 queries pesadas a cada evento. Um único like recalcula todo o ranking.
 
-No loop de ações com delay, em vez de agendar **todas** as ações futuras, agendar apenas a **primeira** ação com delay. Incluir no payload o `execution_order` atual para que o processor saiba qual é o próximo.
+4. **`useTrendingPosts`** — canal Realtime na tabela `posts` que recarrega todos os posts a cada mudança.
 
-**Antes:** Loop que insere N scheduled_actions de uma vez
-**Depois:** Insere apenas 1 scheduled_action (a próxima), com `_next_execution_order` no payload
+5. **`useActivities`** — canal Realtime com 3 listeners (INSERT, UPDATE, DELETE) que fazem refetch completo.
 
-### Alteração 2: `supabase/functions/process-scheduled-actions/index.ts`
+## Plano de ação
 
-Após processar uma ação com sucesso:
-1. Ler o `_next_execution_order` do payload
-2. Buscar a próxima ação da automação (execution_order > current) na tabela `admin_automation_actions`
-3. Se existir, agendar uma nova `admin_scheduled_actions` com o delay da próxima ação
-4. Se não existir, o fluxo terminou naturalmente
+### 1. Remover completamente a aba Sessões e o session ping
 
-### Alteração 3: Script de reparo (one-time)
+Como você sugeriu, vamos remover:
 
-Para os usuários que já estão "parados" (como a ferreirafabiane), criar as scheduled_actions faltantes. Isso pode ser feito via SQL ou via edge function administrativa.
+- **`src/hooks/useSessionTracking.ts`** — deletar o arquivo
+- **`src/contexts/AuthContext.tsx`** — remover import e chamada do `useSessionTracking`
+- **`src/components/admin-hub/AdminHubSessionsTab.tsx`** — deletar
+- **`src/components/admin-hub/UserSessionDetailModal.tsx`** — deletar
+- **`src/hooks/useUserSessionTimes.ts`** — deletar
+- **`src/components/admin-hub/AdminHubLayout.tsx`** — remover a aba "Sessões" do array `tabs` e o render condicional
 
-### Benefícios
+Isso elimina de imediato **~2.880 Edge Function calls/dia por usuário** (o maior vilão).
 
-- Emails adicionados depois do trigger são automaticamente incluídos no fluxo
-- Emails removidos não são mais enviados (pois busca da tabela real no momento)
-- Menos registros na fila (1 por vez em vez de 33)
-- Mudanças na automação refletem imediatamente para todos os usuários em progresso
+### 2. Remover Realtime do `useTopActiveMembers`
+
+Substituir os 3 canais Realtime por um fetch único (sem listener). O ranking já é acessado apenas na página Activity, não precisa de atualização instantânea.
+
+- Remover os 3 `supabase.channel()` (posts, comments, likes)
+- Manter apenas o `fetchTopActiveMembers()` inicial
+
+### 3. Remover Realtime do `useTrendingPosts`
+
+- Remover o canal `trending_posts_changes`
+- Manter apenas o fetch inicial (a página Trending pode ter um botão "atualizar" manual)
+
+### 4. Simplificar Realtime do `useActivities`
+
+- Manter apenas o listener de `INSERT` (remover UPDATE e DELETE que raramente acontecem)
+- Em vez de refetch completo, adicionar a nova atividade diretamente ao state
+
+### Impacto estimado
+
+| Mudança | Redução |
+|---------|---------|
+| Remover session ping | ~90% das Edge Function calls |
+| Remover 3 canais top-members | -3 canais Realtime + queries cascata |
+| Remover canal trending | -1 canal + queries pesadas |
+| Simplificar activities | -2 listeners desnecessários |
+
+**Total: de ~18+ canais Realtime para ~12, e eliminação completa dos session pings.**
 
 ### Arquivos modificados
 
-| Arquivo | Mudança |
-|---------|---------|
-| `supabase/functions/webhook-receiver/index.ts` | Agendar apenas o próximo email, não todos |
-| `supabase/functions/process-scheduled-actions/index.ts` | Após enviar, agendar o próximo da cadeia |
-| Migration SQL | Script de reparo para re-agendar emails faltantes para usuários existentes |
+| Arquivo | Ação |
+|---------|------|
+| `src/hooks/useSessionTracking.ts` | Deletar |
+| `src/hooks/useUserSessionTimes.ts` | Deletar |
+| `src/components/admin-hub/AdminHubSessionsTab.tsx` | Deletar |
+| `src/components/admin-hub/UserSessionDetailModal.tsx` | Deletar |
+| `src/contexts/AuthContext.tsx` | Remover import/chamada useSessionTracking |
+| `src/components/admin-hub/AdminHubLayout.tsx` | Remover aba Sessões |
+| `src/hooks/useTopActiveMembers.ts` | Remover 3 canais Realtime |
+| `src/hooks/useTrendingPosts.ts` | Remover canal Realtime |
+| `src/hooks/useActivities.ts` | Simplificar para INSERT only |
 
 ### O que NÃO muda
 
-- Ações imediatas (delay 0) continuam sendo executadas no momento
-- Tabelas de banco, RLS, edge functions de tracking
-- Dashboard de analytics
-- Fluxo de envio de email (`send-automation-email`)
+- Nenhuma tabela do banco é alterada
+- Edge functions permanecem iguais
+- Funcionalidade de notificações, posts, online users — tudo continua igual
+- Dados históricos de sessão permanecem no banco (só não são mais coletados/exibidos)
 
