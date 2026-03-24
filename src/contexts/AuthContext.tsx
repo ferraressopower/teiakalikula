@@ -2,7 +2,6 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { trackEvent } from '@/utils/adminEventTracker';
-import { useSessionTracking } from '@/hooks/useSessionTracking';
 
 // Module-level dedup — survives StrictMode, remounts, and navigation
 let lastLoginTrackTimestamp = 0;
