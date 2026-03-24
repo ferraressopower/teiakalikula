@@ -36,7 +36,6 @@ const tabs: { id: TabId; label: string; icon: React.ElementType; disabled?: bool
   { id: "automations", label: "Automações", icon: Zap },
   { id: "email-analytics", label: "Email Analytics", icon: BarChart3 },
   { id: "email", label: "Email", icon: Mail },
-  { id: "sessions", label: "Sessões", icon: Clock },
 ];
 
 export function AdminHubLayout() {
