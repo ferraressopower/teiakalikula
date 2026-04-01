@@ -370,6 +370,7 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                         placeholder="Corpo do email (HTML suportado). Variáveis: {{user_name}}, {{user_email}}, {{event_type}}"
                         value={action.config.body || ""}
                         onChange={(e) => updateActionConfig(index, "body", e.target.value)}
+                        onPaste={(e) => handlePaste(e, index)}
                         rows={4}
                       />
                       <div className="flex items-center gap-2">
