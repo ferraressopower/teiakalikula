@@ -194,6 +194,32 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
     setLinkSelectionRange(null);
   };
 
+  const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>, index: number) => {
+    const html = e.clipboardData.getData('text/html');
+    if (!html) return;
+
+    e.preventDefault();
+    let text = html
+      .replace(/<br\s*\/?>/gi, '\n')
+      .replace(/<\/p>/gi, '\n')
+      .replace(/<\/div>/gi, '\n')
+      .replace(/<\/li>/gi, '\n')
+      .replace(/<[^>]+>/g, '')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim();
+
+    const currentBody = actions[index]?.config?.body || "";
+    const textarea = textareaRefs.current[index];
+    const pos = textarea?.selectionStart ?? currentBody.length;
+    const end = textarea?.selectionEnd ?? pos;
+    const newBody = currentBody.substring(0, pos) + text + currentBody.substring(end);
+    updateActionConfig(index, "body", newBody);
+  };
+
   const getDelayLabel = (minutes: number) => {
     const option = DELAY_OPTIONS.find((o) => o.value === minutes);
     return option ? option.label : `${minutes} min`;
@@ -344,6 +370,7 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
                         placeholder="Corpo do email (HTML suportado). Variáveis: {{user_name}}, {{user_email}}, {{event_type}}"
                         value={action.config.body || ""}
                         onChange={(e) => updateActionConfig(index, "body", e.target.value)}
+                        onPaste={(e) => handlePaste(e, index)}
                         rows={4}
                       />
                       <div className="flex items-center gap-2">
