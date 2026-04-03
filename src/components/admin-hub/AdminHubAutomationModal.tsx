@@ -194,23 +194,61 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
     setLinkSelectionRange(null);
   };
 
+  const normalizePastedHtml = (html: string): string => {
+    let text = html;
+    // Convert block-closing tags to newlines
+    text = text.replace(/<br\s*\/?>/gi, '\n');
+    text = text.replace(/<\/(p|div|li|h[1-6]|blockquote|tr)>/gi, '\n');
+    text = text.replace(/<\/td>/gi, '\t');
+    // Remove opening tags
+    text = text.replace(/<[^>]+>/g, '');
+    // Decode HTML entities
+    text = text.replace(/&nbsp;/g, ' ');
+    text = text.replace(/&#160;/g, ' ');
+    text = text.replace(/&amp;/g, '&');
+    text = text.replace(/&lt;/g, '<');
+    text = text.replace(/&gt;/g, '>');
+    text = text.replace(/&quot;/g, '"');
+    text = text.replace(/&#39;/g, "'");
+    // Normalize unicode line/paragraph separators
+    text = text.replace(/\u2028/g, '\n');
+    text = text.replace(/\u2029/g, '\n\n');
+    // Normalize Windows line endings
+    text = text.replace(/\r\n/g, '\n');
+    text = text.replace(/\r/g, '\n');
+    // Collapse 3+ newlines into 2 (preserve double breaks)
+    text = text.replace(/\n{3,}/g, '\n\n');
+    return text;
+  };
+
+  const normalizePastedPlainText = (plain: string): string => {
+    let text = plain;
+    text = text.replace(/\u2028/g, '\n');
+    text = text.replace(/\u2029/g, '\n\n');
+    text = text.replace(/\r\n/g, '\n');
+    text = text.replace(/\r/g, '\n');
+    text = text.replace(/\n{3,}/g, '\n\n');
+    return text;
+  };
+
   const handlePaste = (e: React.ClipboardEvent<HTMLTextAreaElement>, index: number) => {
     const html = e.clipboardData.getData('text/html');
-    if (!html) return;
+    const plain = e.clipboardData.getData('text/plain');
+
+    // If neither format available, let browser handle it
+    if (!html && !plain) return;
 
     e.preventDefault();
-    let text = html
-      .replace(/<br\s*\/?>/gi, '\n')
-      .replace(/<\/p>/gi, '\n')
-      .replace(/<\/div>/gi, '\n')
-      .replace(/<\/li>/gi, '\n')
-      .replace(/<[^>]+>/g, '')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&amp;/g, '&')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/\n{3,}/g, '\n\n')
-      .trim();
+
+    let text: string;
+    // Prefer HTML when it has real structure (tags), otherwise use plain text
+    if (html && /<[a-z][\s\S]*>/i.test(html)) {
+      text = normalizePastedHtml(html);
+    } else if (plain) {
+      text = normalizePastedPlainText(plain);
+    } else {
+      text = normalizePastedHtml(html);
+    }
 
     const currentBody = actions[index]?.config?.body || "";
     const textarea = textareaRefs.current[index];
