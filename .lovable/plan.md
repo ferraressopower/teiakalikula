@@ -1,68 +1,62 @@
 
+Objetivo: corrigir o dashboard de Email Analytics para voltar a mostrar os disparos após 27/03, sem mexer em outras partes da estrutura.
 
-# Preservar quebras de linha ao colar texto no editor de email
+Diagnóstico
+- O problema é real e não é visual apenas.
+- O banco continua recebendo eventos novos depois de 27/03.
+- O travamento acontece no frontend porque o hook `useEmailAnalytics` busca `admin_email_events` e `admin_email_conversions` com `select("*")` sem paginação.
+- No Supabase, essa consulta acaba limitada na prática aos primeiros 1000 registros retornados.
+- A sua tela confirma isso: os cards somam exatamente 1000 eventos (`756 enviados + 240 abertos + 3 clicados + 1 bounced`), então o dashboard ficou “congelado” quando atingiu esse teto.
 
-## Problema
+Arquivos envolvidos
+- `src/hooks/useEmailAnalytics.ts`
+- Opcionalmente, um ajuste mínimo em `src/components/admin-hub/AdminHubEmailAnalytics.tsx` apenas se quisermos mostrar estado de erro/carregamento mais claro
 
-Ao copiar texto de um documento (Google Docs, Word, etc.) no mobile e colar no campo "Corpo do email" do editor de automações, o navegador cola o texto sem preservar as quebras de linha originais — tudo fica junto em um bloco.
+Plano de correção
+1. Corrigir a leitura de eventos no hook
+- Substituir a consulta simples por uma estratégia que carregue todos os registros do período sem ficar presa ao limite padrão.
+- Fazer isso para:
+  - `admin_email_events`
+  - `admin_email_conversions`
 
-Isso acontece porque o conteúdo copiado de documentos vem como HTML rico (com `<p>`, `<br>`, `<div>` etc.), mas o `<textarea>` recebe apenas texto puro. O navegador mobile frequentemente descarta as quebras ao converter HTML → texto.
+2. Manter a lógica atual de métricas
+- Não mudar os cálculos de overview, gráfico, funil, ranking e histórico.
+- Apenas garantir que `events` e `conversions` venham completos.
 
-## Solução
+3. Implementação sugerida
+- Criar uma função interna no hook para buscar em lotes, por exemplo:
+  - ordenar por `created_at`
+  - usar `.range(from, to)` em páginas de 500 ou 1000 registros
+  - acumular até retornar menos que o tamanho do lote
+- Reaproveitar essa função nas duas queries principais.
 
-Adicionar um handler `onPaste` no `<Textarea>` do campo "body" do email que:
+4. Preservar comportamento existente
+- Não alterar UI, tabs, filtros, workflow de automações, envio de email ou tracking.
+- Não mexer em edge functions nem em tabelas.
+- A mudança fica isolada no consumo dos dados analíticos.
 
-1. Intercepta o evento de paste
-2. Tenta ler o conteúdo como `text/html` (clipboard)
-3. Converte tags de bloco (`<p>`, `<br>`, `<div>`) em `\n`
-4. Remove demais tags HTML
-5. Insere o texto limpo com quebras preservadas na posição do cursor
+5. Pequena blindagem adicional
+- Adicionar tratamento de erro no hook/query para evitar tela “silenciosamente errada” se a consulta falhar.
+- Se necessário, mostrar estado de erro discreto no componente de analytics, sem alterar layout fora dessa área.
 
-Se não houver HTML no clipboard, deixa o comportamento padrão do paste.
+Resultado esperado
+- Os cards “Enviados”, “Entregues”, “Abertos” etc. voltarão a subir normalmente.
+- O gráfico deixará de parar no dia 27 e passará a mostrar os dias 28, 29, 30, 31, 01, 02, 03...
+- A correção não interfere na estrutura que já está funcionando.
 
-## Arquivo modificado
+Detalhe técnico
+- Hoje o hook depende de:
+  - `.from("admin_email_events").select("*").gte(...).lte(...).order(...)`
+  - `.from("admin_email_conversions").select("*").gte(...).lte(...).order(...)`
+- A correção é trocar essas consultas por paginação explícita com `.range(...)`, acumulando todos os registros do intervalo antes de calcular:
+  - `overview`
+  - `dailyMetrics`
+  - `automationMetrics`
+  - `getActionMetrics`
+  - `getFunnelData`
 
-| Arquivo | Mudança |
-|---------|---------|
-| `src/components/admin-hub/AdminHubAutomationModal.tsx` | Adicionar função `handlePaste` e `onPaste` no Textarea do body |
-
-## Detalhe técnico
-
-A função `handlePaste` será adicionada dentro do componente:
-
-```typescript
-const handlePaste = (e: React.ClipboardEvent, index: number) => {
-  const html = e.clipboardData.getData('text/html');
-  if (!html) return; // deixa o paste padrão (text/plain)
-  
-  e.preventDefault();
-  // Converte blocos HTML em \n
-  let text = html
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<\/p>/gi, '\n')
-    .replace(/<\/div>/gi, '\n')
-    .replace(/<\/li>/gi, '\n')
-    .replace(/<[^>]+>/g, '')    // remove tags restantes
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/\n{3,}/g, '\n\n') // limita quebras consecutivas
-    .trim();
-  
-  // Insere na posição do cursor
-  const currentBody = actions[index]?.config?.body || "";
-  const textarea = textareaRefs.current[index];
-  const pos = textarea?.selectionStart ?? currentBody.length;
-  const end = textarea?.selectionEnd ?? pos;
-  const newBody = currentBody.substring(0, pos) + text + currentBody.substring(end);
-  updateActionConfig(index, "body", newBody);
-};
-```
-
-O `<Textarea>` do body receberá `onPaste={(e) => handlePaste(e, index)}`.
-
-### O que NÃO muda
-- Nenhuma outra interface ou funcionalidade
-- O envio de email continua convertendo `\n` em `<br>` normalmente
-
+Validação após implementação
+- Conferir se os totais deixam de ficar presos em 756/755.
+- Conferir se o gráfico exibe dados após 27/03.
+- Conferir se as abas “Visão Geral”, “Por Automação” e “Histórico” continuam funcionando.
+- Testar em desktop e mobile para garantir que nada mudou fora da área afetada.
