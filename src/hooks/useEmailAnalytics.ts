@@ -5,6 +5,48 @@ import { subDays, format, startOfDay, eachDayOfInterval } from "date-fns";
 
 export type DateRange = "7d" | "30d" | "90d" | "custom";
 
+const PAGE_SIZE = 1000;
+
+async function fetchAllEvents(startDate: string, endDate: string) {
+  const all: any[] = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("admin_email_events")
+      .select("*")
+      .gte("created_at", startDate)
+      .lte("created_at", endDate)
+      .order("created_at", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+  return all;
+}
+
+async function fetchAllConversions(startDate: string, endDate: string) {
+  const all: any[] = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("admin_email_conversions")
+      .select("*")
+      .gte("created_at", startDate)
+      .lte("created_at", endDate)
+      .order("created_at", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+  return all;
+}
+
 interface EmailEvent {
   id: string;
   user_id: string | null;
@@ -99,34 +141,20 @@ export function useEmailAnalytics(
     };
   }, [dateRange, customRange]);
 
-  // Fetch all email events in date range
+  // Fetch all email events in date range (paginated to bypass 1000-row limit)
   const { data: events = [], isLoading: eventsLoading } = useQuery({
     queryKey: ["email-events", startDate, endDate],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_email_events")
-        .select("*")
-        .gte("created_at", startDate)
-        .lte("created_at", endDate)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return (data || []) as EmailEvent[];
+      return (await fetchAllEvents(startDate, endDate)) as EmailEvent[];
     },
     staleTime: 60_000,
   });
 
-  // Fetch conversions in date range
+  // Fetch conversions in date range (paginated to bypass 1000-row limit)
   const { data: conversions = [], isLoading: conversionsLoading } = useQuery({
     queryKey: ["email-conversions", startDate, endDate],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_email_conversions")
-        .select("*")
-        .gte("created_at", startDate)
-        .lte("created_at", endDate)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return (data || []) as EmailConversion[];
+      return (await fetchAllConversions(startDate, endDate)) as EmailConversion[];
     },
     staleTime: 60_000,
   });
