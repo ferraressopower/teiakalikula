@@ -5,28 +5,44 @@ import { subDays, format, startOfDay, eachDayOfInterval } from "date-fns";
 
 export type DateRange = "7d" | "30d" | "90d" | "custom";
 
-// Paginated fetch to bypass Supabase 1000-row default limit
-async function fetchAllRows<T>(
-  table: string,
-  startDate: string,
-  endDate: string,
-  pageSize = 1000
-): Promise<T[]> {
-  const all: T[] = [];
+const PAGE_SIZE = 1000;
+
+async function fetchAllEvents(startDate: string, endDate: string) {
+  const all: any[] = [];
   let from = 0;
   while (true) {
     const { data, error } = await supabase
-      .from(table)
+      .from("admin_email_events")
       .select("*")
       .gte("created_at", startDate)
       .lte("created_at", endDate)
       .order("created_at", { ascending: true })
-      .range(from, from + pageSize - 1);
+      .range(from, from + PAGE_SIZE - 1);
     if (error) throw error;
     if (!data || data.length === 0) break;
-    all.push(...(data as T[]));
-    if (data.length < pageSize) break;
-    from += pageSize;
+    all.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
+  }
+  return all;
+}
+
+async function fetchAllConversions(startDate: string, endDate: string) {
+  const all: any[] = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from("admin_email_conversions")
+      .select("*")
+      .gte("created_at", startDate)
+      .lte("created_at", endDate)
+      .order("created_at", { ascending: true })
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...data);
+    if (data.length < PAGE_SIZE) break;
+    from += PAGE_SIZE;
   }
   return all;
 }
