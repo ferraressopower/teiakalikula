@@ -5,6 +5,32 @@ import { subDays, format, startOfDay, eachDayOfInterval } from "date-fns";
 
 export type DateRange = "7d" | "30d" | "90d" | "custom";
 
+// Paginated fetch to bypass Supabase 1000-row default limit
+async function fetchAllRows<T>(
+  table: string,
+  startDate: string,
+  endDate: string,
+  pageSize = 1000
+): Promise<T[]> {
+  const all: T[] = [];
+  let from = 0;
+  while (true) {
+    const { data, error } = await supabase
+      .from(table)
+      .select("*")
+      .gte("created_at", startDate)
+      .lte("created_at", endDate)
+      .order("created_at", { ascending: true })
+      .range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    all.push(...(data as T[]));
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return all;
+}
+
 interface EmailEvent {
   id: string;
   user_id: string | null;
