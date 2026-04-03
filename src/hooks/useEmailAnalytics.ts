@@ -141,34 +141,20 @@ export function useEmailAnalytics(
     };
   }, [dateRange, customRange]);
 
-  // Fetch all email events in date range
+  // Fetch all email events in date range (paginated to bypass 1000-row limit)
   const { data: events = [], isLoading: eventsLoading } = useQuery({
     queryKey: ["email-events", startDate, endDate],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_email_events")
-        .select("*")
-        .gte("created_at", startDate)
-        .lte("created_at", endDate)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return (data || []) as EmailEvent[];
+      return (await fetchAllEvents(startDate, endDate)) as EmailEvent[];
     },
     staleTime: 60_000,
   });
 
-  // Fetch conversions in date range
+  // Fetch conversions in date range (paginated to bypass 1000-row limit)
   const { data: conversions = [], isLoading: conversionsLoading } = useQuery({
     queryKey: ["email-conversions", startDate, endDate],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("admin_email_conversions")
-        .select("*")
-        .gte("created_at", startDate)
-        .lte("created_at", endDate)
-        .order("created_at", { ascending: true });
-      if (error) throw error;
-      return (data || []) as EmailConversion[];
+      return (await fetchAllConversions(startDate, endDate)) as EmailConversion[];
     },
     staleTime: 60_000,
   });
