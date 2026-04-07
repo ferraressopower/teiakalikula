@@ -222,7 +222,14 @@ function OverviewTab({
         {metricCards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label} className="relative overflow-hidden">
+            <Card
+              key={card.label}
+              className={cn(
+                "relative overflow-hidden",
+                card.clickable && "cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+              )}
+              onClick={card.clickable ? () => setClickModalOpen(true) : undefined}
+            >
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Icon className={`h-4 w-4 ${card.color}`} />
@@ -231,6 +238,9 @@ function OverviewTab({
                 <p className="text-lg font-bold text-foreground">{card.value}</p>
                 {card.subValue !== undefined && (
                   <p className="text-xs text-muted-foreground">{card.subValue} total</p>
+                )}
+                {card.clickable && (
+                  <p className="text-[10px] text-primary mt-1">Clique para ver detalhes</p>
                 )}
               </CardContent>
             </Card>
