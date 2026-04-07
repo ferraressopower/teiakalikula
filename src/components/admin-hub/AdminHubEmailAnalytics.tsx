@@ -169,13 +169,19 @@ function OverviewTab({
   overview,
   dailyMetrics,
   automationMetrics,
+  events,
+  automations,
   onNavigateTab,
 }: {
   overview: ReturnType<typeof useEmailAnalytics>["overview"];
   dailyMetrics: ReturnType<typeof useEmailAnalytics>["dailyMetrics"];
   automationMetrics: ReturnType<typeof useEmailAnalytics>["automationMetrics"];
+  events: ReturnType<typeof useEmailAnalytics>["events"];
+  automations: ReturnType<typeof useEmailAnalytics>["automations"];
   onNavigateTab?: (tab: string) => void;
 }) {
+  const [clickModalOpen, setClickModalOpen] = useState(false);
+  const { details: clickDetails } = useClickDetails(events, automations, clickModalOpen);
   // Empty state: no emails sent at all
   if (overview.totalSent === 0) {
     return (
