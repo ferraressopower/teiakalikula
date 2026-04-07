@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Send, Eye, MousePointerClick, AlertTriangle, TrendingUp,
   DollarSign, Search, Mail, BarChart3, Users, Loader2, CalendarIcon, Zap,
@@ -21,6 +23,7 @@ import { cn } from "@/lib/utils";
 import {
   useEmailAnalytics,
   useEmailUserHistory,
+  useClickDetails,
   type DateRange,
 } from "@/hooks/useEmailAnalytics";
 import type { DateRange as DayPickerRange } from "react-day-picker";
@@ -36,6 +39,7 @@ export function AdminHubEmailAnalytics({ onNavigateTab }: AdminHubEmailAnalytics
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const {
+    events,
     overview,
     dailyMetrics,
     automationMetrics,
@@ -136,6 +140,8 @@ export function AdminHubEmailAnalytics({ onNavigateTab }: AdminHubEmailAnalytics
             overview={overview}
             dailyMetrics={dailyMetrics}
             automationMetrics={automationMetrics}
+            events={events}
+            automations={automations}
             onNavigateTab={onNavigateTab}
           />
         </TabsContent>
@@ -163,13 +169,19 @@ function OverviewTab({
   overview,
   dailyMetrics,
   automationMetrics,
+  events,
+  automations,
   onNavigateTab,
 }: {
   overview: ReturnType<typeof useEmailAnalytics>["overview"];
   dailyMetrics: ReturnType<typeof useEmailAnalytics>["dailyMetrics"];
   automationMetrics: ReturnType<typeof useEmailAnalytics>["automationMetrics"];
+  events: ReturnType<typeof useEmailAnalytics>["events"];
+  automations: ReturnType<typeof useEmailAnalytics>["automations"];
   onNavigateTab?: (tab: string) => void;
 }) {
+  const [clickModalOpen, setClickModalOpen] = useState(false);
+  const { details: clickDetails } = useClickDetails(events, automations, clickModalOpen);
   // Empty state: no emails sent at all
   if (overview.totalSent === 0) {
     return (
@@ -194,13 +206,13 @@ function OverviewTab({
   }
 
   const metricCards = [
-    { label: "Enviados", value: overview.totalSent, icon: Send, color: "text-blue-500" },
-    { label: "Entregues", value: overview.totalDelivered, icon: Mail, color: "text-green-500" },
-    { label: "Abertos", value: `${overview.openRate.toFixed(1)}%`, icon: Eye, subValue: overview.totalOpened, color: "text-amber-500" },
-    { label: "Clicados", value: `${overview.clickRate.toFixed(1)}%`, icon: MousePointerClick, subValue: overview.totalClicked, color: "text-purple-500" },
-    { label: "Bounced", value: overview.totalBounced, icon: AlertTriangle, color: "text-destructive" },
-    { label: "Conversões", value: overview.totalConversions, icon: TrendingUp, color: "text-emerald-500" },
-    { label: "Receita", value: `R$ ${overview.totalRevenue.toFixed(2)}`, icon: DollarSign, color: "text-green-600" },
+    { label: "Enviados", value: overview.totalSent, icon: Send, color: "text-blue-500", clickable: false },
+    { label: "Entregues", value: overview.totalDelivered, icon: Mail, color: "text-green-500", clickable: false },
+    { label: "Abertos", value: `${overview.openRate.toFixed(1)}%`, icon: Eye, subValue: overview.totalOpened, color: "text-amber-500", clickable: false },
+    { label: "Clicados", value: `${overview.clickRate.toFixed(1)}%`, icon: MousePointerClick, subValue: overview.totalClicked, color: "text-purple-500", clickable: true },
+    { label: "Bounced", value: overview.totalBounced, icon: AlertTriangle, color: "text-destructive", clickable: false },
+    { label: "Conversões", value: overview.totalConversions, icon: TrendingUp, color: "text-emerald-500", clickable: false },
+    { label: "Receita", value: `R$ ${overview.totalRevenue.toFixed(2)}`, icon: DollarSign, color: "text-green-600", clickable: false },
   ];
 
   return (
@@ -210,7 +222,14 @@ function OverviewTab({
         {metricCards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.label} className="relative overflow-hidden">
+            <Card
+              key={card.label}
+              className={cn(
+                "relative overflow-hidden",
+                card.clickable && "cursor-pointer hover:ring-2 hover:ring-primary/50 transition-all"
+              )}
+              onClick={card.clickable ? () => setClickModalOpen(true) : undefined}
+            >
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
                   <Icon className={`h-4 w-4 ${card.color}`} />
@@ -219,6 +238,9 @@ function OverviewTab({
                 <p className="text-lg font-bold text-foreground">{card.value}</p>
                 {card.subValue !== undefined && (
                   <p className="text-xs text-muted-foreground">{card.subValue} total</p>
+                )}
+                {card.clickable && (
+                  <p className="text-[10px] text-primary mt-1">Clique para ver detalhes</p>
                 )}
               </CardContent>
             </Card>
@@ -311,6 +333,49 @@ function OverviewTab({
           )}
         </CardContent>
       </Card>
+      {/* Click Details Modal */}
+      <Dialog open={clickModalOpen} onOpenChange={setClickModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MousePointerClick className="h-5 w-5 text-purple-500" />
+              Histórico de Cliques
+            </DialogTitle>
+          </DialogHeader>
+          {clickDetails.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">
+              Nenhum clique registrado no período selecionado
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuário</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Data/Hora</TableHead>
+                  <TableHead>URL Clicada</TableHead>
+                  <TableHead>Automação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {clickDetails.map((d) => (
+                  <TableRow key={d.eventId}>
+                    <TableCell className="font-medium">{d.displayName}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs">{d.email}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">
+                      {format(new Date(d.clickedAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                    </TableCell>
+                    <TableCell className="text-xs max-w-[200px] truncate" title={d.url}>
+                      {d.url}
+                    </TableCell>
+                    <TableCell className="text-xs">{d.automationName}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

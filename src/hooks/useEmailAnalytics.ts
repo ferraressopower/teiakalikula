@@ -369,6 +369,98 @@ export function useEmailAnalytics(
   };
 }
 
+// Hook to get click details from already-loaded events
+export interface ClickDetail {
+  eventId: string;
+  userId: string;
+  displayName: string;
+  email: string;
+  url: string;
+  automationName: string;
+  clickedAt: string;
+}
+
+export function useClickDetails(
+  events: Array<{ id: string; user_id: string | null; automation_id: string | null; event_type: string; metadata: any; created_at: string }>,
+  automations: Array<{ id: string; name: string }>,
+  enabled: boolean
+) {
+  const clickEvents = useMemo(
+    () => events.filter((e) => e.event_type === "EMAIL_CLICKED" && e.user_id),
+    [events]
+  );
+
+  const userIds = useMemo(
+    () => [...new Set(clickEvents.map((e) => e.user_id!))],
+    [clickEvents]
+  );
+
+  // Fetch display names from profiles
+  const { data: profiles = [] } = useQuery({
+    queryKey: ["click-profiles", userIds],
+    queryFn: async () => {
+      if (userIds.length === 0) return [];
+      const { data } = await supabase
+        .from("profiles")
+        .select("user_id, display_name")
+        .in("user_id", userIds);
+      return data || [];
+    },
+    enabled: enabled && userIds.length > 0,
+    staleTime: 60_000,
+  });
+
+  // Fetch emails via edge function
+  const { data: emailMap = {} } = useQuery({
+    queryKey: ["click-emails", userIds],
+    queryFn: async () => {
+      if (userIds.length === 0) return {};
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      if (!accessToken) return {};
+
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+
+      const response = await fetch(
+        `${supabaseUrl}/functions/v1/broadcast-automation-email?action=resolve-emails&user_ids=${userIds.join(",")}`,
+        {
+          method: "GET",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            apikey: anonKey,
+          },
+        }
+      );
+
+      if (!response.ok) return {};
+      const result = await response.json();
+      return (result.emailMap || {}) as Record<string, string>;
+    },
+    enabled: enabled && userIds.length > 0,
+    staleTime: 60_000,
+  });
+
+  const details: ClickDetail[] = useMemo(() => {
+    const nameMap = new Map(profiles.map((p: any) => [p.user_id, p.display_name || "Sem nome"]));
+    const autoMap = new Map(automations.map((a) => [a.id, a.name]));
+
+    return clickEvents
+      .map((e) => ({
+        eventId: e.id,
+        userId: e.user_id!,
+        displayName: nameMap.get(e.user_id!) || "Desconhecido",
+        email: emailMap[e.user_id!] || "",
+        url: e.metadata?.url || "",
+        automationName: e.automation_id ? autoMap.get(e.automation_id) || "Desconhecida" : "—",
+        clickedAt: e.created_at,
+      }))
+      .sort((a, b) => new Date(b.clickedAt).getTime() - new Date(a.clickedAt).getTime());
+  }, [clickEvents, profiles, emailMap, automations]);
+
+  return { details, isLoading: false };
+}
+
 // Separate hook for user history search
 export function useEmailUserHistory(searchTerm: string) {
   const { data, isLoading } = useQuery({
