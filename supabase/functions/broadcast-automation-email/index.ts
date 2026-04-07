@@ -51,8 +51,49 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ---- GET: Return list of users with emails ----
+    // ---- GET: Return list of users with emails or resolve specific user_ids ----
     if (req.method === "GET") {
+      const url = new URL(req.url);
+      const action = url.searchParams.get("action");
+
+      // Resolve emails for specific user_ids
+      if (action === "resolve-emails") {
+        const idsParam = url.searchParams.get("user_ids") || "";
+        const userIds = idsParam.split(",").filter(Boolean);
+        if (userIds.length === 0) {
+          return new Response(JSON.stringify({ emailMap: {} }), {
+            status: 200,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+
+        const allUsers: any[] = [];
+        let page = 1;
+        const perPage = 1000;
+        while (true) {
+          const { data: { users: batch }, error: listErr } = await supabase.auth.admin.listUsers({ page, perPage });
+          if (listErr) throw listErr;
+          if (!batch || batch.length === 0) break;
+          allUsers.push(...batch);
+          if (batch.length < perPage) break;
+          page++;
+        }
+
+        const emailMap: Record<string, string> = {};
+        const idsSet = new Set(userIds);
+        allUsers.forEach((u: any) => {
+          if (idsSet.has(u.id) && u.email) {
+            emailMap[u.id] = u.email;
+          }
+        });
+
+        return new Response(JSON.stringify({ emailMap }), {
+          status: 200,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      // Default: return full user list
       const allUsers: any[] = [];
       let page = 1;
       const perPage = 1000;
