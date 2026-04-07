@@ -140,6 +140,8 @@ export function AdminHubEmailAnalytics({ onNavigateTab }: AdminHubEmailAnalytics
             overview={overview}
             dailyMetrics={dailyMetrics}
             automationMetrics={automationMetrics}
+            events={events}
+            automations={automations}
             onNavigateTab={onNavigateTab}
           />
         </TabsContent>
