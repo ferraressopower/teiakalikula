@@ -206,13 +206,13 @@ function OverviewTab({
   }
 
   const metricCards = [
-    { label: "Enviados", value: overview.totalSent, icon: Send, color: "text-blue-500" },
-    { label: "Entregues", value: overview.totalDelivered, icon: Mail, color: "text-green-500" },
-    { label: "Abertos", value: `${overview.openRate.toFixed(1)}%`, icon: Eye, subValue: overview.totalOpened, color: "text-amber-500" },
-    { label: "Clicados", value: `${overview.clickRate.toFixed(1)}%`, icon: MousePointerClick, subValue: overview.totalClicked, color: "text-purple-500" },
-    { label: "Bounced", value: overview.totalBounced, icon: AlertTriangle, color: "text-destructive" },
-    { label: "Conversões", value: overview.totalConversions, icon: TrendingUp, color: "text-emerald-500" },
-    { label: "Receita", value: `R$ ${overview.totalRevenue.toFixed(2)}`, icon: DollarSign, color: "text-green-600" },
+    { label: "Enviados", value: overview.totalSent, icon: Send, color: "text-blue-500", clickable: false },
+    { label: "Entregues", value: overview.totalDelivered, icon: Mail, color: "text-green-500", clickable: false },
+    { label: "Abertos", value: `${overview.openRate.toFixed(1)}%`, icon: Eye, subValue: overview.totalOpened, color: "text-amber-500", clickable: false },
+    { label: "Clicados", value: `${overview.clickRate.toFixed(1)}%`, icon: MousePointerClick, subValue: overview.totalClicked, color: "text-purple-500", clickable: true },
+    { label: "Bounced", value: overview.totalBounced, icon: AlertTriangle, color: "text-destructive", clickable: false },
+    { label: "Conversões", value: overview.totalConversions, icon: TrendingUp, color: "text-emerald-500", clickable: false },
+    { label: "Receita", value: `R$ ${overview.totalRevenue.toFixed(2)}`, icon: DollarSign, color: "text-green-600", clickable: false },
   ];
 
   return (
