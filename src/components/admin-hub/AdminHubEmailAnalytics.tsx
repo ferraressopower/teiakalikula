@@ -333,6 +333,49 @@ function OverviewTab({
           )}
         </CardContent>
       </Card>
+      {/* Click Details Modal */}
+      <Dialog open={clickModalOpen} onOpenChange={setClickModalOpen}>
+        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <MousePointerClick className="h-5 w-5 text-purple-500" />
+              Histórico de Cliques
+            </DialogTitle>
+          </DialogHeader>
+          {clickDetails.length === 0 ? (
+            <p className="text-sm text-muted-foreground text-center py-8">
+              Nenhum clique registrado no período selecionado
+            </p>
+          ) : (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Usuário</TableHead>
+                  <TableHead>Email</TableHead>
+                  <TableHead>Data/Hora</TableHead>
+                  <TableHead>URL Clicada</TableHead>
+                  <TableHead>Automação</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {clickDetails.map((d) => (
+                  <TableRow key={d.eventId}>
+                    <TableCell className="font-medium">{d.displayName}</TableCell>
+                    <TableCell className="text-muted-foreground text-xs">{d.email}</TableCell>
+                    <TableCell className="text-xs whitespace-nowrap">
+                      {format(new Date(d.clickedAt), "dd/MM/yyyy HH:mm", { locale: ptBR })}
+                    </TableCell>
+                    <TableCell className="text-xs max-w-[200px] truncate" title={d.url}>
+                      {d.url}
+                    </TableCell>
+                    <TableCell className="text-xs">{d.automationName}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
