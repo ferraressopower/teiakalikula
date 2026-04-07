@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import {
   Send, Eye, MousePointerClick, AlertTriangle, TrendingUp,
   DollarSign, Search, Mail, BarChart3, Users, Loader2, CalendarIcon, Zap,
@@ -21,6 +23,7 @@ import { cn } from "@/lib/utils";
 import {
   useEmailAnalytics,
   useEmailUserHistory,
+  useClickDetails,
   type DateRange,
 } from "@/hooks/useEmailAnalytics";
 import type { DateRange as DayPickerRange } from "react-day-picker";
@@ -36,6 +39,7 @@ export function AdminHubEmailAnalytics({ onNavigateTab }: AdminHubEmailAnalytics
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   const {
+    events,
     overview,
     dailyMetrics,
     automationMetrics,
