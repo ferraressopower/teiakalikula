@@ -1,33 +1,34 @@
 
 
-# Corrigir colagem de texto do Google Docs no editor de emails
+# Preservar redirecionamento para upgrade após login
 
 ## Problema
-O Google Docs gera HTML onde cada paragrafo e um `<p>...</p>`. A funcao `normalizePastedHtml` converte `</p>` em apenas `\n` (uma quebra), fazendo paragrafos distintos colarem como texto corrido sem separacao visivel.
+Quando o usuário clica no link `?upgrade=true` do email sem estar logado:
+1. `ProtectedRoute` redireciona para `/auth` **sem salvar** a URL original
+2. Após login, `Auth.tsx` sempre redireciona para `/member-area`, ignorando o `?upgrade=true`
 
-## Causa raiz
-Na linha 201, `</p>` e `</div>` geram apenas `\n`. Paragrafos precisam de `\n\n` (linha em branco entre eles) para manter o espacamento original.
+## Solução
+Passar a URL original como parâmetro ao redirecionar para `/auth`, e após o login, redirecionar para essa URL em vez de `/member-area`.
 
-## Solucao
-Alterar `normalizePastedHtml` em `src/components/admin-hub/AdminHubAutomationModal.tsx`:
+## Arquivos
 
-1. Converter `</p>` e `</div>` em `\n\n` (quebra de paragrafo real)
-2. Manter `<br>` como `\n` (quebra simples dentro de paragrafo)
-3. Manter `</li>`, `</h1-6>`, `</blockquote>`, `</tr>` como `\n`
-4. Ajustar o colapso final para nao destruir as duplas quebras intencionais (manter `\n{3,}` -> `\n\n`)
+### 1. `src/components/ProtectedRoute.tsx`
+- Usar `useLocation` para capturar o path + search params atuais
+- Passar como state ou query param no redirect: `<Navigate to="/auth" state={{ from: location }} replace />`
 
-## Arquivo
-- `src/components/admin-hub/AdminHubAutomationModal.tsx` (apenas a funcao `normalizePastedHtml`, linhas 197-221)
+### 2. `src/pages/Auth.tsx`
+- Usar `useLocation` para ler o `state.from`
+- No `onAuthStateChange` e no `getSession`, redirecionar para `state.from` (se existir) em vez de hardcoded `/member-area`
+- No `handleSignUp`, usar a mesma lógica para o `emailRedirectTo`
 
-## Detalhe tecnico
-```
-// Antes (linha 201):
-text = text.replace(/<\/(p|div|li|h[1-6]|blockquote|tr)>/gi, '\n');
+## Fluxo corrigido
+1. Usuário clica `teiakalikula.lovable.app/?upgrade=true`
+2. `ProtectedRoute` detecta que não está logado → redireciona para `/auth` com `state.from = "/?upgrade=true"`
+3. Usuário faz login
+4. `Auth.tsx` lê `state.from` → navega para `/?upgrade=true`
+5. `Index.tsx` detecta `?upgrade=true` → abre o modal de upgrade
 
-// Depois:
-text = text.replace(/<\/(p|div)>/gi, '\n\n');
-text = text.replace(/<\/(li|h[1-6]|blockquote|tr)>/gi, '\n');
-```
-
-Nada mais muda: UI, fluxo de automacoes, envio de email, analytics, imagens e links permanecem intactos.
+## O que não muda
+- Nenhuma outra interface, funcionalidade ou workflow
+- Login sem link de email continua redirecionando para `/member-area`
 
