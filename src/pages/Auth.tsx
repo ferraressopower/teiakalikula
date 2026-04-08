@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { User, Session } from '@supabase/supabase-js';
 import { Eye, EyeOff } from "lucide-react";
 import teiaKaliLogo from "@/assets/teia-kali-kula-logo.png";
@@ -25,6 +25,9 @@ const Auth = () => {
     toast
   } = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const fromLocation = location.state?.from;
+  const redirectTo = fromLocation ? (fromLocation.pathname + (fromLocation.search || '')) : '/member-area';
   useEffect(() => {
     // Set up auth state listener FIRST
     const {
@@ -35,7 +38,7 @@ const Auth = () => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        navigate("/member-area");
+        navigate(redirectTo);
       }
     });
 
@@ -48,20 +51,20 @@ const Auth = () => {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        navigate("/member-area");
+        navigate(redirectTo);
       }
     });
     return () => subscription.unsubscribe();
   }, [navigate]);
   const handleSignUp = async (email: string, password: string) => {
-    const redirectUrl = `${window.location.origin}/member-area`;
+    const signupRedirectUrl = fromLocation ? `${window.location.origin}${redirectTo}` : `${window.location.origin}/member-area`;
     const {
       error
     } = await supabase.auth.signUp({
       email,
       password,
       options: {
-        emailRedirectTo: redirectUrl
+        emailRedirectTo: signupRedirectUrl
       }
     });
     return {
