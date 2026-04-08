@@ -198,7 +198,8 @@ export function AdminHubAutomationModal({ open, onOpenChange, automation, onSave
     let text = html;
     // Convert block-closing tags to newlines
     text = text.replace(/<br\s*\/?>/gi, '\n');
-    text = text.replace(/<\/(p|div|li|h[1-6]|blockquote|tr)>/gi, '\n');
+    text = text.replace(/<\/(p|div)>/gi, '\n\n');
+    text = text.replace(/<\/(li|h[1-6]|blockquote|tr)>/gi, '\n');
     text = text.replace(/<\/td>/gi, '\t');
     // Remove opening tags
     text = text.replace(/<[^>]+>/g, '');
