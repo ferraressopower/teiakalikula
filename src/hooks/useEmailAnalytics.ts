@@ -277,9 +277,8 @@ export function useEmailAnalytics(
     })).sort((a, b) => b.sent - a.sent);
   }, [events, conversions, automations]);
 
-  // Compute per-action metrics for a specific automation (filtered by valid action IDs)
+  // Compute per-action metrics for a specific automation (includes orphaned action IDs)
   const getActionMetrics = (automationId: string): ActionMetrics[] => {
-    // Get valid action IDs for this automation from the real actions table
     const validActions = automationActions.filter(a => a.automation_id === automationId);
     const validActionIds = new Set(validActions.map(a => a.id));
     const actionOrderMap = new Map(validActions.map(a => [a.id, a.execution_order]));
@@ -287,8 +286,11 @@ export function useEmailAnalytics(
 
     const actionsMap = new Map<string, ActionMetrics>();
 
-    events
-      .filter((e) => e.automation_id === automationId && e.action_id && validActionIds.has(e.action_id))
+    const automationEvents = events.filter((e) => e.automation_id === automationId && e.action_id);
+
+    // Process events with valid action IDs
+    automationEvents
+      .filter((e) => validActionIds.has(e.action_id!))
       .forEach((e) => {
         const aid = e.action_id!;
         if (!actionsMap.has(aid)) {
@@ -306,7 +308,7 @@ export function useEmailAnalytics(
         if (e.event_type === "EMAIL_CLICKED") m.clicked++;
       });
 
-    // Also include valid actions that have no events yet (so admin sees all emails in the flow)
+    // Include valid actions with no events yet
     validActions.forEach(a => {
       if (!actionsMap.has(a.id)) {
         actionsMap.set(a.id, {
@@ -319,8 +321,34 @@ export function useEmailAnalytics(
       }
     });
 
+    // Process orphaned events (action_id not in current valid actions)
+    let maxOrder = validActions.length > 0
+      ? Math.max(...validActions.map(a => a.execution_order))
+      : -1;
+
+    automationEvents
+      .filter((e) => !validActionIds.has(e.action_id!))
+      .forEach((e) => {
+        const aid = e.action_id!;
+        if (!actionsMap.has(aid)) {
+          maxOrder++;
+          actionsMap.set(aid, {
+            actionId: aid,
+            executionOrder: maxOrder,
+            sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
+            openRate: 0, clickRate: 0,
+            subject: (e.metadata as any)?.subject || "(email anterior)",
+          });
+        }
+        const m = actionsMap.get(aid)!;
+        if (e.event_type === "EMAIL_SENT") m.sent++;
+        if (e.event_type === "EMAIL_OPENED") m.opened++;
+        if (e.event_type === "EMAIL_CLICKED") m.clicked++;
+      });
+
+    // Process conversions (both valid and orphaned)
     conversions
-      .filter((c) => c.automation_id === automationId && c.action_id && validActionIds.has(c.action_id))
+      .filter((c) => c.automation_id === automationId && c.action_id)
       .forEach((c) => {
         const m = actionsMap.get(c.action_id!);
         if (m) {
