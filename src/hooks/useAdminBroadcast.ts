@@ -8,6 +8,21 @@ export interface BroadcastUser {
   display_name: string;
 }
 
+export interface BroadcastProgress {
+  currentBatch: number;
+  totalBatches: number;
+  sent: number;
+  failed: number;
+}
+
+function chunkArray<T>(arr: T[], size: number): T[][] {
+  const chunks: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) {
+    chunks.push(arr.slice(i, i + size));
+  }
+  return chunks;
+}
+
 export function useBroadcastUsers() {
   return useQuery({
     queryKey: ["broadcast-users"],
@@ -48,7 +63,9 @@ export function useBroadcastUsers() {
   });
 }
 
-export function useBroadcastSend() {
+const BATCH_SIZE = 10;
+
+export function useBroadcastSend(onProgress?: (progress: BroadcastProgress) => void) {
   return useMutation({
     mutationFn: async ({
       automation_id,
@@ -57,15 +74,45 @@ export function useBroadcastSend() {
       automation_id: string;
       users: BroadcastUser[];
     }) => {
-      const { data, error } = await supabase.functions.invoke(
-        "broadcast-automation-email",
-        {
-          body: { automation_id, users },
-        }
-      );
+      const chunks = chunkArray(users, BATCH_SIZE);
+      let totalSent = 0;
+      let totalFailed = 0;
+      let totalScheduled = 0;
+      const allErrors: string[] = [];
 
-      if (error) throw error;
-      return data as { sent: number; failed: number; total: number; errors?: string[] };
+      for (let i = 0; i < chunks.length; i++) {
+        onProgress?.({
+          currentBatch: i + 1,
+          totalBatches: chunks.length,
+          sent: totalSent,
+          failed: totalFailed,
+        });
+
+        const { data, error } = await supabase.functions.invoke(
+          "broadcast-automation-email",
+          { body: { automation_id, users: chunks[i] } }
+        );
+
+        if (error) {
+          totalFailed += chunks[i].length;
+          allErrors.push(`Lote ${i + 1}: ${error.message}`);
+          continue;
+        }
+
+        const result = data as { sent: number; failed: number; scheduled?: number; errors?: string[] };
+        totalSent += result.sent || 0;
+        totalFailed += result.failed || 0;
+        totalScheduled += result.scheduled || 0;
+        if (result.errors) allErrors.push(...result.errors);
+      }
+
+      return {
+        sent: totalSent,
+        failed: totalFailed,
+        scheduled: totalScheduled,
+        total: users.length,
+        errors: allErrors.slice(0, 10),
+      };
     },
     onSuccess: (data) => {
       if (data.failed === 0) {

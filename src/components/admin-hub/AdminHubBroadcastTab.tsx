@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -31,6 +31,7 @@ import {
 } from "@/components/ui/table";
 import { Send, Search, CheckSquare, Square } from "lucide-react";
 import { useBroadcastUsers, useBroadcastSend } from "@/hooks/useAdminBroadcast";
+import type { BroadcastProgress } from "@/hooks/useAdminBroadcast";
 import type { Automation } from "@/hooks/useAdminAutomations";
 
 interface AdminHubBroadcastTabProps {
@@ -42,9 +43,15 @@ export function AdminHubBroadcastTab({ automations }: AdminHubBroadcastTabProps)
   const [selectedUserIds, setSelectedUserIds] = useState<Set<string>>(new Set());
   const [searchTerm, setSearchTerm] = useState("");
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const [batchProgress, setBatchProgress] = useState<BroadcastProgress | null>(null);
 
   const { data: users = [], isLoading: usersLoading } = useBroadcastUsers();
-  const broadcastMutation = useBroadcastSend();
+
+  const handleProgress = useCallback((progress: BroadcastProgress) => {
+    setBatchProgress(progress);
+  }, []);
+
+  const broadcastMutation = useBroadcastSend(handleProgress);
 
   // Filter automations that have send_email actions
   const emailAutomations = useMemo(
@@ -85,13 +92,18 @@ export function AdminHubBroadcastTab({ automations }: AdminHubBroadcastTabProps)
 
   const handleBroadcast = () => {
     const selectedUsers = users.filter((u) => selectedUserIds.has(u.user_id));
+    setBatchProgress(null);
     broadcastMutation.mutate(
       { automation_id: selectedAutomationId, users: selectedUsers },
-      { onSettled: () => setConfirmOpen(false) }
+      { onSettled: () => { setConfirmOpen(false); setBatchProgress(null); } }
     );
   };
 
   const allSelected = filteredUsers.length > 0 && selectedUserIds.size === filteredUsers.length;
+
+  const progressPercent = batchProgress
+    ? Math.round((batchProgress.currentBatch / batchProgress.totalBatches) * 100)
+    : 0;
 
   return (
     <div className="space-y-4">
@@ -154,10 +166,13 @@ export function AdminHubBroadcastTab({ automations }: AdminHubBroadcastTabProps)
       </div>
 
       {/* Progress */}
-      {broadcastMutation.isPending && (
+      {broadcastMutation.isPending && batchProgress && (
         <div className="space-y-2">
-          <p className="text-sm text-muted-foreground">Enviando e-mails...</p>
-          <Progress value={undefined} className="h-2" />
+          <p className="text-sm text-muted-foreground">
+            Enviando lote {batchProgress.currentBatch} de {batchProgress.totalBatches}...
+            ({batchProgress.sent} enviado(s) até agora)
+          </p>
+          <Progress value={progressPercent} className="h-2" />
         </div>
       )}
 
