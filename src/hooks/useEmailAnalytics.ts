@@ -284,73 +284,93 @@ export function useEmailAnalytics(
     const actionOrderMap = new Map(validActions.map(a => [a.id, a.execution_order]));
     const actionSubjectMap = new Map(validActions.map(a => [a.id, (a.config as any)?.subject || ""]));
 
-    const actionsMap = new Map<string, ActionMetrics>();
+    // Build subject -> currentActionId map for reconciliation
+    const subjectToCurrentId = new Map<string, string>();
+    validActions.forEach(a => {
+      const subject = ((a.config as any)?.subject || "").trim().toLowerCase();
+      if (subject) subjectToCurrentId.set(subject, a.id);
+    });
 
     const automationEvents = events.filter((e) => e.automation_id === automationId && e.action_id);
 
-    // Process events with valid action IDs
+    // Build orphanActionId -> subject map from EMAIL_SENT events (they have metadata.subject)
+    const orphanSubjectMap = new Map<string, string>();
     automationEvents
-      .filter((e) => validActionIds.has(e.action_id!))
-      .forEach((e) => {
+      .filter(e => !validActionIds.has(e.action_id!) && e.event_type === "EMAIL_SENT")
+      .forEach(e => {
         const aid = e.action_id!;
-        if (!actionsMap.has(aid)) {
-          actionsMap.set(aid, {
-            actionId: aid,
-            executionOrder: actionOrderMap.get(aid) ?? 0,
-            sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
-            openRate: 0, clickRate: 0,
-            subject: actionSubjectMap.get(aid) || "",
-          });
+        if (!orphanSubjectMap.has(aid)) {
+          const subject = ((e.metadata as any)?.subject || "").trim();
+          if (subject) orphanSubjectMap.set(aid, subject);
         }
-        const m = actionsMap.get(aid)!;
-        if (e.event_type === "EMAIL_SENT") m.sent++;
-        if (e.event_type === "EMAIL_OPENED") m.opened++;
-        if (e.event_type === "EMAIL_CLICKED") m.clicked++;
       });
 
-    // Include valid actions with no events yet
-    validActions.forEach(a => {
-      if (!actionsMap.has(a.id)) {
-        actionsMap.set(a.id, {
-          actionId: a.id,
-          executionOrder: a.execution_order,
-          sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
-          openRate: 0, clickRate: 0,
-          subject: (a.config as any)?.subject || "",
-        });
-      }
+    // Build orphanActionId -> currentActionId reconciliation map
+    const orphanToCurrentMap = new Map<string, string>();
+    orphanSubjectMap.forEach((subject, orphanId) => {
+      const currentId = subjectToCurrentId.get(subject.toLowerCase());
+      if (currentId) orphanToCurrentMap.set(orphanId, currentId);
     });
 
-    // Process orphaned events (action_id not in current valid actions)
+    const actionsMap = new Map<string, ActionMetrics>();
+
+    // Initialize all valid actions
+    validActions.forEach(a => {
+      actionsMap.set(a.id, {
+        actionId: a.id,
+        executionOrder: a.execution_order,
+        sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
+        openRate: 0, clickRate: 0,
+        subject: (a.config as any)?.subject || "",
+      });
+    });
+
+    // Process ALL events: reconcile orphans into current actions
     let maxOrder = validActions.length > 0
       ? Math.max(...validActions.map(a => a.execution_order))
       : -1;
 
-    automationEvents
-      .filter((e) => !validActionIds.has(e.action_id!))
-      .forEach((e) => {
-        const aid = e.action_id!;
-        if (!actionsMap.has(aid)) {
-          maxOrder++;
-          actionsMap.set(aid, {
-            actionId: aid,
-            executionOrder: maxOrder,
-            sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
-            openRate: 0, clickRate: 0,
-            subject: (e.metadata as any)?.subject || "(email anterior)",
-          });
+    automationEvents.forEach((e) => {
+      const aid = e.action_id!;
+      // Determine target action id: current, reconciled orphan, or standalone orphan
+      let targetId = aid;
+      if (!validActionIds.has(aid)) {
+        const reconciledId = orphanToCurrentMap.get(aid);
+        if (reconciledId) {
+          targetId = reconciledId;
+        } else {
+          // Truly unmatched orphan — create standalone row
+          if (!actionsMap.has(aid)) {
+            maxOrder++;
+            actionsMap.set(aid, {
+              actionId: aid,
+              executionOrder: maxOrder,
+              sent: 0, opened: 0, clicked: 0, conversions: 0, revenue: 0,
+              openRate: 0, clickRate: 0,
+              subject: orphanSubjectMap.get(aid) || (e.metadata as any)?.subject || "(email anterior)",
+            });
+          }
+          targetId = aid;
         }
-        const m = actionsMap.get(aid)!;
-        if (e.event_type === "EMAIL_SENT") m.sent++;
-        if (e.event_type === "EMAIL_OPENED") m.opened++;
-        if (e.event_type === "EMAIL_CLICKED") m.clicked++;
-      });
+      }
 
-    // Process conversions (both valid and orphaned)
+      const m = actionsMap.get(targetId);
+      if (!m) return;
+      if (e.event_type === "EMAIL_SENT") m.sent++;
+      if (e.event_type === "EMAIL_OPENED") m.opened++;
+      if (e.event_type === "EMAIL_CLICKED") m.clicked++;
+    });
+
+    // Process conversions with same reconciliation
     conversions
       .filter((c) => c.automation_id === automationId && c.action_id)
       .forEach((c) => {
-        const m = actionsMap.get(c.action_id!);
+        let targetId = c.action_id!;
+        if (!validActionIds.has(targetId)) {
+          const reconciledId = orphanToCurrentMap.get(targetId);
+          if (reconciledId) targetId = reconciledId;
+        }
+        const m = actionsMap.get(targetId);
         if (m) {
           m.conversions++;
           m.revenue += Number(c.conversion_value) || 0;
