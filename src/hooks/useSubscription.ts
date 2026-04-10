@@ -4,8 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useUserPermissions } from '@/hooks/useUserPermissions';
 import { useConversionTracking } from '@/hooks/useConversionTracking';
 
-// Minimum interval between Stripe checks (60 seconds)
-const CHECK_THROTTLE_MS = 60_000;
+// Minimum interval between Stripe checks (5 minutes)
+const CHECK_THROTTLE_MS = 300_000;
 
 export type SubscriptionPlan = 'free' | 'pro';
 

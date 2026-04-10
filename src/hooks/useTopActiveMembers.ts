@@ -28,7 +28,8 @@ export function useTopActiveMembers() {
       const { data: recentPosts, error: postsError } = await supabase
         .from('posts')
         .select('user_id')
-        .gte('created_at', sevenDaysAgo.toISOString());
+        .gte('created_at', sevenDaysAgo.toISOString())
+        .limit(100);
 
       if (postsError) {
         console.error('❌ Erro ao buscar posts recentes:', postsError);
@@ -39,7 +40,8 @@ export function useTopActiveMembers() {
       const { data: recentComments, error: commentsError } = await supabase
         .from('post_comments')
         .select('user_id')
-        .gte('created_at', sevenDaysAgo.toISOString());
+        .gte('created_at', sevenDaysAgo.toISOString())
+        .limit(100);
 
       if (commentsError) {
         console.error('❌ Erro ao buscar comentários recentes:', commentsError);
@@ -50,7 +52,8 @@ export function useTopActiveMembers() {
       const { data: recentLikes, error: likesError } = await supabase
         .from('post_likes')
         .select('user_id')
-        .gte('created_at', sevenDaysAgo.toISOString());
+        .gte('created_at', sevenDaysAgo.toISOString())
+        .limit(100);
 
       if (likesError) {
         console.error('❌ Erro ao buscar likes recentes:', likesError);

@@ -50,7 +50,8 @@ export function useRealRanking() {
       console.log('🔍 Buscando todos os perfis...');
       const { data: profiles, error: profilesError } = await supabase
         .from('profiles')
-        .select('user_id, display_name, avatar_url');
+        .select('user_id, display_name, avatar_url')
+        .limit(50);
 
       if (profilesError) {
         console.error('❌ Erro ao buscar perfis:', profilesError);

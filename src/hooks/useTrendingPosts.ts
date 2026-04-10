@@ -96,9 +96,10 @@ export function useTrendingPosts() {
       // Buscar posts criados no período especificado
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
-        .select('*')
+        .select('id, user_id, content_text, content_type, content_image, content_video, content_video_url, content_embed_url, content_poll, content_link, group_id, group_name, is_featured, is_pinned, pinned_at, likes_count, comments_count, shares_count, created_at, updated_at')
         .gte('created_at', dateLimit)
-        .order('created_at', { ascending: false });
+        .order('created_at', { ascending: false })
+        .limit(20);
 
       if (postsError) throw postsError;
 

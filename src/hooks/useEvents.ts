@@ -38,7 +38,7 @@ export function useEvents() {
       
       const { data, error } = await (supabase as any)
         .from('events')
-        .select('*')
+        .select('id, title, description, location, date_time, max_participants, cover_image, requirements, speaker, details, slug, created_by, created_at, updated_at')
         .order('date_time', { ascending: true });
 
       if (error) throw error;
