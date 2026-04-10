@@ -1,56 +1,50 @@
 
-Objetivo: corrigir a tabela “Métricas por Email do Fluxo” para que os números apareçam nas linhas dos emails atuais da automação DISPARO, sem alterar o fluxo de envio nem a estrutura dos emails.
 
-Diagnóstico confirmado:
-- A automação DISPARO atual é `4881b14e-a878-4588-a33f-57de0a282728`.
-- As ações atuais têm IDs novos, mas 100% dos 293 eventos dessa automação ainda apontam para IDs antigos.
-- Ou seja: o problema não foi “o nome” da automação, e sim a recriação das ações.
-- O código atual já tenta incluir ações órfãs, mas faz isso criando linhas separadas por `action_id` antigo.
-- Isso não resolve sua tela, porque a tabela principal continua mostrando as ações atuais zeradas.
-- Além disso, aberturas e cliques antigos quase nunca têm `metadata.subject`, então não dá para atribuí-los corretamente olhando evento por evento.
-- O último clique real dessa automação existe no banco: `2026-04-09 18:52:37+00`, ligado ao action_id antigo `3891a008-...`, que corresponde ao email “Talvez você não esteja começando do zero”.
+# Comparação: Auditoria do outro projeto vs. este projeto
 
-Correção proposta:
-1. Ajustar `src/hooks/useEmailAnalytics.ts`, na função `getActionMetrics`.
-2. Criar um mapa de reconciliação entre IDs antigos e ações atuais:
-   - primeiro, montar as ações atuais por `subject`;
-   - depois, percorrer os eventos antigos `EMAIL_SENT` e descobrir qual `action_id` órfão corresponde a qual subject;
-   - com isso, criar um mapa `orphanActionId -> currentActionId`.
-3. Ao somar métricas:
-   - se o evento usar um `action_id` atual, soma normal;
-   - se usar um `action_id` antigo já reconciliado, somar dentro da linha da ação atual correspondente;
-   - se usar um `action_id` antigo sem correspondência por subject, aí sim manter como linha legada separada.
-4. Aplicar a mesma reconciliação para:
-   - `EMAIL_SENT`
-   - `EMAIL_OPENED`
-   - `EMAIL_CLICKED`
-   - conversões em `admin_email_conversions`
-5. Manter a ordem visual atual da tabela e não mudar nenhum componente da UI, só a lógica de agregação.
+## Problemas que BATEM 100%
 
-Resultado esperado para a DISPARO:
-- As linhas atuais deixarão de ficar zeradas.
-- Os primeiros emails passarão a mostrar os dados reais agregados dos IDs antigos:
-  - “Talvez você já tenha sentido isso” → 56 envios, 19 aberturas, 3 cliques
-  - “Quando o chamado vem… e depois se perde” → 55 envios, 15 aberturas, 1 clique
-  - “Talvez você não esteja começando do zero” → 55 envios, 14 aberturas, 1 clique
-  - “Como isso começa a tomar forma” → 55 envios, 19 aberturas, 0 cliques
-- O último clique ficará corretamente refletido na linha do email correspondente, em vez de ficar “perdido” num ID antigo.
+| # | Problema | Outro projeto | Este projeto | Status |
+|---|----------|--------------|-------------|--------|
+| 1 | **Realtime `event: '*'` no usePosts → full refetch** | `usePosts` linha 284, `event: '*'` | `usePosts.ts` linha 284, `event: '*'` → `fetchPosts()` com `select('*')` sem limit | **IDÊNTICO** |
+| 2 | **usePostInteractions: 2 canais Realtime POR POST** | 30 canais com 15 posts visíveis | `usePostInteractions.ts` linhas 258-289: mesmos 2 canais por post, mesmo problema | **IDÊNTICO** |
+| 3 | **select('*') em todas as queries** | 285 ocorrências | `usePosts` linha 107, `useTrendingPosts` linha 99, `useEvents` linha 41, `useNotifications` linha 36, `useActivities` linha 34 | **IDÊNTICO** |
+| 4 | **Zero paginação no usePosts** | Sem `.limit()` | `usePosts.ts` linha 105-108: sem `.limit()`, traz TODOS os posts | **IDÊNTICO** |
+| 5 | **useRealRanking busca TUDO no client** | 3 queries sem filtro | `useRealRanking.ts` linhas 51-71: busca todos profiles + achievements + quiz_xp_bonuses | **IDÊNTICO** |
+| 6 | **useTopActiveMembers: 3 queries separadas sem limit** | 4 queries full table | `useTopActiveMembers.ts` linhas 28-58: 3 queries sem `.limit()` nos últimos 7 dias | **IDÊNTICO** |
+| 7 | **useTrendingPosts sem limit** | select('*') sem limit | `useTrendingPosts.ts` linha 99: `select('*')` sem `.limit()` | **IDÊNTICO** |
+| 8 | **useSubscription refetch no focus** | A cada tab focus | `useSubscription.ts` linhas 183-204: throttle de 60s (já melhor que o outro projeto, mas ainda agressivo) | **SIMILAR** |
 
-Arquivo a alterar:
-- `src/hooks/useEmailAnalytics.ts`
+## Diferenças
 
-Detalhe técnico:
-```text
-Hoje:
-action_id antigo -> vira linha órfã separada
-ação atual -> continua zerada
+| Problema | Outro projeto | Este projeto |
+|----------|--------------|-------------|
+| **Session heartbeat 30s** | `useSessionTracking` com ping a cada 30s — ~10% do egress | **NAO EXISTE** — `useSessionTracking` não foi encontrado neste projeto. Isso é bom. |
+| **useTopActiveMembers com Realtime** | 3 canais Realtime em posts/comments/likes | **SEM Realtime** — apenas fetch on mount. Já foi otimizado conforme a memória do projeto. |
+| **useActivities Realtime** | INSERT/UPDATE/DELETE | `useActivities.ts` linha 121: escuta apenas INSERT. Já parcialmente otimizado. |
+| **useTrendingPosts com Realtime** | Canal Realtime ativo | **SEM Realtime** — apenas fetch on mount/period change. Já otimizado. |
+| **Subscription throttle** | Sem throttle | Já tem throttle de 60s (poderia ser 5min) |
 
-Depois da correção:
-action_id antigo -> reconciliado por subject -> soma na ação atual correta
-somente órfãos sem match real -> continuam como linha legada
-```
+## Resumo
 
-Validação após implementar:
-- Conferir na automação DISPARO se a soma das linhas bate com o funil do topo.
-- Confirmar que a linha “Talvez você não esteja começando do zero” passa a mostrar 1 clique.
-- Confirmar que não houve mudança no envio, só na leitura/agrupamento das métricas.
+Este projeto tem **6 dos 8 problemas críticos** idênticos ao outro projeto. As 2 diferenças positivas são:
+1. Nao tem session heartbeat (economiza ~10%)
+2. Alguns hooks já tiveram Realtime removido (useTopActiveMembers, useTrendingPosts)
+
+## Plano de correção (Fase 1 — impacto imediato)
+
+Mesmas correções que funcionaram no outro projeto:
+
+1. **`usePosts.ts`**: Mudar `event: '*'` para `event: 'INSERT'`; adicionar `.limit(30)`; substituir `select('*')` por colunas específicas
+2. **`usePostInteractions.ts`**: Remover os 2 canais Realtime por post (já tem atualizações otimistas)
+3. **`useRealRanking.ts`**: Adicionar `.limit(50)` nos profiles
+4. **`useTopActiveMembers.ts`**: Adicionar `.limit(100)` nas 3 queries
+5. **`useTrendingPosts.ts`**: Adicionar `.limit(20)`, substituir `select('*')`
+6. **`useActivities.ts`**: No callback INSERT, buscar só o novo registro
+7. **`useSubscription.ts`**: Aumentar throttle de 60s para 5min
+8. **`useNotifications.ts`**, **`useEvents.ts`**: substituir `select('*')` por colunas específicas
+
+Redução estimada: **~70-80%** do egress PostgREST (um pouco menos que os 80-90% do outro projeto porque os Realtime de trending/top members já foram removidos aqui).
+
+Nenhuma mudança de UI, tabelas, edge functions ou RLS.
+
