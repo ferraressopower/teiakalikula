@@ -104,8 +104,9 @@ export function usePosts() {
       // First, fetch posts without joining profiles
       const { data: postsData, error: postsError } = await supabase
         .from('posts')
-        .select('*')
-        .order('created_at', { ascending: false });
+        .select('id, user_id, content_text, content_type, content_image, content_video, content_video_url, content_embed_url, content_poll, content_link, group_id, group_name, is_featured, is_pinned, pinned_at, likes_count, comments_count, shares_count, created_at, updated_at')
+        .order('created_at', { ascending: false })
+        .limit(30);
 
       if (postsError) throw postsError;
 
@@ -281,12 +282,12 @@ export function usePosts() {
       .on(
         'postgres_changes',
         {
-          event: '*',
+          event: 'INSERT',
           schema: 'public',
           table: 'posts'
         },
         () => {
-          // Recarregar posts quando houver mudanças
+          // Recarregar posts apenas quando novos posts forem criados
           fetchPosts();
         }
       )

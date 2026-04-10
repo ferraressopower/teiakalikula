@@ -26,7 +26,7 @@ export function useActivities() {
       // Fetch activities
       const { data: activitiesData, error: activitiesError } = await supabase
         .from('activities')
-        .select('*')
+        .select('id, user_id, activity_type, action_text, target_text, target_id, target_type, created_at')
         .order('created_at', { ascending: false })
         .limit(50);
 

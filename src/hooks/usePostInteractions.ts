@@ -41,7 +41,7 @@ export function usePostInteractions(postId: string) {
     try {
       const { data, error } = await supabase
         .from('post_likes')
-        .select('*')
+        .select('id, user_id, post_id, created_at')
         .eq('post_id', postId);
 
       if (error) throw error;
@@ -246,52 +246,13 @@ export function usePostInteractions(postId: string) {
     }
   };
 
-  // Set up real-time subscriptions
+  // Initial fetch only — no Realtime channels per post (optimistic updates handle UI)
   useEffect(() => {
     if (!postId) return;
 
     fetchLikes();
     fetchComments();
     setLoading(false);
-
-    // Subscribe to likes changes
-    const likesChannel = supabase
-      .channel(`post_likes_${postId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'post_likes',
-          filter: `post_id=eq.${postId}`
-        },
-        () => {
-          fetchLikes();
-        }
-      )
-      .subscribe();
-
-    // Subscribe to comments changes
-    const commentsChannel = supabase
-      .channel(`post_comments_${postId}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'post_comments',
-          filter: `post_id=eq.${postId}`
-        },
-        () => {
-          fetchComments();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(likesChannel);
-      supabase.removeChannel(commentsChannel);
-    };
   }, [postId, user]);
 
   return {

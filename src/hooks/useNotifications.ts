@@ -33,7 +33,7 @@ export function useNotifications() {
     try {
       const { data, error } = await supabase
         .from('notifications')
-        .select('*')
+        .select('id, user_id, type, title, message, read, created_at, updated_at, related_post_id, related_user_id, related_comment_id, related_quiz_id, icon, link')
         .eq('user_id', user.id)
         .order('created_at', { ascending: false })
         .limit(50);
