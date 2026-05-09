@@ -837,6 +837,126 @@ export type Database = {
         }
         Relationships: []
       }
+      garden_messages: {
+        Row: {
+          category: string
+          created_at: string
+          id: string
+          is_active: boolean
+          message_text: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          message_text: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          message_text?: string
+        }
+        Relationships: []
+      }
+      garden_plant_combinations: {
+        Row: {
+          combination_type: string
+          created_at: string
+          id: string
+          plant_a_id: string
+          plant_b_id: string
+        }
+        Insert: {
+          combination_type: string
+          created_at?: string
+          id?: string
+          plant_a_id: string
+          plant_b_id: string
+        }
+        Update: {
+          combination_type?: string
+          created_at?: string
+          id?: string
+          plant_a_id?: string
+          plant_b_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "garden_plant_combinations_plant_a_id_fkey"
+            columns: ["plant_a_id"]
+            isOneToOne: false
+            referencedRelation: "garden_plants_catalog"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "garden_plant_combinations_plant_b_id_fkey"
+            columns: ["plant_b_id"]
+            isOneToOne: false
+            referencedRelation: "garden_plants_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      garden_plants_catalog: {
+        Row: {
+          created_at: string
+          description: string | null
+          display_order: number
+          harvest_days: number
+          icon: string | null
+          id: string
+          image_url: string | null
+          is_active: boolean
+          name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          harvest_days?: number
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          display_order?: number
+          harvest_days?: number
+          icon?: string | null
+          id?: string
+          image_url?: string | null
+          is_active?: boolean
+          name?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      garden_settings: {
+        Row: {
+          key: string
+          updated_at: string
+          value: Json
+        }
+        Insert: {
+          key: string
+          updated_at?: string
+          value?: Json
+        }
+        Update: {
+          key?: string
+          updated_at?: string
+          value?: Json
+        }
+        Relationships: []
+      }
       group_categories: {
         Row: {
           created_at: string
@@ -2117,6 +2237,149 @@ export type Database = {
         }
         Relationships: []
       }
+      user_garden_achievements: {
+        Row: {
+          achievement_key: string
+          id: string
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          achievement_key: string
+          id?: string
+          unlocked_at?: string
+          user_id: string
+        }
+        Update: {
+          achievement_key?: string
+          id?: string
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_garden_cells: {
+        Row: {
+          created_at: string
+          garden_id: string
+          harvested_at: string | null
+          id: string
+          notes: string | null
+          plant_id: string | null
+          planted_at: string | null
+          position_x: number
+          position_y: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          garden_id: string
+          harvested_at?: string | null
+          id?: string
+          notes?: string | null
+          plant_id?: string | null
+          planted_at?: string | null
+          position_x: number
+          position_y: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          garden_id?: string
+          harvested_at?: string | null
+          id?: string
+          notes?: string | null
+          plant_id?: string | null
+          planted_at?: string | null
+          position_x?: number
+          position_y?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_garden_cells_garden_id_fkey"
+            columns: ["garden_id"]
+            isOneToOne: false
+            referencedRelation: "user_gardens"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "user_garden_cells_plant_id_fkey"
+            columns: ["plant_id"]
+            isOneToOne: false
+            referencedRelation: "garden_plants_catalog"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_garden_compost_log: {
+        Row: {
+          fed_at: string
+          garden_id: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          fed_at?: string
+          garden_id: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          fed_at?: string
+          garden_id?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_garden_compost_log_garden_id_fkey"
+            columns: ["garden_id"]
+            isOneToOne: false
+            referencedRelation: "user_gardens"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_gardens: {
+        Row: {
+          compost_last_decay_at: string
+          compost_last_fed_at: string | null
+          compost_level: number
+          created_at: string
+          grid_cols: number
+          grid_rows: number
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          compost_last_decay_at?: string
+          compost_last_fed_at?: string | null
+          compost_level?: number
+          created_at?: string
+          grid_cols?: number
+          grid_rows?: number
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          compost_last_decay_at?: string
+          compost_last_fed_at?: string | null
+          compost_level?: number
+          created_at?: string
+          grid_cols?: number
+          grid_rows?: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_herb_achievements: {
         Row: {
           achievement_id: number
@@ -2322,6 +2585,7 @@ export type Database = {
         }
         Returns: string
       }
+      feed_compost: { Args: { p_garden_id: string }; Returns: number }
       get_monthly_quiz_count: { Args: { user_uuid: string }; Returns: number }
       get_user_role: {
         Args: { user_uuid: string }

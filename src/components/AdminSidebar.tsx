@@ -1,6 +1,6 @@
 import { 
   Users, Shield, Settings, BarChart3, MessageSquare, 
-  Trophy, Bell, Eye, Home
+  Trophy, Bell, Eye, Home, Sprout
 } from "lucide-react";
 import {
   Sidebar,
@@ -26,6 +26,7 @@ const sidebarItems = [
   { id: "achievements", title: "Gestão de Conquistas", icon: Trophy },
   { id: "groups", title: "Espaços", icon: MessageSquare },
   { id: "posts", title: "Postagens", icon: Eye },
+  { id: "garden", title: "Minha Horta", icon: Sprout },
   { id: "settings", title: "Configurações", icon: Settings },
   { id: "notifications", title: "Notificações", icon: Bell },
 ];

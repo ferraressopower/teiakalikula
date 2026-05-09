@@ -1,4 +1,4 @@
-import { Home, Users, Hash, Zap, Trophy, Bookmark, Plus, Crown, Star, Shield, Brain, MapPin, Play } from "lucide-react";
+import { Home, Users, Hash, Zap, Trophy, Bookmark, Plus, Crown, Star, Shield, Brain, MapPin, Play, Sprout } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -45,6 +45,10 @@ const navigationItems = [{
   icon: MapPin,
   label: "Mapa de Trocas",
   path: "/herb-trade-map"
+}, {
+  icon: Sprout,
+  label: "Minha Horta",
+  path: "/minha-horta"
 }, {
   icon: Trophy,
   label: "Ranking",
