@@ -21,6 +21,7 @@ import { AdminPosts } from "@/components/admin/AdminPosts";
 import { AdminGamification } from "@/components/admin/AdminGamification";
 import { AdminSettings } from "@/components/admin/AdminSettings";
 import { AdminNotifications } from "@/components/admin/AdminNotifications";
+import { AdminGarden } from "@/components/admin/AdminGarden";
 
 export default function Admin() {
   const { permissions } = useUserPermissions();
@@ -51,6 +52,8 @@ export default function Admin() {
         return <AdminSettings />;
       case "notifications":
         return <AdminNotifications />;
+      case "garden":
+        return <AdminGarden />;
       default:
         return <AdminOverview />;
     }

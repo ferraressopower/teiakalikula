@@ -30,6 +30,7 @@ import NotFound from "./pages/NotFound";
 import Auth from "./pages/Auth";
 import InviteRedirect from "./pages/InviteRedirect";
 import AdminHub from "./pages/AdminHub";
+import MinhaHorta from "./pages/MinhaHorta";
 
 const queryClient = new QueryClient();
 
@@ -143,6 +144,11 @@ const App = () => (
                   <Route path="/admin-hub" element={
                     <ProtectedRoute>
                       <AdminHub />
+                    </ProtectedRoute>
+                  } />
+                  <Route path="/minha-horta" element={
+                    <ProtectedRoute>
+                      <MinhaHorta />
                     </ProtectedRoute>
                   } />
                   <Route path="/convite/:slug" element={<InviteRedirect />} />
