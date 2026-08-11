@@ -1,6 +1,7 @@
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigate, useLocation } from 'react-router-dom';
-import teiaKaliLogo from '@/assets/teia-kali-kula-logo.png';
+import shaktiLogoAsset from '@/assets/shakti-marga-logo.jpeg.asset.json';
+const shaktiLogo = shaktiLogoAsset.url;
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -16,8 +17,8 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ children }) => {
         <div className="text-center">
           <div className="flex items-center justify-center mx-auto mb-4 animate-pulse">
             <img 
-              src={teiaKaliLogo} 
-              alt="Teia Kali Kula Sampradaya" 
+              src={shaktiLogo} 
+              alt="Shakti Marga" 
               className="h-14 w-auto object-contain" 
             />
           </div>

@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
-import kupixawaLogo from '@/assets/kupixawa-logo.png';
+import shaktiLogoAsset from '@/assets/shakti-marga-logo.jpeg.asset.json';
+const kupixawaLogo = shaktiLogoAsset.url;
 
 export interface Notification {
   id: string;
