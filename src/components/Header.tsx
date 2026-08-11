@@ -6,7 +6,8 @@ import { OnlineUsersModal } from "./modals/OnlineUsersModal";
 import { GlobalSearchModal } from "./GlobalSearchModal";
 import { ThemeToggle } from "./ThemeToggle";
 import { NotificationsDropdown } from "./NotificationsDropdown";
-import teiaKaliLogo from "@/assets/teia-kali-kula-logo.png";
+import shaktiLogoAsset from "@/assets/shakti-marga-logo.jpeg.asset.json";
+const shaktiLogo = shaktiLogoAsset.url;
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { useNavigate } from "react-router-dom";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -47,8 +48,8 @@ export function Header({ onMenuToggle }: HeaderProps) {
             onClick={() => navigate('/')}
           >
             <img 
-              src={teiaKaliLogo} 
-              alt="Teia Kali Kula Sampradaya" 
+              src={shaktiLogo} 
+              alt="Shakti Marga" 
               className="h-10 w-auto object-contain" 
             />
           </div>
@@ -57,7 +58,7 @@ export function Header({ onMenuToggle }: HeaderProps) {
               className="text-xl font-bold bg-gradient-neon bg-clip-text text-transparent cursor-pointer" 
               onClick={() => navigate('/')}
             >
-              Teia Kali Kula
+              Shakti Marga
             </h1>
           )}
         </div>

@@ -6,7 +6,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Separator } from "@/components/ui/separator";
-import kupixawaLogo from "@/assets/kupixawa-logo.png";
+import shaktiLogoAsset from "@/assets/shakti-marga-logo.jpeg.asset.json";
+const kupixawaLogo = shaktiLogoAsset.url;
 import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { toast } from "sonner";
 import {
@@ -121,7 +122,7 @@ export function AdminSettings() {
               <Label>Logo da Comunidade</Label>
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-lg flex items-center justify-center">
-                  <img src={kupixawaLogo} alt="KUPIXAWA" className="w-16 h-16 object-contain" />
+                  <img src={kupixawaLogo} alt="Shakti Marga" className="w-16 h-16 object-contain" />
                 </div>
                 <Button variant="outline" className="gap-2">
                   <Upload className="h-4 w-4" />

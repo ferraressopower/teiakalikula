@@ -8,7 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useNavigate, useLocation } from "react-router-dom";
 import { User, Session } from '@supabase/supabase-js';
 import { Eye, EyeOff } from "lucide-react";
-import teiaKaliLogo from "@/assets/teia-kali-kula-logo.png";
+import shaktiLogoAsset from "@/assets/shakti-marga-logo.jpeg.asset.json";
+const shaktiLogo = shaktiLogoAsset.url;
 import { trackEvent } from "@/utils/adminEventTracker";
 const Auth = () => {
   const [isLogin, setIsLogin] = useState(true);
@@ -194,10 +195,10 @@ const Auth = () => {
         {/* Logo */}
         <div className="text-center mb-8">
           <div className="flex items-center justify-center mx-auto mb-1">
-            <img src={teiaKaliLogo} alt="Teia Kali Kula Sampradaya" className="h-32 w-auto object-contain" />
+            <img src={shaktiLogo} alt="Shakti Marga" className="h-32 w-auto object-contain" />
           </div>
           
-          <p className="text-muted-foreground text-sm mb-2 px-4 leading-relaxed">Bem-vindas a comunidade Teia Kali Kula Sampradaya Escola de Tantra Não-Dual</p>
+          <p className="text-muted-foreground text-sm mb-2 px-4 leading-relaxed">Bem-vindas a comunidade Shakti Marga - O Caminho de Sákti</p>
           
           <p className="text-muted-foreground">
             {isLogin ? "Entre na sua conta" : "Crie sua conta"}
