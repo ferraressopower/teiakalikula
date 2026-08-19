@@ -163,11 +163,6 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
               )}
               </ul>
 
-              {(plan as any).promo &&
-            <p className="text-xs text-muted-foreground mb-4 italic">
-                  {(plan as any).promo}
-                </p>
-            }
 
               <div className="mt-auto">
                 <Button
