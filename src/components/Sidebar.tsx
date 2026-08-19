@@ -175,8 +175,8 @@ export function Sidebar() {
               );
             }
             
-            const isHerbTradeMap = item.path === '/herb-trade-map';
-            const herbTradeEnabled = isFeatureEnabled('feature_herb_trade_map');
+            const hasToggle = !!item.settingKey;
+            const itemEnabled = item.settingKey ? isFeatureEnabled(item.settingKey) : true;
             
             return (
               <div key={item.label} className="flex items-center gap-1">
@@ -186,7 +186,7 @@ export function Sidebar() {
                     location.pathname === item.path 
                       ? "bg-primary/20 border-primary text-primary" 
                       : "hover:bg-primary/10 hover:text-primary"
-                  } ${isHerbTradeMap && !herbTradeEnabled ? 'opacity-50' : ''}`}
+                  } ${hasToggle && !itemEnabled ? 'opacity-50' : ''}`}
                   asChild
                 >
                   <Link to={item.path}>
@@ -195,14 +195,14 @@ export function Sidebar() {
                   </Link>
                 </Button>
                 
-                {/* Toggle discreto para admin no Mapa de Trocas */}
-                {isHerbTradeMap && permissions.isAdmin && (
+                {/* Toggle discreto para admin controlar a visibilidade do menu */}
+                {hasToggle && permissions.isAdmin && (
                   <Switch
-                    checked={herbTradeEnabled}
+                    checked={itemEnabled}
                     onCheckedChange={async (checked) => {
-                      const success = await updateSetting('feature_herb_trade_map', { enabled: checked });
+                      const success = await updateSetting(item.settingKey!, { enabled: checked });
                       if (success) {
-                        toast.success(checked ? 'Mapa de Trocas ativado' : 'Mapa de Trocas desativado');
+                        toast.success(`${item.label} ${checked ? 'ativado' : 'desativado'}`);
                       }
                     }}
                     className="scale-75"
