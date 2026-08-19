@@ -95,17 +95,13 @@ export function Sidebar() {
   const { permissions } = useUserPermissions();
 
   // Filtrar itens de navegação baseado nas configurações da plataforma
-  // Para admins: sempre mostrar o Mapa de Trocas (para poder toggle)
+  // Para admins: sempre mostrar (para poder ativar/desativar via switch)
   // Para usuários comuns: só mostrar se estiver habilitado
   const visibleNavigationItems = useMemo(() => {
     return navigationItems.filter(item => {
-      if (item.path === '/herb-trade-map') {
-        // Admin sempre vê para poder ativar/desativar
-        if (permissions.isAdmin) return true;
-        // Usuário comum só vê se estiver ativado
-        return isFeatureEnabled('feature_herb_trade_map');
-      }
-      return true;
+      if (!item.settingKey) return true;
+      if (permissions.isAdmin) return true;
+      return isFeatureEnabled(item.settingKey);
     });
   }, [isFeatureEnabled, permissions.isAdmin]);
 
