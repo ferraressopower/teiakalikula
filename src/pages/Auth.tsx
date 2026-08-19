@@ -27,8 +27,8 @@ const Auth = () => {
   } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
-  const fromLocation = location.state?.from;
-  const redirectTo = fromLocation ? (fromLocation.pathname + (fromLocation.search || '')) : '/member-area';
+  const fromLocation = null;
+  const redirectTo = '/member-area';
   useEffect(() => {
     // Set up auth state listener FIRST
     const {
