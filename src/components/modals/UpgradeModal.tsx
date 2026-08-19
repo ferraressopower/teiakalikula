@@ -29,9 +29,8 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
     'Para quem quer começar com leveza',
     'Acesso a todos os conteúdos e práticas',
     'Comunidade viva e eventos mensais',
-    'Cancelamento a qualquer momento'],
+    'Cancelamento a qualquer momento']
 
-    promo: '🕸️ Valor de lançamento até 30 de março'
   },
   {
     id: 'premium',
@@ -43,10 +42,9 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
     features: [
     'Melhor escolha para aprofundar',
     'Economia de mais de 3 meses',
-    'Acesso completo e contínuo à Teia',
-    'Todas as atualizações incluídas'],
+    'Acesso completo e contínuo',
+    'Todas as atualizações incluídas']
 
-    promo: '🕸️ Valor de portal de entrada até 30 de março'
   },
   {
     id: 'intermediate',
@@ -59,9 +57,8 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
     'Continuidade no caminho',
     'Economia de 1 mês',
     'Acesso completo às práticas e aulas',
-    'Prioridade em eventos da comunidade'],
+    'Prioridade em eventos da comunidade']
 
-    promo: '🕸️ Valor de abertura até 30 de março'
   }];
 
 
@@ -113,7 +110,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-muted/20 [&::-webkit-scrollbar-thumb]:bg-primary/60 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-primary/80">
         <DialogHeader>
           <DialogTitle className="text-center text-2xl font-bold">
-            Valores especiais de abertura da Teia até 30 de março
+            Valores especiais de abertura
           </DialogTitle>
           <p className="text-center text-muted-foreground mt-2">
             {reason || 'Depois, os planos retornam ao valor regular.'}
@@ -166,11 +163,6 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
               )}
               </ul>
 
-              {(plan as any).promo &&
-            <p className="text-xs text-muted-foreground mb-4 italic">
-                  {(plan as any).promo}
-                </p>
-            }
 
               <div className="mt-auto">
                 <Button

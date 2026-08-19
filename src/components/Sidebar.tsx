@@ -17,46 +17,60 @@ import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
 import { toast } from "sonner";
-const navigationItems = [{
+const navigationItems: {
+  icon: any;
+  label: string;
+  path: string;
+  settingKey?: string;
+}[] = [{
   icon: Home,
-  label: "Início",
+  label: "Comunidade",
   path: "/"
 }, {
   icon: Play,
   label: "Área de Membros",
-  path: "/member-area"
+  path: "/member-area",
+  settingKey: "feature_menu_member_area"
 }, {
   icon: Users,
   label: "Espaços",
-  path: "/groups"
+  path: "/groups",
+  settingKey: "feature_menu_groups"
 }, {
   icon: Hash,
   label: "Trending",
-  path: "/trending"
+  path: "/trending",
+  settingKey: "feature_menu_trending"
 }, {
   icon: Zap,
   label: "Atividade",
-  path: "/activity"
+  path: "/activity",
+  settingKey: "feature_menu_activity"
 }, {
   icon: Brain,
   label: "Aprendizado",
-  path: "/learning"
+  path: "/learning",
+  settingKey: "feature_menu_learning"
 }, {
   icon: MapPin,
   label: "Mapa de Trocas",
-  path: "/herb-trade-map"
+  path: "/herb-trade-map",
+  settingKey: "feature_herb_trade_map"
 }, {
   icon: Sprout,
   label: "Minha Horta",
-  path: "/minha-horta"
+  path: "/minha-horta",
+  settingKey: "feature_menu_garden"
 }, {
   icon: Trophy,
   label: "Ranking",
-  path: "/ranking"
+  path: "/ranking",
+  settingKey: "feature_menu_ranking"
 }, {
   icon: Bookmark,
   label: "Salvos",
-  path: "/saved"
+  path: "/saved",
+  settingKey: "feature_menu_saved"
 }];
 export function Sidebar() {
   const location = useLocation();
@@ -81,17 +95,13 @@ export function Sidebar() {
   const { permissions } = useUserPermissions();
 
   // Filtrar itens de navegação baseado nas configurações da plataforma
-  // Para admins: sempre mostrar o Mapa de Trocas (para poder toggle)
+  // Para admins: sempre mostrar (para poder ativar/desativar via switch)
   // Para usuários comuns: só mostrar se estiver habilitado
   const visibleNavigationItems = useMemo(() => {
     return navigationItems.filter(item => {
-      if (item.path === '/herb-trade-map') {
-        // Admin sempre vê para poder ativar/desativar
-        if (permissions.isAdmin) return true;
-        // Usuário comum só vê se estiver ativado
-        return isFeatureEnabled('feature_herb_trade_map');
-      }
-      return true;
+      if (!item.settingKey) return true;
+      if (permissions.isAdmin) return true;
+      return isFeatureEnabled(item.settingKey);
     });
   }, [isFeatureEnabled, permissions.isAdmin]);
 
@@ -165,8 +175,8 @@ export function Sidebar() {
               );
             }
             
-            const isHerbTradeMap = item.path === '/herb-trade-map';
-            const herbTradeEnabled = isFeatureEnabled('feature_herb_trade_map');
+            const hasToggle = !!item.settingKey;
+            const itemEnabled = item.settingKey ? isFeatureEnabled(item.settingKey) : true;
             
             return (
               <div key={item.label} className="flex items-center gap-1">
@@ -176,7 +186,7 @@ export function Sidebar() {
                     location.pathname === item.path 
                       ? "bg-primary/20 border-primary text-primary" 
                       : "hover:bg-primary/10 hover:text-primary"
-                  } ${isHerbTradeMap && !herbTradeEnabled ? 'opacity-50' : ''}`}
+                  } ${hasToggle && !itemEnabled ? 'opacity-50' : ''}`}
                   asChild
                 >
                   <Link to={item.path}>
@@ -185,14 +195,14 @@ export function Sidebar() {
                   </Link>
                 </Button>
                 
-                {/* Toggle discreto para admin no Mapa de Trocas */}
-                {isHerbTradeMap && permissions.isAdmin && (
+                {/* Toggle discreto para admin controlar a visibilidade do menu */}
+                {hasToggle && permissions.isAdmin && (
                   <Switch
-                    checked={herbTradeEnabled}
+                    checked={itemEnabled}
                     onCheckedChange={async (checked) => {
-                      const success = await updateSetting('feature_herb_trade_map', { enabled: checked });
+                      const success = await updateSetting(item.settingKey!, { enabled: checked });
                       if (success) {
-                        toast.success(checked ? 'Mapa de Trocas ativado' : 'Mapa de Trocas desativado');
+                        toast.success(`${item.label} ${checked ? 'ativado' : 'desativado'}`);
                       }
                     }}
                     className="scale-75"
