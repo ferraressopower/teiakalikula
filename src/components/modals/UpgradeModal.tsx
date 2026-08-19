@@ -110,7 +110,7 @@ export function UpgradeModal({ isOpen, onClose, reason }: UpgradeModalProps) {
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto [&::-webkit-scrollbar]:w-2 [&::-webkit-scrollbar-track]:bg-muted/20 [&::-webkit-scrollbar-thumb]:bg-primary/60 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:hover:bg-primary/80">
         <DialogHeader>
           <DialogTitle className="text-center text-2xl font-bold">
-            Valores especiais de abertura da Teia até 30 de março
+            Valores especiais de abertura
           </DialogTitle>
           <p className="text-center text-muted-foreground mt-2">
             {reason || 'Depois, os planos retornam ao valor regular.'}
