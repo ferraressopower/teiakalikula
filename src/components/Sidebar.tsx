@@ -17,46 +17,60 @@ import { usePlatformSettings } from "@/hooks/usePlatformSettings";
 import { useUserPermissions } from "@/hooks/useUserPermissions";
 import { AccessRestrictionMessage } from "@/components/AccessRestrictionMessage";
 import { toast } from "sonner";
-const navigationItems = [{
+const navigationItems: {
+  icon: any;
+  label: string;
+  path: string;
+  settingKey?: string;
+}[] = [{
   icon: Home,
-  label: "Início",
+  label: "Comunidade",
   path: "/"
 }, {
   icon: Play,
   label: "Área de Membros",
-  path: "/member-area"
+  path: "/member-area",
+  settingKey: "feature_menu_member_area"
 }, {
   icon: Users,
   label: "Espaços",
-  path: "/groups"
+  path: "/groups",
+  settingKey: "feature_menu_groups"
 }, {
   icon: Hash,
   label: "Trending",
-  path: "/trending"
+  path: "/trending",
+  settingKey: "feature_menu_trending"
 }, {
   icon: Zap,
   label: "Atividade",
-  path: "/activity"
+  path: "/activity",
+  settingKey: "feature_menu_activity"
 }, {
   icon: Brain,
   label: "Aprendizado",
-  path: "/learning"
+  path: "/learning",
+  settingKey: "feature_menu_learning"
 }, {
   icon: MapPin,
   label: "Mapa de Trocas",
-  path: "/herb-trade-map"
+  path: "/herb-trade-map",
+  settingKey: "feature_herb_trade_map"
 }, {
   icon: Sprout,
   label: "Minha Horta",
-  path: "/minha-horta"
+  path: "/minha-horta",
+  settingKey: "feature_menu_garden"
 }, {
   icon: Trophy,
   label: "Ranking",
-  path: "/ranking"
+  path: "/ranking",
+  settingKey: "feature_menu_ranking"
 }, {
   icon: Bookmark,
   label: "Salvos",
-  path: "/saved"
+  path: "/saved",
+  settingKey: "feature_menu_saved"
 }];
 export function Sidebar() {
   const location = useLocation();
